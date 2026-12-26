@@ -58,6 +58,8 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
   game with undo and hints. See `join_pairs`.
 - `walk_stick.gd`: walking with one finger: a pull walks, a tap is a signal, and
   keys work too. See `soft_shoes`.
+- `old_board.gd`: `board_duel.gd` for pieces on points or squares, with marks for
+  moves, captures and danger. See `corner_hare`.
 - `mascot.gd`: the smiling box, with moods. Pop-ups show it by themselves.
 - `crew.gd`: on top of `seats.gd`, for people on the same side: shared lives and
   score, or two against two. `crossroads` is the example.

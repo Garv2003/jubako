@@ -1,0 +1,33 @@
+extends RefCounted
+## Small troubles, and what the one who did it says in the end.
+
+const LIST := [
+	["Who ate the pie?", "Sorry! It smelled so good"],
+	["Who left the gate open?", "I was dreaming. I will shut it now"],
+	["Who hid the key?", "It was a game, but nobody looked"],
+	["Who walked mud into the hall?", "Oh dear. I will fetch the mop"],
+	["Who took the last cake?", "I baked a new one for you all"],
+	["Who drew on the wall?", "It is a picture of us!"],
+	["Who popped the balloon?", "I only wanted to hug it"],
+	["Who spilled the milk?", "I was dancing. I will wipe it up"],
+	["Who rang the bell at night?", "I thought it was morning"],
+	["Who drank all the lemonade?", "It was such a hot day"],
+	["Who picked the red flower?", "It was a present for you"],
+	["Who broke the blue cup?", "It slipped. I will glue it"],
+	["Who moved the ladder?", "A bird on the roof needed help"],
+	["Who ate the snowman's nose?", "It was a carrot, and I was hungry"],
+	["Who let the hens out?", "They asked so nicely"],
+	["Who took the warm blanket?", "Come here, there is room for two"],
+	["Who lost the ball?", "It is up in the tree. Sorry!"],
+	["Who hid the birthday present?", "Shh! It was for you"],
+	["Who opened the honey jar?", "I closed it again, nearly"],
+	["Who left the light on?", "I am a bit afraid of the dark"],
+	["Who sang all night long?", "It is a very good song"],
+	["Who dug the big hole?", "There is a treasure, I am sure"],
+	["Who untied the boat?", "I waved, but it did not come back"],
+	["Who ate the strawberries?", "Is my nose still red?"],
+	["Who hid under the table?", "I won! Nobody found me"],
+	["Who borrowed the umbrella?", "It was raining. Here it is again"],
+	["Who took a bite of the cheese?", "Only a small one. Then another"],
+	["Who knocked over the bricks?", "Let us build it higher now"],
+]

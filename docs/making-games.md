@@ -52,6 +52,10 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
   player's mark, a table of points. `tests/watch.gd` checks that no secret
   leaks, by playing two matches that differ only in it. See `blank_one`.
 - `turned.gd`: words turned round for the person on the far side.
+- `dictionary.gd`: 24,700 English words, some marked easy. `letter_keys.gd`: the
+  letter keyboard on the screen. `star_row.gd`: up to three stars for a level.
+- `level_kit.gd`: the button row, end stars and small drawing helpers of a level
+  game with undo and hints. See `join_pairs`.
 - `mascot.gd`: the smiling box, with moods. Pop-ups show it by themselves.
 - `crew.gd`: on top of `seats.gd`, for people on the same side: shared lives and
   score, or two against two. `crossroads` is the example.

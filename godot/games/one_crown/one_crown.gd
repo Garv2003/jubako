@@ -51,7 +51,7 @@ var _reset := _make_button("Start over", clear)
 
 static func boards() -> PackedStringArray:
 	if _boards.is_empty():
-		_boards = FileAccess.get_file_as_string("res://games/one_crown/boards.txt").split("\n", false)
+		_boards = FileAccess.get_file_as_string("res://games/one_crown/boards.txt").replace("\r", "").split("\n", false)
 	return _boards
 
 

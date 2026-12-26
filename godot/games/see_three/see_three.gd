@@ -71,7 +71,7 @@ var _moving := true
 
 static func list() -> PackedStringArray:
 	if _list.is_empty():
-		_list = FileAccess.get_file_as_string("res://games/see_three/cities.txt").split("\n", false)
+		_list = FileAccess.get_file_as_string("res://games/see_three/cities.txt").replace("\r", "").split("\n", false)
 	return _list
 
 

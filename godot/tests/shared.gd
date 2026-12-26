@@ -11,6 +11,7 @@ const Registry := preload("res://games/registry.gd")
 func run(t: RefCounted) -> void:
 	_tilt(t)
 	_lost_touch(t)
+	_line_ends(t)
 	t.check(Save.best("x") == 0, "no score yet")
 	t.check(Save.submit("x", 5) == 5, "first score is kept")
 	t.check(Save.submit("x", 3) == 5, "a lower score does not replace it")
@@ -73,3 +74,14 @@ func _lost_touch(t: RefCounted) -> void:
 	seats._unhandled_input(touch)
 	t.check(not seats.held.has(true), "a finger lifted lets go")
 	game.free()
+
+
+## Git on Windows may end lines with "\r\n": games must read their lists either way.
+func _line_ends(t: RefCounted) -> void:
+	for entry in Registry.LIST:
+		var folder := "res://games/%s/" % entry[0]
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd") and not file in ["test.gd", "generate.gd"]:
+				for line in FileAccess.get_file_as_string(folder + file).split("\n"):
+					if line.contains(".txt\").split("):
+						t.check(false, "%s%s cleans line ends before it splits" % [folder, file])

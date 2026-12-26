@@ -64,7 +64,7 @@ var _kit := Kit.new()
 
 static func list() -> PackedStringArray:
 	if _list.is_empty():
-		_list = FileAccess.get_file_as_string("res://games/take_them_all/boards.txt").split("\n", false)
+		_list = FileAccess.get_file_as_string("res://games/take_them_all/boards.txt").replace("\r", "").split("\n", false)
 	return _list
 
 

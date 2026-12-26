@@ -1,0 +1,3 @@
+# Level files are read line by line: keep plain line ends everywhere.
+*.txt text eol=lf
+*.json text eol=lf

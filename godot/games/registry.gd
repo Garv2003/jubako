@@ -24,7 +24,7 @@ const CALM := ["Classics", "Think", "Numbers", "Versus", "Cards", "Remember", "P
 ## Games in those categories that never stand still, so they always run at full rate.
 const LIVE := ["push_over", "walled_in", "face_off", "hair_trigger", "ghost_step", "munch_maze", "brick_breaker",
 	"through_gap", "over_net", "spot_kick", "drop_and_double", "quick_piles", "row_drop",
-	"short_lines", "stand_guard"]
+	"short_lines", "stand_guard", "follow_that"]
 
 ## id, title, category, how the saved best reads on the menu, and the fewest and
 ## most players when it is not a game for one.
@@ -124,6 +124,10 @@ const LIST := [
 	["blackout", "Blackout", "Remember", "Best %d"],
 	["ghost_step", "Ghost Step", "Remember", "Best %d"],
 	["shifty_pairs", "Shifty Pairs", "Remember", "Best %d"],
+	["what_changed", "What Changed", "Remember", "Best %d"],
+	["follow_that", "Follow That", "Remember", "Best %d"],
+	["copy_tune", "Copy a Tune", "Remember", "Best %d"],
+	["back_to_door", "Back to Door", "Remember", "Best %d"],
 	["turntable", "Turntable", "Think", "Best %d"],
 	["one_more_room", "One More", "Think", "Best %d"],
 	["pour_over", "Pour Over", "Think", "Tray %d"],
@@ -133,6 +137,7 @@ const LIST := [
 	["bus_queue", "Bus Queue", "Think", "Level %d"],
 	["short_lines", "Short Lines", "Think", "Best %d"],
 	["stand_guard", "Stand Guard", "Think", "Best %d"],
+	["from_here", "From Here", "Think", "Picture %d"],
 	["odd_shape", "Odd Shape", "Tap", "Best %d"],
 	["two_flippers", "Two Flippers", "Tap", "Best %d"],
 	["soft_landing", "Soft Land", "Tap", "Best %d"],

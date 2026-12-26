@@ -10,6 +10,7 @@ const Registry := preload("res://games/registry.gd")
 
 func run(t: RefCounted) -> void:
 	_tilt(t)
+	_lost_touch(t)
 	t.check(Save.best("x") == 0, "no score yet")
 	t.check(Save.submit("x", 5) == 5, "first score is kept")
 	t.check(Save.submit("x", 3) == 5, "a lower score does not replace it")
@@ -50,3 +51,25 @@ func _tilt(t: RefCounted) -> void:
 		t.check(Tilt.lean(rest, down).is_equal_approx(Vector2(0, small)), "down lean on side %d" % x)
 		t.check(Tilt.lean(rest, right).is_equal_approx(Vector2(small, 0)), "right lean on side %d" % x)
 	t.check(Tilt.lean(Vector3.DOWN, Vector3.DOWN) == Vector2.ZERO, "no lean at rest")
+
+
+## A phone can lose the end of a touch and use the same finger number again.
+func _lost_touch(t: RefCounted) -> void:
+	var game: Node = t.open("tongue_out")
+	var seats: Node = game.seats
+	seats.human.assign([true, true, true, true])
+	seats.start()
+	var box: Rect2 = game.hud.area()
+	var touch := InputEventScreenTouch.new()
+	touch.index = 0
+	touch.pressed = true
+	touch.position = box.position + box.size * Vector2(0.1, 0.9)
+	seats._unhandled_input(touch)
+	t.check(seats.held == ([true, false, false, false] as Array[bool]), "a touch holds its corner")
+	touch.position = box.position + box.size * Vector2(0.9, 0.1)
+	seats._unhandled_input(touch)
+	t.check(seats.held == ([false, false, true, false] as Array[bool]), "the corner of a lost touch is let go, %s" % [seats.held])
+	touch.pressed = false
+	seats._unhandled_input(touch)
+	t.check(not seats.held.has(true), "a finger lifted lets go")
+	game.free()

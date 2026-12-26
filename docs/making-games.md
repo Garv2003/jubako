@@ -60,6 +60,8 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
   keys work too. See `soft_shoes`.
 - `old_board.gd`: `board_duel.gd` for pieces on points or squares, with marks for
   moves, captures and danger. See `corner_hare`.
+- `round_table.gd`: with `seats.gd`, words turned for the far side too, and a
+  head start in the next match for whoever came last. See `same_same`.
 - `mascot.gd`: the smiling box, with moods. Pop-ups show it by themselves.
 - `crew.gd`: on top of `seats.gd`, for people on the same side: shared lives and
   score, or two against two. `crossroads` is the example.

@@ -205,13 +205,12 @@ func _seat_at(at: Vector2) -> int:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			# A phone can lose the end of a touch: a finger is only in one place.
+			_lift(event.index)
 			_fingers[event.index] = _seat_at(event.position)
 			_press(_fingers[event.index])
-		elif _fingers.has(event.index):
-			var seat: int = _fingers[event.index]
-			_fingers.erase(event.index)
-			if not _fingers.values().has(seat):
-				_release(seat)
+		else:
+			_lift(event.index)
 	elif event is InputEventKey and not event.echo:
 		if waiting and event.pressed and event.is_action("ui_accept"):
 			start()
@@ -224,6 +223,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_key(event.device, event.pressed)
 		elif event.button_index == JOY_BUTTON_START and event.pressed:
 			start()
+
+
+func _lift(finger: int) -> void:
+	if not _fingers.has(finger):
+		return
+	var seat: int = _fingers[finger]
+	_fingers.erase(finger)
+	if not _fingers.values().has(seat):
+		_release(seat)
 
 
 func _key(seat: int, down: bool) -> void:

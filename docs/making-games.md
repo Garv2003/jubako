@@ -56,6 +56,8 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
   letter keyboard on the screen. `star_row.gd`: up to three stars for a level.
 - `level_kit.gd`: the button row, end stars and small drawing helpers of a level
   game with undo and hints. See `join_pairs`.
+- `walk_stick.gd`: walking with one finger: a pull walks, a tap is a signal, and
+  keys work too. See `soft_shoes`.
 - `mascot.gd`: the smiling box, with moods. Pop-ups show it by themselves.
 - `crew.gd`: on top of `seats.gd`, for people on the same side: shared lives and
   score, or two against two. `crossroads` is the example.

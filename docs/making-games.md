@@ -62,6 +62,10 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
   moves, captures and danger. See `corner_hare`.
 - `round_table.gd`: with `seats.gd`, words turned for the far side too, and a
   head start in the next match for whoever came last. See `same_same`.
+- `evening.gd`: for talking games: decks that do not repeat from one evening to
+  the next, fair turns, stopping early, a list to tick and a table of points.
+  `tip.gd`: a phone held at the brow and tipped down or up. `guess_words.gd` and
+  `topics.gd`: words and topics. `tests/guest.gd` plays them. See `held_high`.
 - `mascot.gd`: the smiling box, with moods. Pop-ups show it by themselves.
 - `crew.gd`: on top of `seats.gd`, for people on the same side: shared lives and
   score, or two against two. `crossroads` is the example.

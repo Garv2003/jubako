@@ -38,6 +38,9 @@ const LONG := ["ludo", "chess", "quick_tables", "kingmaker", "long_way_round", "
 	"spare_rooms", "winding_words", "hot_merge", "drop_and_double",
 	"held_high", "word_by_word", "best_to_worst", "line_up", "add_a_beat", "say_and_pass"]
 
+## Not for a party night: all win or lose together, or nobody wins at all.
+const NO_NIGHT := ["long_rope", "table_lift", "one_way_each", "crossroads", "three_part_beast", "line_up", "two_ends"]
+
 ## id, title, category, how the saved best reads on the menu, and the fewest and
 ## most players when it is not a game for one.
 const LIST := [
@@ -309,6 +312,25 @@ static func pick(people: int, long: int, known: Dictionary, most := 3) -> Array:
 		var two: int = rank[found[b][0]]
 		return one < two if one != two else a < b)
 	return order.slice(0, most).map(func(i: int) -> Array: return found[i])
+
+
+## The games for a party night that all these people can play at once.
+static func night_games(people: int) -> Array:
+	return LIST.filter(func(item: Array) -> bool:
+		var fits := players(item)
+		# With three, there are no teams to race through the maze of Eyes Shut.
+		return fits[1] > 1 and fits[0] <= people and people <= fits[1] and length(item) < 2 \
+			and item[0] not in NO_NIGHT and not (item[0] == "eyes_shut" and people < 4))
+
+
+## The next game of a night: not one of `used`, and another kind than the last.
+static func night_pick(people: int, used: Array, last := "") -> String:
+	var all := night_games(people)
+	var fresh := all.filter(func(item: Array) -> bool: return item[0] not in used)
+	if fresh.is_empty():
+		fresh = all.filter(func(item: Array) -> bool: return item[0] != last)
+	var other := fresh.filter(func(item: Array) -> bool: return last == "" or item[2] != entry(last)[2])
+	return (other if not other.is_empty() else fresh).pick_random()[0]
 
 
 ## Whether a game stands still until somebody does something.

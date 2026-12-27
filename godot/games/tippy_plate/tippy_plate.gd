@@ -307,6 +307,7 @@ func _finish() -> void:
 		Save.submit("tippy_plate", Save.best("tippy_plate") + 1)
 		line = "You win" if best.size() == 1 else "You share the win"
 	winners = best
+	hud.rank(range(Seats.COUNT).map(left), true)
 	hud.finish_match(line, "All pieces gone" if least == 0 else "%d left" % least, not won)
 
 

@@ -3,15 +3,19 @@ extends CanvasLayer
 ## its games set into it.
 
 signal chosen(id: String)
+signal night
 
 const Ui := preload("res://shared/ui.gd")
 const Save := preload("res://shared/save.gd")
+const Night := preload("res://shared/night.gd")
 const Settings := preload("res://shared/settings.gd")
 const Sfx := preload("res://shared/sfx.gd")
 const Registry := preload("res://games/registry.gd")
 const Sheet := preload("res://shared/sheet.gd")
 const Mascot := preload("res://shared/mascot.gd")
 const Heart := preload("res://shared/heart.gd")
+const Marks := preload("res://shared/marks.gd")
+const Shapes := preload("res://shared/shapes.gd")
 
 const MARGIN := 24
 const PAD := 20
@@ -21,6 +25,7 @@ const FEW := 6  # games a tray shows until it is opened
 const TRAY := PICTURE * 3 + GAP * 2 + PAD * 2  # three pictures across
 const TOGGLES := [
 	["sound", "Sound"], ["vibration", "Vibration"], ["use_tilt", "Tilt to steer"],
+	["full_screen", "Full screen"],
 	["effects", "Movement and sparks"], ["show_fps", "Show frame rate"],
 ]
 const TABS := 124.0  # height of the strip that jumps to a tray
@@ -67,6 +72,8 @@ var _first := GridContainer.new()  # the hero and what was played lately
 var _hero_back := ColorRect.new()
 var _hero_buttons := GridContainer.new()
 var _lately := PanelContainer.new()
+var _party := Ui.button("")  # leads to a party night
+var _party_line := Ui.label("", 28)
 var _lately_title := Ui.label("", 40)
 var _lately_grid := GridContainer.new()
 var _bar := ColorRect.new()
@@ -119,6 +126,7 @@ func _ready() -> void:
 	_list.add_child(_first)
 	_make_hero()
 	_make_lately()
+	_make_party()
 	_trays.add_theme_constant_override("h_separation", 22)
 	_trays.add_theme_constant_override("v_separation", 22)
 	_list.add_child(_trays)
@@ -247,6 +255,51 @@ func _light(group: String) -> void:
 	if group != "":
 		_paint_tab(group, true)
 		_tab_scroll.ensure_control_visible(_tabs[group])
+
+
+## A band under the hero: several games in a row and one winner.
+func _make_party() -> void:
+	var tint := _tint("Party")
+	for state in ["normal", "hover", "pressed"]:
+		_party.add_theme_stylebox_override(state, Ui.box(tint, tint, 0, 30))
+	_party.custom_minimum_size = Vector2(TRAY, 132)
+	_party.mouse_filter = Control.MOUSE_FILTER_PASS
+	_party.accessibility_name = "Party night"
+	_party.pressed.connect(func() -> void:
+		_sfx.play("open")
+		_opener = _party
+		night.emit())
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, PAD)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_party.add_child(row)
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", -4)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(words)
+	for line in [Ui.label("Party night", 48), _party_line]:
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		line.add_theme_color_override("font_color", Color.BLACK)
+		words.add_child(line)
+	# Four of the marks that people play under.
+	var marks := Control.new()
+	marks.custom_minimum_size = Vector2(232, 0)
+	marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Shapes.prepare(marks)
+	marks.draw.connect(func() -> void:
+		for i in 4:
+			Marks.draw(marks, [0, 3, 6, 7][i], Vector2(30 + i * 58, marks.size.y / 2.0), 21.0, Color.BLACK, tint))
+	row.add_child(marks)
+	_list.add_child(_party)
+	_tell_party()
+
+
+func _tell_party() -> void:
+	_party_line.text = "Several games, one winner"
+	if Night.going:
+		_party_line.text = "Go on after %d of %d games" % [Night.played.size(), Night.rounds]
 
 
 ## Beside the hero on a wide screen and under it on a phone.
@@ -546,6 +599,7 @@ func _show_best(group: String, id: String, saved: Dictionary) -> void:
 
 
 func refresh() -> void:
+	_tell_party()
 	var saved := Save.all()
 	# Only this tray changes, so the list stays where the player left it.
 	if _liked != Settings.favourites:

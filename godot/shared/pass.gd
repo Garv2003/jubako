@@ -25,6 +25,7 @@ signal time_up
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
+const Night := preload("res://shared/night.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Marks := preload("res://shared/marks.gd")
 
@@ -123,6 +124,8 @@ func lobby() -> void:
 	waiting = true
 	covering = false
 	_ballot = {}
+	if Night.on:
+		people = maxi(_fewest, Night.people)
 	stop_clock()
 	_curtain.show()
 	_hud.message.text = "Who plays?"
@@ -139,7 +142,11 @@ func _show_people() -> void:
 	_face.numbers = true
 	_big.text = "%d people" % people
 	_small.text = _steps
-	offer("", [["-", change.bind(-1)], ["+", change.bind(1)], ["Start", start, Ui.Kind.ACCENT]], 3)
+	var begin := ["Start", start, Ui.Kind.ACCENT]
+	if Night.on:  # everybody at the party plays
+		offer("", [begin])
+	else:
+		offer("", [["-", change.bind(-1)], ["+", change.bind(1)], begin], 3)
 	_age = GUARD  # tapping + quickly is fine here
 
 
@@ -154,7 +161,8 @@ func start() -> void:
 	if not waiting:
 		return
 	waiting = false
-	_remember()
+	if not Night.on:
+		_remember()
 	teams = _teams_from > 0 and people >= _teams_from
 	points.resize(2 if teams else people)
 	points.fill(0)
@@ -422,6 +430,7 @@ func finish(headline := "") -> void:
 	for who in points.size():
 		if points[who] == points.max():
 			best.append(who)
+	_hud.won(range(people).filter(func(who: int) -> bool: return (team_of(who) if teams else who) in best))
 	if headline == "":
 		if best.size() == points.size():
 			headline = "All equal"

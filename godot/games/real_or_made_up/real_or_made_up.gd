@@ -218,6 +218,7 @@ func _finish() -> void:
 	var best: float = all.map(share).max()
 	var top := all.filter(func(who: int) -> bool: return is_equal_approx(share.call(who), best))
 	pass_round.played()
+	hud.won(top)
 	hud.finish_match("All equal" if top.size() == all.size() else Closing.winners(top), "Points out of all they could get\n"
 		+ Closing.table(all.map(func(who: int) -> String: return "%d: %d of %d" % [who + 1, pass_round.points[who], chances(who)]), 3))
 

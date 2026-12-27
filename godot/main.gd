@@ -3,6 +3,9 @@ extends Node
 ## phones, tablets and desktops.
 
 const Menu := preload("res://menu.gd")
+const PartyNight := preload("res://party_night.gd")
+const Desk := preload("res://shared/desk.gd")
+const Night := preload("res://shared/night.gd")
 const Splash := preload("res://shared/splash.gd")
 const Quality := preload("res://shared/quality.gd")
 const Ui := preload("res://shared/ui.gd")
@@ -15,6 +18,7 @@ const BASE := Vector2i(720, 1280)
 const WIDE := Vector2i(960, 1280)  # play area used in landscape windows
 
 var _menu := Menu.new()
+var _night: PartyNight  # while it is on the screen, or a game of it is
 var _quality := Quality.new()
 var _game: Node
 var _curtain := CanvasLayer.new()
@@ -24,11 +28,15 @@ var _sheet := ColorRect.new()
 func _ready() -> void:
 	# Before the menu reads the scores.
 	BoardDuel.renew_saved()
+	Night.restore()
+	if Desk.wanted(get_tree()):
+		add_child(Desk.new())
 	_add_keys()
 	add_child(_quality)
 	get_tree().root.size_changed.connect(_fit_window)
 	_fit_window()
 	_menu.chosen.connect(open_game)
+	_menu.night.connect(open_night)
 	add_child(_menu)
 	_curtain.layer = 10
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -67,8 +75,9 @@ func open_game(id: String) -> void:
 	var group: Array = Registry.GROUPS[Registry.entry(id)[2]]
 	Ui.ACCENT = group[0]
 	Sfx.key = group[1]
-	_menu.hide()
-	_menu.process_mode = Node.PROCESS_MODE_DISABLED
+	_rest_menu(true)
+	if _night != null:
+		_night.rest(true)
 	_game = load(Registry.script_path(id)).new()
 	_fit_window()
 	_game.exit_requested.connect(close_game)
@@ -99,15 +108,42 @@ func close_game() -> void:
 	_game = null
 	_quality.set_playing(false)
 	_fit_window()
-	_menu.process_mode = Node.PROCESS_MODE_INHERIT
 	Sfx.key = 0
-	_menu.refresh()
-	_menu.show()
+	if _night != null:
+		_night.rest(false)
+		_night.back_from_game()
+	else:
+		_rest_menu(false)
+
+
+func _rest_menu(away: bool) -> void:
+	_menu.visible = not away
+	_menu.process_mode = Node.PROCESS_MODE_DISABLED if away else Node.PROCESS_MODE_INHERIT
+	if not away:
+		_menu.refresh()
+
+
+func open_night() -> void:
+	if _game != null or _night != null:
+		return
+	_rest_menu(true)
+	_night = PartyNight.new()
+	_night.chosen.connect(open_game)
+	_night.left.connect(close_night)
+	add_child(_night)
+
+
+func close_night() -> void:
+	_night.queue_free()
+	_night = null
+	_rest_menu(false)
 
 
 func _back() -> void:
 	if _game != null:
 		_game.hud.go_back()
+	elif _night != null:
+		_night.go_back()
 	elif not _menu.close_settings():
 		get_tree().quit()
 
@@ -119,4 +155,7 @@ func _notification(what: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _game == null and event.is_action_pressed("ui_cancel"):
-		_menu.close_settings()
+		if _night != null:
+			_night.go_back()
+		else:
+			_menu.close_settings()

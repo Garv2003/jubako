@@ -332,6 +332,7 @@ func _finish() -> void:
 		Save.submit("under_cup", Save.best("under_cup") + 1)
 	var names := best.map(_name)
 	var line: String = names[0] if names.size() == 1 else "%s and %s" % [", ".join(names.slice(0, -1)), names[-1]]
+	hud.rank(sizes)
 	hud.finish_match("%s win%s" % [line, "" if best.size() > 1 or names[0] == "You" else "s"],
 		"Dice left\n" + "    ".join(parts.slice(0, 3)) + "\n" + "    ".join(parts.slice(3)), people.people == 1 and not won)
 

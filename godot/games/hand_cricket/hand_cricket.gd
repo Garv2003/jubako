@@ -198,6 +198,7 @@ func _go_on() -> void:
 func _end() -> void:
 	phase = Phase.OVER
 	if runs[0] == runs[1]:
+		hud.won([0, 1])
 		hud.finish_match("It is a tie", "%d runs each" % runs[0])
 		return
 	duel.points = [runs[0], runs[1]]

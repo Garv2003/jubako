@@ -250,6 +250,7 @@ func _finish() -> void:
 		headline = "%s win" % Pass.TEAMS[top[0]] if pass_round.teams else Closing.winners(top)
 	var notes := sides.map(func(side: int) -> String: return "%s: %d" % [Pass.TEAMS[side] if pass_round.teams else str(side + 1), mean.call(side)])
 	pass_round.played()
+	hud.won(range(pass_round.people).filter(func(who: int) -> bool: return (Pass.team_of(who) if pass_round.teams else who) in top))
 	hud.finish_match(headline, "Points for each walk\n" + Closing.table(notes, 1 if pass_round.teams else 5))
 
 

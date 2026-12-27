@@ -334,6 +334,7 @@ func _finish() -> void:
 	var won: bool = best.any(is_person)
 	if people.people == 1 and won:
 		Save.submit("matching_ends", Save.best("matching_ends") + 1)
+	hud.rank(points, true)
 	hud.finish_match("%s win%s" % [" and ".join(best.map(_name)), "" if best.size() > 1 or _name(best[0]) == "You" else "s"],
 		"Fewest points win\n%s    %s\n%s    %s" % parts, people.people == 1 and not won)
 

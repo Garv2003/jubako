@@ -218,6 +218,7 @@ func finish() -> void:
 	for from in range(0, points.size(), 5):
 		rows.append("    ".join(range(from, mini(from + 5, points.size())).map(func(who: int) -> String: return "%d: %d" % [who + 1, points[who]])))
 	pass_round.played()
+	hud.won(best)
 	hud.finish_match(headline, "Marks\n" + "\n".join(rows))
 
 

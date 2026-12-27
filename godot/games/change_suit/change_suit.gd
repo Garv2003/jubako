@@ -343,6 +343,7 @@ func _finish() -> void:
 	var parts := PackedStringArray()
 	for seat in SEATS:
 		parts.append("%s: %d" % [_name(seat), points[seat]])
+	hud.rank(points, true)
 	hud.finish_match(line, "%s    %s\n%s    %s" % Array(parts), people.people == 1 and not won)
 
 

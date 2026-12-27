@@ -7,6 +7,7 @@ extends Control
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
+const Night := preload("res://shared/night.gd")
 
 const ARROWS := [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]
 const LETTERS := [KEY_A, KEY_D, KEY_W, KEY_S]
@@ -32,6 +33,7 @@ func setup(game: Node, hud: Hud, first_to: int) -> void:
 	_hud = hud
 	goal = first_to
 	rival = Save.best(hud.id) + 1
+	two = two or Night.on
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -53,7 +55,7 @@ func begin(hint: String) -> void:
 	_fingers.clear()
 	drags = [Vector2.ZERO, Vector2.ZERO]
 	_switch.text = "1 player" if two else "2 players"
-	_switch.visible = true
+	_switch.visible = not Night.on
 	if two:
 		hint = "ONE HALF EACH" if DisplayServer.is_touchscreen_available() else "ARROWS BELOW, WASD ABOVE"
 	elif rival > 1:
@@ -88,6 +90,7 @@ func done() -> bool:
 func finish() -> void:
 	var won := points[0] > points[1]
 	var tally := "%d - %d" % points
+	_hud.rank(points)
 	if two:
 		_hud.finish_match("Bottom player wins" if won else "Top player wins", tally)
 	elif won:

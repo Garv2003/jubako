@@ -148,6 +148,7 @@ func _vote() -> void:
 
 func _win(who: int) -> void:
 	pass_round.played()
+	hud.won([who])
 	hud.finish_match("Player %d" % (who + 1), "Made the funniest mistake")
 
 

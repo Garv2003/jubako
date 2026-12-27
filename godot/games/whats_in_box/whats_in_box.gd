@@ -153,6 +153,7 @@ func _finish() -> void:
 	for who in pass_round.people:
 		rows.append("%d: %d treat%s, %d sock%s" % [who + 1, treats[who], "" if treats[who] == 1 else "s", socks[who], "" if socks[who] == 1 else "s"])
 	pass_round.played()
+	hud.won(winners())
 	hud.finish_match("Player %s wins" % names[0] if names.size() == 1 else "Players %s win" % (" and " if names.size() == 2 else ", ").join(names), "\n".join(rows))
 
 

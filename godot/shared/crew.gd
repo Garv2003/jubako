@@ -133,6 +133,7 @@ func finish_sides(winner: int, detail := "") -> void:
 		line = "Your side wins" if won else "The other side wins"
 		if won:
 			Save.submit(_hud.id, Save.best(_hud.id) + 1)
+	_hud.won(range(Seats.COUNT).filter(func(seat: int) -> bool: return winner < 0 or side(seat) == winner))
 	_hud.finish_match(line, detail, alone and not won)
 
 

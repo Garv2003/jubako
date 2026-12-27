@@ -274,6 +274,7 @@ func _finish() -> void:
 		if points[who] == points.max():
 			best.append("Player %d" % (who + 1))
 		parts.append("%d: %d" % [who + 1, points[who]])
+	hud.rank(points)
 	hud.finish_match("%s win%s" % [" and ".join(best), "s" if best.size() == 1 else ""], "Points\n" + "    ".join(parts))
 
 

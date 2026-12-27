@@ -212,6 +212,7 @@ var _won := -1  # who took the prize that is on show
 
 
 func _finish() -> void:
+	hud.rank(duel.points)
 	if duel.points[0] == duel.points[1]:
 		hud.finish_match("A draw", "%d - %d" % duel.points)
 	elif duel.two:

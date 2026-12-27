@@ -232,6 +232,7 @@ func _finish() -> void:
 	var parts := []
 	for seat in SEATS:
 		parts.append("%s: %d" % [_name(seat), points[seat]])
+	hud.rank(points)
 	hud.finish_match("%s win%s" % [" and ".join(best.map(_name)), "" if best.size() > 1 or _name(best[0]) == "You" else "s"],
 		"%s    %s\n%s    %s" % parts, people.people == 1 and not won)
 

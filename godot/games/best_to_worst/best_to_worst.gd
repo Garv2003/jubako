@@ -297,6 +297,7 @@ func _finish() -> void:
 	var notes := all.map(func(who: int) -> String:
 		return "%d: %d" % [who + 1, pass_round.points[who]] + ("" if same else " in %d" % turns[who]))
 	pass_round.played()
+	hud.won(top)
 	hud.finish_match(headline, ("Points" if same else "Points and turns") + "\n" + Closing.table(notes, 5 if same else 3))
 
 

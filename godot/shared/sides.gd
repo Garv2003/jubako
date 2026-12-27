@@ -17,6 +17,7 @@ func keys(side: int) -> Vector2:
 
 func finish() -> void:
 	if two:
+		_hud.rank(points)
 		_hud.finish_match("Left player wins" if points[0] > points[1] else "Right player wins", "%d - %d" % points)
 	else:
 		super()

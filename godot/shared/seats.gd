@@ -16,6 +16,7 @@ signal released(seat: int)
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
+const Night := preload("res://shared/night.gd")
 const Shapes := preload("res://shared/shapes.gd")
 
 const COUNT := 4
@@ -60,9 +61,12 @@ func lobby() -> void:
 	lit = [false, false, false, false]
 	out = [false, false, false, false]
 	_badges = ["", "", "", ""]
+	if Night.on:
+		for seat in COUNT:
+			human[seat] = seat < Night.people
 	_start.show()
 	_hud.score("Who plays?")
-	_hud.show_hint("Tap a corner to sit there", 999.0)
+	_hud.show_hint("Find your mark, then start" if Night.on else "Tap a corner to sit there", 999.0)
 	queue_redraw()
 
 
@@ -137,6 +141,7 @@ func finish() -> void:
 	if alone and won:
 		Save.submit(_hud.id, Save.best(_hud.id) + 1)
 		line = "You win" if best.size() == 1 else "You share the win"
+	_hud.rank(points)
 	_hud.finish_match(line, "%d points" % top, not won)
 
 
@@ -166,7 +171,10 @@ static func mark(canvas: CanvasItem, seat: int, at: Vector2, radius: float, ink 
 
 
 func _press(seat: int) -> void:
-	if waiting:
+	if waiting and Night.on:
+		_hud.play("tap", 1.0 + seat * 0.12)
+		_pop[seat] = 1.0
+	elif waiting:
 		human[seat] = not human[seat]
 		if not human.has(true):
 			human[seat] = true

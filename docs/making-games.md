@@ -77,6 +77,13 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
   `carrom` is the example.
 - `sides.gd`: a duel with one person on the left and one on the right.
 - `fine_aim.gd`: slow, exact aiming with the keyboard.
+- `night.gd` with `party_night.gd`: several games in a row for the same people. A
+  game for two or more must say who won, right before it ends: `hud.rank(points)`
+  or `hud.won([0, 2])`, counting people from 0. The shared helpers do it for you.
+  If all win or lose together, add the game to `NO_NIGHT` in the registry. Check
+  with `tests/night.gd`.
+- `desk.gd`: the window on a computer. `tests/screens.gd` shows the app on many
+  screens.
 - `board_duel.gd` with `mind.gd`: turn-based boards for two, or one against the
   computer. `four_fall` is the example. `LEVELS` in the rules has five rows for the
   computer: `far` is how many moves it looks ahead, `blind` how often it overlooks a

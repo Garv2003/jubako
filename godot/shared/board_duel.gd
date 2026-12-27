@@ -13,6 +13,7 @@ const Ui := preload("res://shared/ui.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
+const Night := preload("res://shared/night.gd")
 const Mind := preload("res://shared/mind.gd")
 
 const TOP := 4  # `strength` of the best rival, who is called level 5
@@ -131,6 +132,7 @@ func open_duel(id: String, title: String, hint: String) -> void:
 	_undo = _make_button("Undo", undo)
 	renew_saved()
 	strength = clampi(Save.best(id), 0, TOP)
+	duo = Night.on
 	deal()
 	refresh()
 
@@ -174,6 +176,8 @@ func restart() -> void:
 
 ## 0 to TOP is a computer of that strength, PAIR is two people.
 func select(choice: int) -> void:
+	if Night.on:
+		return
 	hud.play("tap")
 	duo = choice == PAIR
 	if not duo:
@@ -327,6 +331,7 @@ func _finish() -> void:
 		Save.submit(_id, strength + 1)
 		_climb = strength < TOP
 		lines.append("Next: level %d" % (strength + 2) if _climb else "You beat the best!")
+	hud.won([0, 1] if winner == 2 else [winner])
 	hud.finish_match(_outcome(), "\n".join(lines), not duo and winner == 1)
 
 
@@ -357,7 +362,7 @@ func refresh() -> void:
 	# The levels are square enough for a thumb, and the last button has the rest.
 	var each := maxf(96.0, (wide - BETWEEN * PAIR) * 0.148)
 	for i in CHOICES.size():
-		_choices[i].visible = not begun
+		_choices[i].visible = not begun and not Night.on
 		_choices[i].position = Vector2(_group.position.x + i * (each + BETWEEN), _group.end.y - BAR)
 		_choices[i].size = Vector2(each if i < PAIR else wide - (each + BETWEEN) * PAIR, BAR)
 	_undo.visible = begun

@@ -312,6 +312,7 @@ func _count() -> void:
 	duel.points = [score(0), score(1)]
 	hud.score("%d - %d" % duel.points)
 	if score(0) == score(1):
+		hud.won([0, 1])
 		hud.finish_match("It is a tie", "%d points each" % score(0))
 	else:
 		duel.finish()

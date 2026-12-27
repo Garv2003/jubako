@@ -356,6 +356,7 @@ func _finish() -> void:
 	phase = OVER
 	duel.points.assign([men[0][0], men[1][0]])
 	if duel.two:
+		hud.won([turn])
 		hud.finish_match("Player %d wins" % (turn + 1), "%d - %d pieces off" % duel.points)
 	else:
 		duel.finish()

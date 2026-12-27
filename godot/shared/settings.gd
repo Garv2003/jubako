@@ -8,6 +8,11 @@ static var vibration := true
 static var effects := true  # screen shake and particles
 static var use_tilt := true
 static var show_fps := false
+static var full_screen := false:  # on a computer
+	set(value):
+		if full_screen != value:
+			full_screen = value
+			fill_screen()
 static var last_game := ""
 static var recent: Array = []  # ids of the last games opened, newest first
 static var favourites: Array = []  # ids, the newest first
@@ -26,6 +31,7 @@ static func load_once() -> void:
 	effects = file.get_value("settings", "effects", DisplayServer.accessibility_should_reduce_animation() != 1)
 	use_tilt = file.get_value("settings", "use_tilt", use_tilt)
 	show_fps = file.get_value("settings", "show_fps", show_fps)
+	full_screen = file.get_value("settings", "full_screen", full_screen)
 	last_game = file.get_value("settings", "last_game", last_game)
 	recent = file.get_value("settings", "recent", recent)
 	favourites = file.get_value("settings", "favourites", favourites)
@@ -49,8 +55,19 @@ static func favour(id: String) -> void:
 	store()
 
 
-## Vibration and tilt mean nothing without a device in the hand.
+static func fill_screen() -> void:
+	if not usable("full_screen") or DisplayServer.get_name() == "headless":
+		return
+	var filled := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	if full_screen != filled:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if full_screen else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+## Vibration and tilt mean nothing without a device in the hand, and a phone
+## always fills its screen.
 static func usable(setting: String) -> bool:
+	if setting == "full_screen":
+		return OS.has_feature("pc")
 	return setting not in ["vibration", "use_tilt"] or OS.has_feature("mobile")
 
 
@@ -61,6 +78,7 @@ static func store() -> void:
 	file.set_value("settings", "effects", effects)
 	file.set_value("settings", "use_tilt", use_tilt)
 	file.set_value("settings", "show_fps", show_fps)
+	file.set_value("settings", "full_screen", full_screen)
 	file.set_value("settings", "last_game", last_game)
 	file.set_value("settings", "recent", recent)
 	file.set_value("settings", "favourites", favourites)

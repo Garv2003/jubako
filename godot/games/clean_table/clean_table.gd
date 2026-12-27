@@ -270,6 +270,7 @@ func _go_on() -> void:
 
 
 func _finish() -> void:
+	hud.rank(duel.points)
 	if duel.points[0] == duel.points[1]:
 		hud.finish_match("A draw", "%d - %d" % duel.points)
 	elif duel.two:

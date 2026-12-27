@@ -8,6 +8,7 @@ signal next
 
 const Ui := preload("res://shared/ui.gd")
 const Save := preload("res://shared/save.gd")
+const Night := preload("res://shared/night.gd")
 const Settings := preload("res://shared/settings.gd")
 const Sfx := preload("res://shared/sfx.gd")
 const Fx := preload("res://shared/fx.gd")
@@ -152,6 +153,19 @@ func shake(strength := 8.0) -> void:
 	_fx.shake(strength)
 
 
+## Who won, for a party night: numbers of players or seats from 0. Say it right
+## before the match ends. Equals share it.
+func won(who: Array) -> void:
+	if Night.on:
+		Night.won(who)
+
+
+## The same from the points of all seats. The most win, or with `fewest` the fewest.
+func rank(points: Array, fewest := false) -> void:
+	if Night.on:
+		Night.rank(points, fewest)
+
+
 ## Ends an endless run: saves the score and offers another go.
 func finish(value: int, headline := "") -> void:
 	var before := Save.best(id)
@@ -211,10 +225,15 @@ func _open_panel(headline: String, big: String, detail: String, choices: Array, 
 		_panel.text(big, 150)
 	if detail != "":
 		_panel.text(Ui.sentence(detail), 32, 0.8)
-	var ready_choices := (choices + [["MENU", back.emit]]).map(func(choice: Array) -> Array:
+	var all := choices + [["MENU", back.emit]]
+	if Night.on:
+		Night.ended = not switches
+		all = choices + [["LEAVE GAME", back.emit]] if switches else [["GO ON", back.emit]]
+	var ready_choices := all.map(func(choice: Array) -> Array:
 		return [Ui.sentence(choice[0]), _choose.bind(choice[1])])
 	_panel.buttons([ready_choices[0]], Ui.Kind.DARK)
-	_panel.buttons(ready_choices.slice(1))
+	if ready_choices.size() > 1:
+		_panel.buttons(ready_choices.slice(1))
 	if switches:
 		_panel.switches([["sound", "Sound"], ["vibration", "Vibration"]], 2, play.bind("tap"))
 	# Ready for Enter or a gamepad, with the outline hidden until keys are used.

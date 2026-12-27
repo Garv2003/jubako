@@ -9,6 +9,7 @@ signal exit_requested
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
+const Night := preload("res://shared/night.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Seats := preload("res://shared/seats.gd")
 const Ticket := preload("res://games/bingo/ticket.gd")
@@ -65,7 +66,8 @@ func _build_lobby() -> void:
 	_lobby.add_theme_constant_override("separation", 14)
 	_lobby.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_choice("tambola", "Game", [["Bingo", false], ["Tambola", true]])
-	_choice("here", "Tickets on this device", [["1", 1], ["2", 2], ["3", 3], ["4", 4], ["None", 0]])
+	if not Night.on:
+		_choice("here", "Tickets on this device", [["1", 1], ["2", 2], ["3", 3], ["4", 4], ["None", 0]])
 	_choice("pace", "Numbers come", [["Slowly", 0], ["Normal", 1], ["Fast", 2]])
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 24
@@ -110,6 +112,8 @@ func _show_choices() -> void:
 ## Back to choosing, with everything as it was last time.
 func restart() -> void:
 	phase = Phase.LOBBY
+	if Night.on:
+		here = Night.people
 	tickets.clear()
 	called.clear()
 	claims.clear()
@@ -272,6 +276,7 @@ func _finish() -> void:
 		else:
 			hud.finish_match("Computer %d wins" % best[0], detail, true)
 		return
+	hud.won(best)
 	var names := " and ".join(best.map(func(i: int) -> String: return Seats.NAMES[i]))
 	hud.finish_match("%s win%s" % [names, "s" if best.size() == 1 else ""], detail)
 

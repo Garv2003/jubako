@@ -283,6 +283,7 @@ func _finish() -> void:
 	var top := range(pass_round.people).filter(func(who: int) -> bool: return lives[who] == most)
 	var notes := range(pass_round.people).map(func(who: int) -> String: return "%d: %s" % [who + 1, "out" if lives[who] == 0 else "%d li%s" % [lives[who], "fe" if lives[who] == 1 else "ves"]])
 	pass_round.played()
+	hud.won(top)
 	hud.finish_match("All equal" if top.size() == pass_round.people else Closing.winners(top),
 		"Longest tune: %d notes\n%s" % [longest.size(), Closing.table(notes, 4)])
 

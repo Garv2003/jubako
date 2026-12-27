@@ -241,6 +241,7 @@ func _over() -> void:
 func _finish() -> void:
 	var names := spoilers.map(func(who: int) -> String: return str(who + 1))
 	pass_round.played()
+	hud.won(range(pass_round.people).filter(func(who: int) -> bool: return (who in spoilers) == (fallen() == GOAL)))
 	hud.finish_match("The spoilers win" if fallen() == GOAL else "The builders win",
 		"%d bridges hold, %d fell\nSpoilers: players %s" % [past.size() - fallen(), fallen(), " and ".join([", ".join(names.slice(0, -1)), names[-1]])])
 

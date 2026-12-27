@@ -288,6 +288,7 @@ func _next() -> void:
 		duel.finish()
 	elif kicks[0] == MOST and kicks[1] == MOST:
 		phase = Phase.OVER
+		hud.won([0, 1])
 		hud.finish_match("It is a draw", "%d - %d" % duel.points)
 	else:
 		_new_kick(1 - kicker)

@@ -5,6 +5,8 @@ const Tilt := preload("res://shared/tilt.gd")
 const Ui := preload("res://shared/ui.gd")
 const Sfx := preload("res://shared/sfx.gd")
 const Save := preload("res://shared/save.gd")
+const Desk := preload("res://shared/desk.gd")
+const Night := preload("res://shared/night.gd")
 const Registry := preload("res://games/registry.gd")
 
 
@@ -13,6 +15,8 @@ func run(t: RefCounted) -> void:
 	_lost_touch(t)
 	_line_ends(t)
 	_pick(t)
+	_night(t)
+	_desk(t)
 	t.check(Save.best("x") == 0, "no score yet")
 	t.check(Save.submit("x", 5) == 5, "first score is kept")
 	t.check(Save.submit("x", 3) == 5, "a lower score does not replace it")
@@ -34,6 +38,53 @@ func run(t: RefCounted) -> void:
 		t.check(Registry.GROUPS.has(entry[2]), "%s has a known category" % entry[0])
 		t.check(entry[1].length() <= 12, "%s fits its card" % entry[1])
 		t.check(ResourceLoader.exists(Registry.script_path(entry[0])), "%s has a script" % entry[0])
+
+
+func _desk(t: RefCounted) -> void:
+	for free: Rect2i in [Rect2i(0, 0, 3200, 1904), Rect2i(0, 0, 1920, 1040), Rect2i(0, 0, 1366, 728), Rect2i(0, 25, 1440, 815),
+			Rect2i(0, 0, 3440, 1400), Rect2i(-1080, 0, 1080, 1880)]:
+		var place := Desk.first_place(free)
+		t.check(free.encloses(place) and place.position.y - free.position.y >= 32, "the window fits a screen of %s: %s" % [free.size, place])
+		t.check(place.size.y > free.size.y * 0.8, "and is no toy on %s" % free.size)
+		var small := Desk.least(free.size, 192)
+		t.check(small.x <= place.size.x and small.y <= place.size.y, "the least size is less than that")
+		t.check(Desk.can_use(place, [free]), "the same place again")
+		t.check(not Desk.can_use(Rect2i(place.position + Vector2i(9000, 0), place.size), [free]), "not on a screen that is gone")
+	t.check(not Desk.can_use(Rect2i(), [Rect2i(0, 0, 1920, 1040)]), "nothing kept yet")
+
+
+func _night(t: RefCounted) -> void:
+	for people in range(Night.FEWEST, Night.MOST + 1):
+		var games := Registry.night_games(people)
+		t.check(games.size() >= Night.LENGTHS[-1] * 2, "%d people have games for a long night: %d" % [people, games.size()])
+		var used: Array = []
+		var last := ""
+		for number in games.size():
+			var id := Registry.night_pick(people, used, last)
+			t.check(id not in used, "no game twice in a night")
+			used.append(id)
+			last = id
+		t.check(Registry.night_pick(people, used, last) != last, "goes on when all were played")
+	Night.begin(3, 3)
+	Night.rank([4, 9, 9, 12])
+	t.check(Night.winners == [1, 2], "the best people win, not the computer")
+	Night.rank([4, 9, 9, 1], true)
+	t.check(Night.winners == [0], "or those with the fewest")
+	Night.won([3])
+	t.check(Night.winners.is_empty(), "a computer wins nothing")
+	Night.game = "not_me"
+	Night.count([1, 2])
+	Night.game = "ludo"
+	Night.store()
+	Night.begin(5, 7)
+	Night.restore()
+	t.check(Night.wins == [0, 1, 1] and Night.people == 3 and Night.rounds == 3, "a night is kept")
+	t.check(Night.game == "ludo" and Night.played == ["not_me"] and not Night.over(), "with its games")
+	t.check(Night.headline() == "Square and Triangle share the night", "equals share it")
+	Night.going = false
+	Night.store()
+	Night.restore()
+	t.check(not Night.going, "until it is over")
 
 
 ## A 5 degree lean must read as 5 degrees however the phone is held.

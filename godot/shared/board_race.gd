@@ -247,6 +247,7 @@ func _end() -> void:
 		Save.submit(hud.id, Save.best(hud.id) + 1)
 		line = "You win"
 	hud.message.text = line
+	hud.won([seat])
 	hud.finish_match(line, summary(), not seats.human[seat])
 
 

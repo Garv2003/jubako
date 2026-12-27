@@ -66,6 +66,8 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
   the next, fair turns, stopping early, a list to tick and a table of points.
   `tip.gd`: a phone held at the brow and tipped down or up. `guess_words.gd` and
   `topics.gd`: words and topics. `tests/guest.gd` plays them. See `held_high`.
+- `picks.gd`: real buttons laid over what a game draws itself. `closing.gd`: stop
+  here or go on, and who won. See `line_up`.
 - `mascot.gd`: the smiling box, with moods. Pop-ups show it by themselves.
 - `crew.gd`: on top of `seats.gd`, for people on the same side: shared lives and
   score, or two against two. `crossroads` is the example.

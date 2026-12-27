@@ -25,7 +25,7 @@ const CALM := ["Classics", "Think", "Numbers", "Versus", "Cards", "Remember", "P
 const LIVE := ["push_over", "walled_in", "face_off", "hair_trigger", "ghost_step", "munch_maze", "brick_breaker",
 	"through_gap", "over_net", "spot_kick", "drop_and_double", "quick_piles", "row_drop",
 	"short_lines", "stand_guard", "follow_that",
-	"arms_length", "junk_mail", "barely_there", "two_ends"]
+	"arms_length", "junk_mail", "barely_there", "two_ends", "full_brim"]
 
 ## id, title, category, how the saved best reads on the menu, and the fewest and
 ## most players when it is not a game for one.
@@ -225,6 +225,11 @@ const LIST := [
 	["somewhere_between", "In Between", "Party", "Played %d", [3, 10]],
 	["name_that_many", "Name So Many", "Party", "Played %d", [4, 10]],
 	["say_and_pass", "Say & Pass", "Party", "Played %d", [3, 10]],
+	["line_up", "Line Up", "Party", "Played %d", [3, 10]],
+	["best_to_worst", "Best & Worst", "Party", "Played %d", [3, 10]],
+	["real_or_made_up", "Real or Not?", "Party", "Played %d", [3, 10]],
+	["add_a_beat", "Add a Beat", "Party", "Played %d", [3, 10]],
+	["full_brim", "Full to Brim", "Party", "Played %d", [3, 10]],
 ]
 
 

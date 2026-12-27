@@ -3,20 +3,24 @@ extends RefCounted
 ## 2 wood, 3 house, 4 harbour, and -1 for free land. The points of a tile are
 ## what the island gains by it:
 ##   a field and a mill side by side 3, two fields 1, a mill by a wood or by
-##   another mill -2, a wood 1 for every wood tile it is now joined to, a house
-##   2 for each other kind beside it, a harbour 1 for each side at sea.
+##   another mill -2, a wood 1 for every wood tile it is now joined to, a harbour
+##   1 for each side at sea, and a house by how many other kinds are beside it:
+##   1, 2, 10 or, with all four, 25. That is where looking ahead pays.
 
 const NAMES := ["Field", "Mill", "Wood", "House", "Harbour"]
 const SEA := 5  # stands for the sea in RULES
 const WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]
 ## What is worth something beside each tile, as the panel shows it.
 const RULES := [
-	[[1, 3], [0, 1], [3, 2]],
-	[[0, 3], [3, 2], [1, -2], [2, -2]],
-	[[2, 1], [3, 2], [1, -2]],
-	[[0, 2], [1, 2], [2, 2], [4, 2]],
-	[[5, 1], [3, 2]],
+	[[1, 3], [0, 1], [3, 0]],
+	[[0, 3], [3, 0], [1, -2], [2, -2]],
+	[[2, 1], [3, 0], [1, -2]],
+	[[0, 0], [1, 0], [2, 0], [4, 0]],
+	[[5, 1], [3, 0]],
 ]
+const COUNT := [0, 1, 1, 2, 1, 2, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3, 2, 3, 3, 4]  # bits in kinds_at()
+const HOUSE := [0, 1, 2, 10, 25]  # by the number of other kinds beside it
+const HAPPY := 3  # kinds from which a house is happy: lights and smoke
 const DRY := -3  # a harbour without any sea
 const BAG := [9, 3, 8, 8, 4]  # 32 tiles, of which 25 come
 const TILES := 25
@@ -73,8 +77,10 @@ static func gain(tiles: PackedInt32Array, near: Array[PackedInt32Array], at: int
 		if there < 0:
 			continue
 		if there == 3:
-			if kind != 3 and not has_beside(tiles, near, other, kind):
-				sum += 2
+			if kind != 3:
+				var now := kinds_at(tiles, near, other)
+				if not now & 1 << kind:
+					sum += HOUSE[COUNT[now] + 1] - HOUSE[COUNT[now]]
 		elif kind == 3:
 			kinds |= 1 << there
 		elif kind == 0 or kind == 1:
@@ -90,18 +96,19 @@ static func gain(tiles: PackedInt32Array, near: Array[PackedInt32Array], at: int
 		2:
 			sum += joined(tiles, near, at)
 		3:
-			for each: int in [1, 2, 4, 16]:
-				sum += 2 if kinds & each else 0
+			sum += HOUSE[COUNT[kinds]]
 		4:
 			sum += sea if sea > 0 else DRY
 	return sum
 
 
-static func has_beside(tiles: PackedInt32Array, near: Array[PackedInt32Array], at: int, kind: int) -> bool:
+## The kinds beside a place, a bit for each, houses left out.
+static func kinds_at(tiles: PackedInt32Array, near: Array[PackedInt32Array], at: int) -> int:
+	var kinds := 0
 	for other in near[at]:
-		if other >= 0 and tiles[other] == kind:
-			return true
-	return false
+		if other >= 0 and tiles[other] >= 0:
+			kinds |= 1 << tiles[other]
+	return kinds & 23
 
 
 ## How many wood tiles a wood here would be joined to.
@@ -116,33 +123,58 @@ static func joined(tiles: PackedInt32Array, near: Array[PackedInt32Array], at: i
 	return line.size() - 1
 
 
-## A good place: most points now, together with the tile that comes next. Between
-## equals the one that leaves the most free land around.
+## A good place: points now, what the houses, mills and shores around may still
+## bring, and the same for the tile that comes next.
 static func advise(tiles: PackedInt32Array, near: Array[PackedInt32Array], kind: int, next: int) -> int:
+	var now := tiles.duplicate()
+	var left := clampf((tiles.count(-1) - (LAND - TILES) - 2) / 23.0, 0.0, 1.0)
+	var good := []
+	var hopes := _hopes(now, near)
+	for at in tiles.size():
+		if tiles[at] < 0:
+			good.append([-_worth(now, near, at, kind, left, hopes), at])
+	good.sort()
+	if next < 0:
+		return good[0][1]
 	var best := -1
 	var top := -INF
-	var now := tiles.duplicate()
-	for at in tiles.size():
-		if tiles[at] >= 0:
-			continue
-		var worth := float(gain(tiles, near, at, kind))
-		if next >= 0:
-			now[at] = kind
-			var then := -INF
-			for to in tiles.size():
-				if now[to] < 0:
-					then = maxf(then, gain(now, near, to, next))
-			now[at] = -1
-			worth += then
-		worth += promise(tiles, near, at, kind) * 0.35
-		if worth > top:
-			top = worth
-			best = at
+	for one: Array in good.slice(0, 6):
+		now[one[1]] = kind
+		hopes = _hopes(now, near)
+		var then := -INF
+		for to in tiles.size():
+			if now[to] < 0:
+				then = maxf(then, _worth(now, near, to, next, left, hopes))
+		now[one[1]] = -1
+		if then - one[0] > top:
+			top = then - one[0]
+			best = one[1]
 	return best
 
 
-## Whether the free land beside a place suits tiles that go well with this one.
-static func promise(tiles: PackedInt32Array, near: Array[PackedInt32Array], at: int, kind: int) -> float:
+static func _hopes(tiles: PackedInt32Array, near: Array[PackedInt32Array]) -> PackedFloat32Array:
+	var all := PackedFloat32Array()
+	for at in tiles.size():
+		all.append(_hope(tiles, near, at))
+	return all
+
+
+## Points now and what changes in the hopes of the places around.
+static func _worth(tiles: PackedInt32Array, near: Array[PackedInt32Array], at: int, kind: int, left: float, hopes: PackedFloat32Array) -> float:
+	var sum := float(gain(tiles, near, at, kind))
+	if left <= 0.0:
+		return sum
+	tiles[at] = kind
+	var change := _hope(tiles, near, at) - hopes[at]
+	for other in near[at]:
+		if other >= 0:
+			change += _hope(tiles, near, other) - hopes[other]
+	tiles[at] = -1
+	return sum + change * left
+
+
+## What a place may still bring. The weights were found by trying: see test.gd.
+static func _hope(tiles: PackedInt32Array, near: Array[PackedInt32Array], at: int) -> float:
 	var free := 0
 	var sea := 0
 	for other in near[at]:
@@ -150,11 +182,19 @@ static func promise(tiles: PackedInt32Array, near: Array[PackedInt32Array], at: 
 			sea += 1
 		elif tiles[other] < 0:
 			free += 1
-	match kind:
-		0, 2:
-			return free * 0.5 - sea * 0.3
-		1:
-			return free * 2.0 - sea * 2.0
+	match tiles[at]:
 		3:
-			return sea * 0.4 + free * 0.2
-	return free * 1.0
+			var have: int = COUNT[kinds_at(tiles, near, at)]
+			var sum := 0.0
+			var chance := 1.0
+			for i in range(1, mini(free, 4 - have) + 1):
+				chance *= 0.78 * minf(1.0, (free - i + 1) / 1.7)
+				sum += chance * (HOUSE[have + i] - HOUSE[have + i - 1])
+			return sum
+		1:
+			return free * 2.4
+		2:
+			return 0.5 if free else 0.0
+		-1:
+			return HOUSE[COUNT[kinds_at(tiles, near, at)]] * 0.41 + maxi(sea - 2, 0) * 0.39
+	return 0.0

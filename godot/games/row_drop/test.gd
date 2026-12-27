@@ -109,6 +109,7 @@ func pose(game: Node) -> void:
 func run(t: RefCounted) -> void:
 	_rules(t)
 	_fingers(t)
+	_rush(t)
 	var scores: Array[int] = []
 	for number in 2:
 		var game: Node = t.play("row_drop", number + 1, 25.0)
@@ -223,6 +224,66 @@ func _rules(t: RefCounted) -> void:
 	game._send([2, -1])
 	game.drop()
 	t.check(game.over, "a pile over the rim ends it")
+	game.free()
+
+
+## Forty rows bring the rush: rows from below, and more for everything.
+func _rush(t: RefCounted) -> void:
+	var game: Node = t.open("row_drop", 4)
+	t.check(game.bonus() == 1 and game.rush < 0.0, "no rush at first")
+	game.packed = Game.RUSH - 1
+	_fill(game, 12, [0, 1])
+	_fill(game, 11, [0, 1, 2, 3])
+	game._send([0, -1])
+	while game.move(-1):
+		pass
+	game.drop()
+	_wait_for(game, t)
+	t.check(game.rush >= 0.0 and game.bonus() == 2, "the fortieth row begins it")
+	var column: int = game.gap
+	game._send([1, -1])
+	var above: Vector2i = game.at
+	game._raise()
+	var bottom: PackedInt32Array = game.grid.slice(game.grid.size() - Game.WIDE)
+	t.check(Array(bottom).count(0) == 1 and bottom[column] == 0, "a full row with one gap comes up")
+	t.check(game.grid[(11 + Game.ABOVE) * Game.WIDE + 8] != 0, "and lifts the pile")
+	t.check(game.at == above, "a crate in the open stays where it is")
+	# A crate that lies on the pile goes up with it.
+	while game.fits(game.at + Vector2i.DOWN, game.turned):
+		game.at.y += 1
+	above = game.at
+	game._raise()
+	t.check(game.at == above + Vector2i.UP and game.fits(game.at, game.turned) and not game.over, "one that lies there is lifted")
+	var before: int = game.score
+	game.rush = Game.STAGE * 1.5
+	game.grid.fill(0)
+	_fill(game, 12, [0, 1])
+	game._send([0, -1])
+	while game.move(-1):
+		pass
+	game.drop()
+	_wait_for(game, t)
+	t.check(game.score == before + 1 + Game.PAY[1] * 3, "a row pays three times as much then")
+	# Over the rim it is not over yet; at the very top it is.
+	game.grid.fill(0)
+	_fill(game, 0, [4])
+	game._raise()
+	t.check(not game.over, "a pile over the rim may still be saved")
+	for i in 3:
+		game._raise()
+	t.check(game.over, "but not for ever")
+	# Nobody plays without end.
+	game.restart()
+	t.check(game.rush < 0.0 and game.lifts == 0, "a new run has no rush")
+	game.packed = Game.RUSH
+	game.rush = 0.0
+	for i in 60 * 60 * 6:
+		if game.over:
+			break
+		game.crate = 0
+		game._hurry(t.DT)
+		game.grid.fill(0)
+	t.check(game.lift_wait() <= Game.LAST_LIFT, "after six minutes rows come faster than anybody can pack them")
 	game.free()
 
 

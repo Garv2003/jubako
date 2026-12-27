@@ -31,10 +31,12 @@ func run(t: RefCounted) -> void:
 	var near := Logic.beside(land)
 	var tiles := PackedInt32Array([-1, 0, 0, 2, 3, 1, -1])
 	t.check(near[0] == PackedInt32Array([1, 2, 3, 4, 5, 6]), "six neighbours")
-	t.check(Logic.gain(tiles, near, 0, 0) == 1 + 1 + 3 + 2, "a field by two fields, a mill and a house")
+	t.check(Logic.gain(tiles, near, 0, 0) == 1 + 1 + 3 + 8, "a field by two fields, a mill and a house that had two kinds")
 	t.check(Logic.gain(tiles, near, 0, 1) == 3 + 3 - 2 - 2, "a mill by two fields, a mill, a wood and a house that has a mill")
-	t.check(Logic.gain(tiles, near, 0, 3) == 2 + 2 + 2, "a house by three kinds")
-	t.check(Logic.gain(tiles, near, 0, 4) == Logic.DRY + 2, "a dry harbour by a house")
+	t.check(Logic.gain(tiles, near, 0, 3) == 10, "a house by three kinds")
+	t.check(Logic.gain(PackedInt32Array([3, 0, 0, 2, 1, -1, -1]), near, 5, 4) == 3 + 15, "a fourth kind beside a house")
+	t.check(Logic.gain(PackedInt32Array([3, 0, 0, 2, 1, -1, -1]), near, 5, 0) == 3, "a kind counts once for a house")
+	t.check(Logic.gain(tiles, near, 0, 4) == Logic.DRY + 8, "a dry harbour by such a house")
 	t.check(Logic.gain(tiles, near, 6, 4) == 3, "a harbour on the shore")
 	t.check(Logic.gain(PackedInt32Array([2, 2, -1, 2, -1, -1, -1]), near, 2, 2) == 3, "a wood counts all it joins")
 
@@ -50,12 +52,14 @@ func run(t: RefCounted) -> void:
 		var stack := Logic.stack(rng)
 		t.check(stack.size() == Logic.TILES, "25 tiles")
 		for list: Array in [good, greedy, luck]:
+			if is_same(list, good) and number >= 24:
+				continue
 			tiles.resize(land.size())
 			tiles.fill(-1)
 			var sum := 0
 			for i in stack.size():
 				var at := -1
-				if list == good and number < 12:
+				if is_same(list, good):
 					at = Logic.advise(tiles, near, stack[i], stack[i + 1] if i < 24 else -1)
 				else:
 					var top := -INF
@@ -68,11 +72,10 @@ func run(t: RefCounted) -> void:
 				sum += Logic.gain(tiles, near, at, stack[i])
 				tiles[at] = stack[i]
 			list.append(sum)
-	good = good.slice(0, 12)
 	for list: Array in [good, greedy, luck]:
 		list.sort()
-	print("little_island: with foresight %d, greedy %d, blind %d" % [good[6], greedy[20], luck[20]])
-	t.check(good[6] > greedy[20] and greedy[20] > luck[20] + 25, "thinking pays")
+	print("little_island: with foresight %d, greedy %d, blind %d" % [good[12], greedy[20], luck[20]])
+	t.check(good[12] > greedy[20] * 1.15 and greedy[20] > luck[20] + 25, "thinking pays")
 
 	var game: Node = t.play("little_island", 3, 60.0)
 	t.check(game.hud.is_open() and game.score > 60, "a whole game ends, with %d" % game.score)

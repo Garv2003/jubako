@@ -2,6 +2,8 @@ extends Node2D
 ## Row Drop: crates fall into a wide tray. A full row is packed away and the
 ## rest comes down. Three rows at once pay far more than three single ones. In
 ## some crates sits a jack: pack its row and it also clears what is beside it.
+## Whoever packs many rows comes to the rush: full rows but for one gap rise from
+## below, quicker and quicker, and everything packed pays more and more.
 
 signal exit_requested
 
@@ -29,6 +31,12 @@ const NUDGES := 10  # moves that give it that time again
 const PACKING := 0.24
 const SLIDE := 0.12
 const STEP := 46.0  # finger travel for one column
+const RUSH := 40  # rows packed until the rush begins
+const FIRST_LIFT := 20.0  # seconds from one rise to the next, at first
+const LAST_LIFT := 0.5  # and never less than this
+const QUICKER := 0.945  # each wait is this much of the one before
+const STAGE := 30.0  # seconds of rush until everything pays once more
+const SAME_GAP := 3  # rises with the gap in one place, so three rows can go at once
 const FLICK := 850.0  # units a second
 
 var rng := RandomNumberGenerator.new()
@@ -45,6 +53,12 @@ var next := [0, -1]
 var aside := []
 var swapped := false  # only once for each crate
 
+var rush := -1.0  # seconds since it began, or -1
+var lifts := 0
+var gap := 0  # column left open in the next row from below
+
+var _since := 0.0  # seconds since the last rise
+var _slide_way := 1.0  # 1 when rows came down, -1 when they were lifted
 var _turns: Array = []  # [crate][turn] -> squares
 var _bits: Array = []  # and their links
 var _bag: Array[int] = []
@@ -114,6 +128,9 @@ func restart() -> void:
 	_moved.fill(0)
 	score = 0
 	packed = 0
+	rush = -1.0
+	lifts = 0
+	_since = 0.0
 	over = false
 	aside = []
 	_bag.clear()
@@ -330,7 +347,7 @@ func _pack(rows: Array[int]) -> void:
 					open.append(near)
 					extra += 1
 	packed += rows.size()
-	var pay: int = PAY[rows.size()] + extra * JACK_PAY
+	var pay: int = (PAY[rows.size()] + extra * JACK_PAY) * bonus()
 	score += pay
 	hud.score(score)
 	_packing = PACKING
@@ -342,7 +359,7 @@ func _pack(rows: Array[int]) -> void:
 		hud.play("great", 0.8 + rows.size() * 0.15)
 		hud.buzz(30)
 		hud.shake(rows.size() * 4.0)
-		hud.show_hint("Two rows: %d" % PAY[2] if rows.size() == 2 else "Three rows: %d!" % PAY[3], 2.0)
+		hud.show_hint("Two rows: %d" % (PAY[2] * bonus()) if rows.size() == 2 else "Three rows: %d!" % (PAY[3] * bonus()), 2.0)
 	hud.burst(middle, Ui.ACCENT, 8 * rows.size() * rows.size())
 	if not _springs.is_empty():
 		hud.play("whoosh", 1.5)
@@ -382,8 +399,77 @@ func _packed() -> void:
 		for x in WIDE:
 			grid[to * WIDE + x] = 0
 		to -= 1
+	_slide_way = 1.0
 	_sliding = SLIDE if Settings.effects else 0.001
+	if rush < 0.0 and packed >= RUSH:
+		rush = 0.0
+		gap = rng.randi_range(0, WIDE - 1)
+		hud.play("great", 0.7)
+		hud.shake(6.0)
+		hud.show_hint("Rush! Rows rise, and all pays double", 6.0)
 	_after_landing()
+
+
+## How many times over rows and jacks pay: 1, and more and more in the rush.
+func bonus() -> int:
+	return 1 if rush < 0.0 else 2 + int(rush / STAGE)
+
+
+## Seconds until the next row comes from below.
+func lift_wait() -> float:
+	return maxf(LAST_LIFT, FIRST_LIFT * pow(QUICKER, lifts))
+
+
+func _hurry(delta: float) -> void:
+	var before := bonus()
+	rush += delta
+	if bonus() > before:
+		hud.play("great", 0.8 + bonus() * 0.05)
+		hud.show_hint("Everything pays x%d" % bonus(), 3.0)
+	var due := lift_wait()
+	var was := _since
+	_since += delta
+	for early: float in [0.9, 0.45]:
+		if was < due - early and _since >= due - early:
+			hud.play("tick", 1.3 - early * 0.4)
+	if _since >= due and crate >= 0:
+		_raise()
+
+
+## Everything moves up by one, the crate on its way too, so it never gets stuck.
+## A pile over the rim may still be saved by the crate in the air.
+func _raise() -> void:
+	_since = 0.0
+	lifts += 1
+	for x in WIDE:
+		if grid[x]:
+			_end()
+			return
+	for i in range(0, grid.size() - WIDE):
+		grid[i] = grid[i + WIDE]
+	_shade = (_shade + 1) % SHADES.size()
+	for x in WIDE:
+		# Crates of two, so the row looks like the others.
+		var bits := 0
+		if x != gap:
+			if x % 2 == 0 and x + 1 < WIDE and x + 1 != gap:
+				bits = Joined.RIGHT
+			elif x % 2 == 1 and x - 1 != gap:
+				bits = Joined.LEFT
+		grid[grid.size() - WIDE + x] = 0 if x == gap else FULL | bits | ((_shade + x / 2) % SHADES.size()) << 4
+	if lifts % SAME_GAP == 0:
+		gap = (gap + rng.randi_range(2, WIDE - 2)) % WIDE
+	if not fits(at, turned):
+		at.y -= 1
+		if not fits(at, turned):
+			_end()
+			return
+	_moved.fill(1)
+	_slide_way = -1.0
+	_sliding = SLIDE if Settings.effects else 0.001
+	hud.play("whoosh", 0.7)
+	hud.buzz(15)
+	_redraw()
 
 
 func _end() -> void:
@@ -415,6 +501,8 @@ func advance(delta: float, push := 0, fast := false) -> void:
 			_push_for -= 0.05
 		move(push)
 	_push_was = push
+	if rush >= 0.0:
+		_hurry(delta)
 	if crate < 0:
 		return
 	if not fits(at + Vector2i.DOWN, turned):
@@ -438,7 +526,7 @@ func _process(delta: float) -> void:
 
 func refresh() -> void:
 	var late := maxf(_sliding, 0.0) / SLIDE
-	_slid.position.y = -late * late * _tray().size.x / WIDE * Array(_moved).max()
+	_slid.position.y = -_slide_way * late * late * _tray().size.x / WIDE * Array(_moved).max()
 	queue_redraw()
 
 
@@ -621,6 +709,8 @@ func _draw() -> void:
 			var small := side * 0.36
 			var size := Vector2(size_of(cells_of(what[0], 0))) * small
 			_draw_crate(what[0], 0, what[1], Vector2(box.get_center().x - size.x / 2.0, box.end.y - 8.0 - size.y), small, Ui.DIM if i == 0 and swapped else Color.WHITE)
+	if rush >= 0.0:
+		_draw_rush(tray, side)
 	if crate >= 0:
 		var cells := cells_of(crate, turned)
 		_draw_beam(cells, tray, side)
@@ -636,6 +726,19 @@ func _draw() -> void:
 			Shapes.tile(self, tray.position + (Vector2(cell % WIDE, cell / WIDE - ABOVE) + Vector2(0.5, 0.5)) * side, side * minf(1.0, share * 1.6), 0.18, Ui.ACCENT if share < 0.75 else Color.WHITE)
 	for spring in _springs:
 		_draw_jack(self, tray.position + (Vector2(spring[0]) + Vector2(0.5, 0.5)) * side, side, sin(minf(spring[1] / 0.6, 1.0) * PI))
+
+
+## The floor fills up until the next row comes, with a notch where its gap will
+## be, and over the tray stands what everything pays.
+func _draw_rush(tray: Rect2, side: float) -> void:
+	var edge := side * 0.13
+	var part := clampf(_since / lift_wait(), 0.0, 1.0)
+	draw_rect(Rect2(tray.position.x, tray.end.y, tray.size.x, edge), Color(0.4, 0.4, 0.4))
+	draw_rect(Rect2(tray.position.x, tray.end.y, tray.size.x * part, edge), Color.WHITE)
+	var middle := Vector2(tray.position.x + (gap + 0.5) * side, tray.end.y)
+	draw_rect(Rect2(middle - Vector2(side * 0.5, 0), Vector2(side, edge)), Color.BLACK)
+	draw_colored_polygon(PackedVector2Array([middle + Vector2(0, -side * 0.02), middle + Vector2(side * 0.2, edge * 1.6), middle + Vector2(-side * 0.2, edge * 1.6)]), Color.WHITE)
+	draw_string(_font, tray.position + Vector2(0, -side * 1.0), "x%d" % bonus(), HORIZONTAL_ALIGNMENT_CENTER, tray.size.x, 52, Color.WHITE)
 
 
 ## Soft light on the columns under the crate, down to what lies there.

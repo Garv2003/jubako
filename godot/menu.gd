@@ -11,6 +11,7 @@ const Sfx := preload("res://shared/sfx.gd")
 const Registry := preload("res://games/registry.gd")
 const Sheet := preload("res://shared/sheet.gd")
 const Mascot := preload("res://shared/mascot.gd")
+const Heart := preload("res://shared/heart.gd")
 
 const MARGIN := 24
 const PAD := 20
@@ -33,6 +34,9 @@ void fragment() {
 	vec2 p = abs(UV - 0.5) - (0.5 - R);
 	COLOR.a *= 1.0 - smoothstep(-0.007, 0.004, length(max(p, 0.0)) - R);
 }"
+const LIKED := "Favourites"  # the player's own tray, before all others
+const PEOPLE := ["1", "2", "3", "4", "5+"]
+const LENGTHS := ["Any time", "Quick", "10 min", "Longer"]
 ## Ways to narrow the list: name, fewest and most players that must fit.
 const FILTERS := [["All games", 0, 0], ["1 player", 1, 1], ["2 players", 2, 2], ["Group", 3, 99]]
 
@@ -48,7 +52,12 @@ var _filter := 0
 var _chips := HBoxContainer.new()
 var _open := {}  # trays showing all their games
 var _parts := {}  # category: {tray, grid, more}
-var _bests := {}  # id: the label under its card
+var _bests := {}  # category: {id: the label under its card}
+var _liked: Array = []  # the favourites on show
+var _people := -1  # last answers to "Pick for me"
+var _long := 0
+var _picking := false  # "Pick for me" is open, not the settings
+var _picks: HBoxContainer
 var _opener: Button
 var _play: Button
 var _settings: Sheet
@@ -113,6 +122,7 @@ func _ready() -> void:
 	_trays.add_theme_constant_override("h_separation", 22)
 	_trays.add_theme_constant_override("v_separation", 22)
 	_list.add_child(_trays)
+	_tray(LIKED)
 	for entry in Registry.LIST:
 		if not _parts.has(entry[2]):
 			_tray(entry[2])
@@ -170,10 +180,15 @@ func _make_tabs() -> void:
 		row.add_child(tab)
 		_tabs[group] = tab
 		_paint_tab(group, false)
+		tab.visible = _parts[group].tray.visible
+
+
+func _tint(group: String) -> Color:
+	return Color.WHITE if group == LIKED else Registry.GROUPS[group][0]
 
 
 func _paint_tab(group: String, here: bool) -> void:
-	var tint: Color = Registry.GROUPS[group][0]
+	var tint := _tint(group)
 	var tab: Button = _tabs[group]
 	for state in ["normal", "hover", "pressed"]:
 		var look := Ui.box(tint if here else DARK.lightened(0.1) if state == "hover" else DARK, Color.BLACK, 0, 24)
@@ -312,14 +327,14 @@ func _make_hero() -> void:
 	both.add_theme_constant_override("v_separation", GAP)
 	side.add_child(both)
 	var play := Ui.button("Play", Ui.Kind.DARK)
-	var surprise := Ui.button("Surprise me", Ui.Kind.INK)
+	var surprise := Ui.button("Pick for me", Ui.Kind.INK)
 	for button in [play, surprise]:
 		button.custom_minimum_size = Vector2(150 if button == play else 212, 100)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		both.add_child(button)
 	surprise.add_theme_font_size_override("font_size", 32)
 	play.pressed.connect(func() -> void: _choose(_hero_id))
-	surprise.pressed.connect(_surprise)
+	surprise.pressed.connect(_open_picker.bind(surprise))
 	_opener = play
 	_play = play
 
@@ -393,7 +408,7 @@ func _tray(group: String) -> void:
 
 
 func _tray_box(group: String, top: int) -> StyleBoxFlat:
-	var box := Ui.box(Registry.GROUPS[group][0], Color.BLACK, 0, 30)
+	var box := Ui.box(_tint(group), Color.BLACK, 0, 30)
 	box.set_content_margin_all(PAD)
 	box.content_margin_top = top
 	return box
@@ -412,9 +427,11 @@ func _fill(group: String, saved: Dictionary) -> void:
 		part.grid.remove_child(card)
 		card.queue_free()
 	var fitting := Registry.LIST.filter(func(entry: Array) -> bool: return entry[2] == group and _fits(entry, _filter))
-	for entry in Registry.LIST:
-		if entry[2] == group:
-			_bests.erase(entry[0])
+	if group == LIKED:
+		_liked = Settings.favourites.duplicate()
+		fitting = _liked.filter(func(id: String) -> bool: return id in Registry.ids()).map(Registry.entry)
+		fitting = fitting.filter(_fits.bind(_filter))
+	_bests[group] = {}
 	part.tray.visible = not fitting.is_empty()
 	if _tabs.has(group):
 		_tabs[group].visible = part.tray.visible
@@ -425,13 +442,13 @@ func _fill(group: String, saved: Dictionary) -> void:
 	for entry in fitting if open else fitting.slice(0, FEW):
 		var card := _card(entry)
 		part.grid.add_child(card)
-		_bests[entry[0]] = card.get_meta("best")
-		_show_best(entry[0], saved)
+		_bests[group][entry[0]] = card.get_meta("best")
+		_show_best(group, entry[0], saved)
 
 
-func _card(entry: Array, ink := Color.BLACK) -> Button:
+func _card(entry: Array, ink := Color.BLACK, side := PICTURE) -> Button:
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(PICTURE, PICTURE + 80)
+	card.custom_minimum_size = Vector2(side, side + 80)
 	card.mouse_filter = Control.MOUSE_FILTER_PASS  # lets a drag scroll the list
 	for state in ["normal", "hover", "pressed"]:
 		card.add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -443,7 +460,7 @@ func _card(entry: Array, ink := Color.BLACK) -> Button:
 		_choose(entry[0]))
 	# Pressing pushes the picture in, like a button in a tray.
 	var picture := TextureRect.new()
-	picture.size = Vector2(PICTURE, PICTURE)
+	picture.size = Vector2(side, side)
 	picture.pivot_offset = picture.size / 2.0
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -461,7 +478,7 @@ func _card(entry: Array, ink := Color.BLACK) -> Button:
 	if ResourceLoader.exists(Registry.thumb_path(entry[0])):
 		picture.texture = load(Registry.thumb_path(entry[0]))
 	var lines: Array[Label] = []
-	for spec in [[entry[1], 30, PICTURE + 2, 1.0], ["", 28, PICTURE + 37, 0.75]]:
+	for spec in [[entry[1], 30, side + 2, 1.0], ["", 28, side + 37, 0.75]]:
 		var line := Ui.label(spec[0], spec[1])
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		line.position = Vector2(0, spec[2])
@@ -469,7 +486,22 @@ func _card(entry: Array, ink := Color.BLACK) -> Button:
 		card.add_child(line)
 		lines.append(line)
 	card.set_meta("best", lines[1])
+	_mark_liked(picture, entry[0])
 	return card
+
+
+## A small heart in the corner of a favourite's picture.
+func _mark_liked(picture: Control, id: String) -> void:
+	var sign := Control.new()
+	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sign.visible = id in Settings.favourites
+	sign.draw.connect(func() -> void:
+		sign.draw_circle(Vector2.ZERO, 25.0, Color.BLACK, true, -1.0, true)
+		Heart.paint(sign, Vector2.ZERO, 27.0, Color.WHITE, true))
+	picture.add_child(sign)
+	sign.position = Vector2(picture.size.x - 30.0, 30.0)
+	sign.add_to_group("liked")
+	sign.set_meta("game", id)
 
 
 ## One column of trays on a phone, more on tablets and desktops.
@@ -506,15 +538,23 @@ func _who(entry: Array) -> String:
 	return "%d-%d players" % fits if fits[0] < fits[1] else "%d players" % fits[0]
 
 
-func _show_best(id: String, saved: Dictionary) -> void:
-	_bests[id].text = _best_text(id, saved)
-	_bests[id].get_parent().accessibility_name = "%s, %s" % [Registry.entry(id)[1], _bests[id].text]
+func _show_best(group: String, id: String, saved: Dictionary) -> void:
+	var line: Label = _bests[group][id]
+	line.text = _best_text(id, saved)
+	line.get_parent().accessibility_name = "%s, %s%s" % [Registry.entry(id)[1], line.text,
+		", favourite" if id in Settings.favourites else ""]
 
 
 func refresh() -> void:
 	var saved := Save.all()
-	for id in _bests:
-		_show_best(id, saved)
+	# Only this tray changes, so the list stays where the player left it.
+	if _liked != Settings.favourites:
+		_fill(LIKED, saved)
+	for sign in get_tree().get_nodes_in_group("liked"):
+		sign.visible = sign.get_meta("game") in Settings.favourites
+	for group in _bests:
+		for id in _bests[group]:
+			_show_best(group, id, saved)
 	_hero_id = Settings.last_game if Settings.last_game in Registry.ids() else "stack"
 	var entry := Registry.entry(_hero_id)
 	_hero.add_theme_stylebox_override("panel", _tray_box(entry[2], PAD))
@@ -529,19 +569,62 @@ func refresh() -> void:
 
 
 func _choose(id: String) -> void:
+	if _settings != null:
+		_settings.queue_free()
+		_settings = null
+		_picking = false
+		_opener = _play
 	_sfx.play("open")
 	Settings.opened(id)
 	chosen.emit(id)
 
 
-## Games not played yet come first, so none gets lost in the list.
-func _surprise() -> void:
+## Two questions and three games that fit, new ones first.
+func _open_picker(from: Button) -> void:
+	if _settings != null:
+		return
+	_sfx.play("open")
+	_opener = from
+	_picking = true
+	if _people < 0:
+		_people = [0, 0, 1, 3][_filter]
+	_settings = Sheet.new()
+	add_child(_settings)
+	_settings.open(Color("f2eee4"), "Pick for me")
+	_settings.face(Mascot.Mood.HAPPY)
+	_settings.text("How many people?", 32, 0.8)
+	_settings.choice(PEOPLE, _people, func(to: int) -> void:
+		_people = to
+		_deal())
+	_settings.text("How long?", 32, 0.8)
+	_settings.choice(LENGTHS, _long, func(to: int) -> void:
+		_long = to
+		_deal())
+	_picks = HBoxContainer.new()
+	_picks.add_theme_constant_override("separation", 19)
+	_settings.add(_picks)
+	_settings.buttons([["Other games", _deal]], Ui.Kind.DARK)
+	_settings.dismissed.connect(close_settings)
+	_deal()
+	_settings.first.grab_focus(true)
+
+
+func _deal() -> void:
+	_sfx.play("tap")
+	var shown := _picks.get_children().map(func(card: Node) -> String: return card.get_meta("game"))
+	for card in _picks.get_children():
+		_picks.remove_child(card)
+		card.queue_free()
 	var saved := Save.all()
-	var ids: Array = Registry.LIST.filter(_fits.bind(_filter)).map(func(entry: Array) -> String: return entry[0])
-	if ids.size() > 1:
-		ids.erase(Settings.last_game)
-	var fresh := ids.filter(func(id: String) -> bool: return saved.get(id, 0) == 0)
-	_choose((ids if fresh.is_empty() else fresh).pick_random())
+	# What was on show goes to the back, so "Other games" always brings others.
+	var games := Registry.pick(_people + 1, _long - 1, saved, 9)
+	var others := games.filter(func(entry: Array) -> bool: return entry[0] not in shown)
+	for entry in (others + games.filter(func(one: Array) -> bool: return one[0] in shown)).slice(0, 3):
+		var card := _card(entry, Color.BLACK, 190.0)
+		card.set_meta("game", entry[0])
+		card.get_meta("best").text = _best_text(entry[0], saved)
+		card.accessibility_name = "%s, %s" % [entry[1], entry[2]]
+		_picks.add_child(card)
 
 
 func _open_settings() -> void:
@@ -568,5 +651,6 @@ func close_settings() -> bool:
 	_sfx.play("back")
 	_settings.queue_free()
 	_settings = null
-	_options.grab_focus(true)
+	(_opener if _picking else _options).grab_focus(true)
+	_picking = false
 	return true

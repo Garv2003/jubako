@@ -54,14 +54,17 @@ func go() -> void:
 	load("res://shared/save.gd").path = "user://ui_test.cfg"
 	load("res://shared/save.gd").submit("two_step", 31)
 	var settings = load("res://shared/settings.gd")
+	settings.path = "user://ui_settings.cfg"
 	settings.load_once()
 	settings.last_game = "two_step"
+	settings.favourites = []
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	OS.low_processor_usage_mode = false
 	root.size = Vector2i(405, 900)
 	await create_timer(0.8).timeout
 	await shot("home")
+	say(not main._menu._tabs["Favourites"].visible, "no Favourites tab before there is one")
 	main._menu._go_to("Cards")
 	await shot("jump")
 	say(main._menu._now == "Cards", "a tab leads to its tray")
@@ -77,6 +80,12 @@ func go() -> void:
 	await key(KEY_ESCAPE)
 	say(main._menu._settings == null, "Escape closes settings")
 	say(root.gui_get_focus_owner() == main._menu._options, "focus goes back to Settings")
+	main._menu._open_picker(main._menu._play)
+	await shot("pick")
+	say(small(main._menu._settings, []).is_empty(), "Pick for me buttons %s" % [small(main._menu._settings, [])])
+	say(main._menu._picks.get_child_count() == 3, "three games to pick from")
+	await key(KEY_ESCAPE)
+	say(main._menu._settings == null, "Escape closes Pick for me")
 	root.size = Vector2i(1280, 720)
 	await shot("wide")
 	root.size = Vector2i(405, 720)
@@ -88,6 +97,10 @@ func go() -> void:
 	say(main._game.hud.is_open() and paused, "Escape pauses")
 	await shot("pause")
 	say(small(main._game.hud._panel, []).is_empty(), "pause pop-up %s" % [small(main._game.hud._panel, [])])
+	var heart: Button = main._game.hud._panel.find_children("*", "Button", true, false).filter(func(one: Button) -> bool: return one.accessibility_name == "Add to favourites")[0]
+	heart.pressed.emit()
+	say("two_step" in settings.favourites, "the heart keeps a favourite")
+	await shot("heart")
 	await key(KEY_ESCAPE)
 	say(not main._game.hud.is_open() and not paused, "Escape again goes on playing")
 	main._game.hud.finish(24)
@@ -95,6 +108,9 @@ func go() -> void:
 	await key(KEY_ESCAPE)
 	await process_frame
 	say(main._game == null, "Escape after the end leads to the menu")
+	say(main._menu._parts["Favourites"].tray.visible and main._menu._bests["Favourites"].has("two_step"), "the favourite has its place at home")
+	await shot("liked")
+	DirAccess.remove_absolute("user://ui_settings.cfg")
 	DirAccess.remove_absolute("user://ui_test.cfg")
 	print("UI OK" if bad == 0 else "%d PROBLEMS" % bad)
 	quit(mini(bad, 1))

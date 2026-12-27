@@ -206,6 +206,7 @@ func _open_panel(headline: String, big: String, detail: String, choices: Array, 
 	add_child(_panel)
 	_panel.open(Ui.ACCENT, Ui.sentence(headline), wait)
 	_panel.face(mood, wait)
+	_panel.heart(id, play.bind("tap"))
 	if big != "":
 		_panel.text(big, 150)
 	if detail != "":

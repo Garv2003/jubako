@@ -7,6 +7,8 @@ const Settings := preload("res://shared/settings.gd")
 const Mascot := preload("res://shared/mascot.gd")
 const Switch := preload("res://shared/switch.gd")
 
+const Heart := preload("res://shared/heart.gd")
+
 const EDGE := 24.0
 const WIDEST := 672.0
 const SLIDE := 60.0
@@ -86,6 +88,19 @@ func face(mood: int, wait := 0.0) -> void:
 		create_tween().tween_callback(box.hop).set_delay(wait + 0.2)
 
 
+## A heart above the right corner, to keep this game among the favourites.
+func heart(id: String, changed: Callable) -> void:
+	var button := Heart.new(id)
+	add_child(button)
+	var stand := func() -> void:
+		button.position = _tray.position + Vector2(_tray.size.x - Heart.SIDE - 8.0, -Heart.SIDE - 16.0)
+	_tray.item_rect_changed.connect(stand)
+	stand.call()
+	button.pressed.connect(func() -> void:
+		button.turn()
+		changed.call())
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
@@ -118,6 +133,34 @@ func buttons(choices: Array, kind := Ui.Kind.INK) -> void:
 		row.add_child(button)
 		if first == null:
 			first = button
+
+
+## One choice out of a few, side by side. `changed` gets the number of the new one.
+func choice(names: Array, chosen: int, changed: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_list.add_child(row)
+	var all: Array[Button] = []
+	for i in names.size():
+		var button := Ui.button(names[i], Ui.Kind.DARK if i == chosen else Ui.Kind.INK)
+		button.custom_minimum_size = Vector2(0, Ui.TOUCH)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 32)
+		button.accessibility_name = names[i] + (", chosen" if i == chosen else "")
+		row.add_child(button)
+		all.append(button)
+		if first == null:
+			first = button
+		button.pressed.connect(func() -> void:
+			for other in all:
+				Ui.style(other, Ui.Kind.DARK if other == button else Ui.Kind.INK)
+				other.accessibility_name = other.text + (", chosen" if other == button else "")
+			changed.call(i))
+
+
+## Anything else, such as a row of games.
+func add(node: Control) -> void:
+	_list.add_child(node)
 
 
 ## On and off switches for the named settings, `across` in a line.

@@ -12,6 +12,7 @@ func run(t: RefCounted) -> void:
 	_tilt(t)
 	_lost_touch(t)
 	_line_ends(t)
+	_pick(t)
 	t.check(Save.best("x") == 0, "no score yet")
 	t.check(Save.submit("x", 5) == 5, "first score is kept")
 	t.check(Save.submit("x", 3) == 5, "a lower score does not replace it")
@@ -85,3 +86,27 @@ func _line_ends(t: RefCounted) -> void:
 				for line in FileAccess.get_file_as_string(folder + file).split("\n"):
 					if line.contains(".txt\").split("):
 						t.check(false, "%s%s cleans line ends before it splits" % [folder, file])
+
+
+## "Pick for me" always finds three games that fit, whatever is asked.
+func _pick(t: RefCounted) -> void:
+	for id: String in Registry.MEDIUM + Registry.LONG:
+		t.check(id in Registry.ids(), "%s has a length and is listed" % id)
+	for people in range(1, 6):
+		for long in [-1, 0, 1, 2]:
+			var games := Registry.pick(people, long, {})
+			t.check(games.size() == 3, "three games for %d, length %d" % [people, long])
+			for item in games:
+				var fits: Array = Registry.players(item)
+				t.check(fits[0] <= people and people <= fits[1], "%s fits %d people" % [item[0], people])
+			var right := Registry.LIST.filter(func(item: Array) -> bool:
+				var fits := Registry.players(item)
+				return fits[0] <= people and people <= fits[1] and Registry.length(item) == long).size()
+			if long >= 0:
+				var close := games.filter(func(item: Array) -> bool: return Registry.length(item) == long).size()
+				t.check(close == mini(3, right), "the length asked for comes first, %d people, length %d" % [people, long])
+	var known := {}
+	for id in Registry.ids():
+		known[id] = 1
+	known.erase("fold_flat")
+	t.check(Registry.pick(1, 0, known)[0][0] == "fold_flat", "a game not played yet comes first")

@@ -27,6 +27,17 @@ const LIVE := ["push_over", "walled_in", "face_off", "hair_trigger", "ghost_step
 	"short_lines", "stand_guard", "follow_that",
 	"arms_length", "junk_mail", "barely_there", "two_ends", "full_brim"]
 
+## How long one go takes, for "Pick for me". Everything else is over in a few minutes.
+const MEDIUM := ["snakes_ladders", "carrom", "bingo", "matching_ends", "hand_cricket", "munch_maze", "word_search",
+	"flip_side", "four_fall", "fenced_in", "seedlings", "nowhere_left", "borrowed_moves", "sent_there", "corner_only",
+	"let_me_out", "patience", "twenty_ones", "pocket_dice", "free_tiles", "clean_table", "change_suit",
+	"blind_bids", "tidy_hand", "one_more_roll", "nine_lids", "under_cup", "deck_of_trouble", "one_fence", "see_three",
+	"all_four", "little_island", "secret_letters", "row_drop", "soft_shoes", "inkling", "island_hop", "six_pack",
+	"in_your_head", "crossroads"]
+const LONG := ["ludo", "chess", "quick_tables", "kingmaker", "long_way_round", "three_and_take", "round_the_bend",
+	"spare_rooms", "winding_words", "hot_merge", "drop_and_double",
+	"held_high", "word_by_word", "best_to_worst", "line_up", "add_a_beat", "say_and_pass"]
+
 ## id, title, category, how the saved best reads on the menu, and the fewest and
 ## most players when it is not a game for one.
 const LIST := [
@@ -263,6 +274,41 @@ static func entry(id: String) -> Array:
 ## The fewest and most people who can play.
 static func players(item: Array) -> Array:
 	return item[4] if item.size() > 4 else [1, 1]
+
+
+## 0 for a quick game, 1 for about ten minutes, 2 for longer.
+static func length(item: Array) -> int:
+	if item[0] in LONG:
+		return 2
+	return 1 if item[0] in MEDIUM or item[2] == "Party" else 0
+
+
+## Up to `most` games for `people` and a length (-1 for any), the best fitting
+## length first, new to this player before known, and of different kinds.
+static func pick(people: int, long: int, known: Dictionary, most := 3) -> Array:
+	var found := LIST.filter(func(item: Array) -> bool:
+		var fits := players(item)
+		return fits[0] <= people and people <= fits[1])
+	found.shuffle()
+	var rank := {}
+	for item in found:
+		rank[item[0]] = (0 if long < 0 else absi(length(item) - long) * 10) + int(known.get(item[0], 0) > 0)
+	var kinds := {}
+	var order := range(found.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var one: int = rank[found[a][0]]
+		var two: int = rank[found[b][0]]
+		return one < two if one != two else a < b)
+	# The first of each kind, then the rest, without leaving the length asked for.
+	for i in order:
+		var item: Array = found[i]
+		kinds[item[2]] = kinds.get(item[2], -1) + 1
+		rank[item[0]] = rank[item[0]] / 10 * 1000 + kinds[item[2]] * 10 + rank[item[0]] % 10
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var one: int = rank[found[a][0]]
+		var two: int = rank[found[b][0]]
+		return one < two if one != two else a < b)
+	return order.slice(0, most).map(func(i: int) -> Array: return found[i])
 
 
 ## Whether a game stands still until somebody does something.

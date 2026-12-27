@@ -1,7 +1,7 @@
 extends RefCounted
 ## Player choices, kept on the device. Read the static values anywhere.
 
-const PATH := "user://settings.cfg"
+static var path := "user://settings.cfg"  # tests use another
 
 static var sound := true
 static var vibration := true
@@ -10,6 +10,7 @@ static var use_tilt := true
 static var show_fps := false
 static var last_game := ""
 static var recent: Array = []  # ids of the last games opened, newest first
+static var favourites: Array = []  # ids, the newest first
 static var _loaded := false
 
 
@@ -18,7 +19,7 @@ static func load_once() -> void:
 		return
 	_loaded = true
 	var file := ConfigFile.new()
-	file.load(PATH)
+	file.load(path)
 	sound = file.get_value("settings", "sound", sound)
 	vibration = file.get_value("settings", "vibration", vibration)
 	# People who asked their device for less motion get it here too.
@@ -27,6 +28,7 @@ static func load_once() -> void:
 	show_fps = file.get_value("settings", "show_fps", show_fps)
 	last_game = file.get_value("settings", "last_game", last_game)
 	recent = file.get_value("settings", "recent", recent)
+	favourites = file.get_value("settings", "favourites", favourites)
 
 
 ## Remembers a game as the last one opened.
@@ -35,6 +37,15 @@ static func opened(id: String) -> void:
 	recent.erase(id)
 	recent.push_front(id)
 	recent.resize(mini(recent.size(), 7))
+	store()
+
+
+## Makes a game a favourite, or takes it out again.
+static func favour(id: String) -> void:
+	if id in favourites:
+		favourites.erase(id)
+	else:
+		favourites.push_front(id)
 	store()
 
 
@@ -52,4 +63,5 @@ static func store() -> void:
 	file.set_value("settings", "show_fps", show_fps)
 	file.set_value("settings", "last_game", last_game)
 	file.set_value("settings", "recent", recent)
-	file.save(PATH)
+	file.set_value("settings", "favourites", favourites)
+	file.save(path)

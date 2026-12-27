@@ -313,6 +313,14 @@ func _make_lately() -> void:
 	_lately.add_child(_row(_lately_grid))
 
 
+## Games not played yet, the easy ones first and then others, new ones each day.
+func _untried(saved: Dictionary) -> Array:
+	var day := Time.get_date_string_from_system()
+	var others := Registry.ids().filter(func(id: String) -> bool: return id not in FIRST)
+	others.sort_custom(func(a: String, b: String) -> bool: return hash(a + day) < hash(b + day))
+	return (FIRST + others).filter(func(id: String) -> bool: return saved.get(id, 0) <= 0 and id not in Settings.recent)
+
+
 ## Cards beside each other that a finger moves sideways.
 func _row(cards: HBoxContainer) -> ScrollContainer:
 	var row := Row.new()
@@ -329,15 +337,21 @@ func _fill_lately(saved: Dictionary) -> void:
 	var ids: Array = Settings.recent.filter(fits)
 	var known := ids.size() >= 3
 	_lately_title.text = "Played lately" if known else "Good to start with"
+	var fresh := []
 	if not known:
 		ids = FIRST.filter(fits)
+	elif ids.size() < _room:
+		fresh = _untried(saved).filter(fits).slice(0, _room - ids.size())
+		_lately_title.text = "Played lately, and new ones"
+		ids += fresh
 	_lately.visible = not ids.is_empty()
 	for id in ids.slice(0, _room):
 		var entry := Registry.entry(id)
 		var card := _card(entry, PICTURE, _tint(entry[2]))
 		_lately_grid.add_child(card)
-		card.get_meta("best").text = _best_text(id, saved)
-		card.accessibility_name = "%s, %s" % [entry[1], _best_text(id, saved)]
+		var line := "New to you" if id in fresh else _best_text(id, saved)
+		card.get_meta("best").text = line
+		card.accessibility_name = "%s, %s" % [entry[1], line]
 
 
 func _space(height: float) -> void:

@@ -13,13 +13,17 @@ extends RefCounted
 ## One slip loses a match for the hounds while the hare can often mend its own,
 ## so the computer has a ladder for each part.
 const AS_HOUNDS := [
-	{"depth": 1, "nodes": 200, "slip": 0.25, "spread": 5},
-	{"depth": 3, "nodes": 800, "slip": 0.08, "spread": 1},
+	{"far": 1.0, "blind": 0.44, "nodes": 3000, "spread": 2},
+	{"far": 1.0, "blind": 0.3, "nodes": 3000, "spread": 1},
+	{"far": 1.45, "blind": 0.21, "nodes": 3000, "spread": 1},
+	{"far": 1.95, "blind": 0.17, "nodes": 3000, "spread": 1},
 	{"depth": 12, "nodes": 3000, "slip": 0.02, "spread": 0},
 ]
 const AS_HARE := [
-	{"style": 0, "eye": 0.35, "shy": 0.8},
-	{"style": 0, "eye": 0.8, "shy": 0.45},
+	{"style": 0, "eye": 0.2, "shy": 0.9},
+	{"style": 0, "eye": 0.5, "shy": 0.6},
+	{"far": 1.67, "blind": 0.19, "nodes": 3000, "spread": 1},
+	{"far": 2.5, "blind": 0.12, "nodes": 3000, "spread": 0},
 	{"depth": 12, "nodes": 3000, "slip": 0.0, "spread": 0},
 ]
 const STALL := 10

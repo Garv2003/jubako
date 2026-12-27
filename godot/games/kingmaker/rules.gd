@@ -7,12 +7,14 @@ extends RefCounted
 ## jump on or -1, quiet moves, winner: -1 none, 0, 1, 2 draw, moves made]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 500, "slip": 0.55, "spread": 12},
-	{"depth": 3, "nodes": 3000, "slip": 0.15, "spread": 8},
+	{"far": 1.0, "blind": 0.54, "nodes": 14000, "spread": 10},
+	{"far": 1.2, "blind": 0.23, "nodes": 14000, "spread": 7, "sway": 0.2},
+	{"far": 2.8, "blind": 0.1, "nodes": 14000, "spread": 3, "sway": 1.0},
+	{"far": 4.6, "blind": 0.0, "nodes": 14000, "spread": 2, "sway": 1.1},
 	{"depth": 16, "nodes": 14000, "slip": 0.0, "spread": 2},
 ]
 const BEGINNER := {"depth": 1, "nodes": 500, "slip": 0.0, "spread": 5}
-const SIZES := [6, 6, 8, 8]
+const SIZES := [6, 6, 8, 8, 8, 8]  # for each level, then for two people
 const QUIET := 30  # moves without a capture or a step by a man, then a draw
 const MIDDLE := (0x3C << 16) | (0x3C << 24) | (0x3C << 32) | (0x3C << 40)
 

@@ -193,7 +193,7 @@ func draw_board() -> void:
 		var number := Vector2(rect.get_center().x, rect.position.y + 40.0 if up else rect.end.y - 40.0)
 		write(str(many), number, 40, Color.WHITE if live or store else Color(0.7, 0.7, 0.7))
 		_draw_seeds(rect, many, up, owner, store)
-		if strength == 0 and not duo and live and _labels[place] != "" and not aimed:
+		if strength < 2 and not duo and live and _labels[place] != "" and not aimed:
 			_tag(_labels[place], Vector2(rect.get_center().x, rect.position.y + 48.0))
 		if aimed and place in way:
 			var last_one := way[-1] == place

@@ -71,7 +71,7 @@ func landed() -> void:
 ## Points where the rival could make a row next.
 func dangers() -> PackedInt32Array:
 	var found := PackedInt32Array()
-	if pos[6] == 1 or not duo and strength == 2:
+	if pos[6] == 1 or not duo and strength == TOP:
 		return found
 	var flipped := pos.duplicate()
 	flipped[0] = 1 - pos[0]

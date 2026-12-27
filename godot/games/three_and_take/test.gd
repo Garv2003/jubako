@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/three_and_take/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 var _wait := 0
 var _mind := Mind.new()
@@ -187,7 +187,7 @@ func _rules(t: RefCounted) -> void:
 func _table(t: RefCounted) -> void:
 	_match_ends(t, "three_and_take")
 	var game: Node = t.open("three_and_take", 2)
-	game.select(3)
+	game.select(game.PAIR)
 	for at in [0, 8, 1, 9]:
 		game.choose(at)
 	t.check(10 in game.dangers() and 2 not in game.dangers(), "warns of the row they can make")

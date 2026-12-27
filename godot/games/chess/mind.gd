@@ -1,4 +1,4 @@
-extends "res://shared/mind.gd"
+extends "res://shared/board_duel.gd".Rival
 ## Thinks about chess a slice at a time. The shared one copies a position for
 ## every move, which is too slow here; this one makes and takes back moves on
 ## one board, remembers positions it has seen, and follows captures to the end.
@@ -8,7 +8,7 @@ const Rules := preload("res://games/chess/rules.gd")
 const MATE := 100000
 const DEEP := 60
 ## A frame has 16 ms and nothing else happens while the computer thinks.
-const SLICE := 11000
+const SLICE := 13000
 
 var best_value := 0
 
@@ -30,6 +30,7 @@ var _legal := PackedInt32Array()
 var _short := PackedByteArray()  # this move is looked at less deeply first
 var _floor := PackedInt64Array()  # alpha as it was on entering
 var _path := PackedInt64Array()
+var _now := PackedInt64Array()  # what the position is worth as it stands, FAR if that says little
 var _killer := PackedInt32Array()
 var _ply := 0
 var _root := PackedInt32Array()
@@ -37,26 +38,35 @@ var _root := PackedInt32Array()
 
 func _init() -> void:
 	_list.resize(DEEP + 2)
-	for list in [_next, _alpha, _beta, _most, _pick_at, _left, _legal, _short, _floor, _path, _killer]:
+	for list in [_next, _alpha, _beta, _most, _pick_at, _left, _legal, _short, _floor, _path, _now, _killer]:
 		list.resize(DEEP + 2)
 
 
 func begin(rules: RefCounted, pos: PackedInt64Array, level: Dictionary, rng: RandomNumberGenerator) -> void:
-	_level = level
+	_level = sized(level, rng, form)
 	_rng = rng
 	nodes = 0
 	depth = 1
-	_calm = level.calm
-	_seen.clear()
+	if level.has("far"):
+		# The first step ahead is to see what comes back after a capture.
+		_calm = _level.depth > 1
+		_level.depth = maxi(1, _level.depth - 1)
+	else:
+		_calm = level.calm
+	# What it worked out last time still holds, unless it was only a glance.
+	if level.has("far") or _seen.size() > 50000:
+		_seen.clear()
 	_past.clear()
 	_extra.clear()
 	_killer.fill(0)
 	for key in pos.slice(Rules.PAST):
 		_past[key] = true
 	_root = rules.moves(pos)
+	if level.get("blind", 0.0) > 0.0:
+		_root = noticed(_root, _root, level.blind, rng)
 	Rules.load_into(_core, pos)
 	_pick = _root[rng.randi_range(0, _root.size() - 1)]
-	done = _root.size() == 1 or rng.randf() < level.slip
+	done = _root.size() == 1 or rng.randf() < _level.slip
 	# The first moves vary more, so no two matches are the same.
 	var spread: int = maxi(level.spread, 24 if _core.force > 5900 and _core.quiet + pos.size() < 77 else 0)
 	for move in _root:
@@ -91,6 +101,7 @@ func _start_depth() -> void:
 	_left[0] = depth
 	_legal[0] = 0
 	_path[0] = _core.key
+	_now[0] = FAR
 
 
 ## One move further.
@@ -105,6 +116,10 @@ func _think() -> void:
 	var left := _left[ply]
 	# A capture that cannot make up what is missing is not worth following.
 	if left <= 0 and _most[ply] + Core.VALUE[absi(_core.b[move >> 6 & 63])] + 200 < _alpha[ply] and move >> 12 == 0:
+		return
+	# Nor is a quiet last move, when a pawn or so would not be enough.
+	if left <= 2 and left > 0 and _legal[ply] > 0 and move >> 12 == 0 and _core.b[move >> 6 & 63] == 0 and _now[ply] + 130 * left < _alpha[ply]:
+		_most[ply] = maxi(_most[ply], _now[ply] + 130 * left)
 		return
 	_core.make(move)
 	if _core.unlawful():
@@ -147,6 +162,13 @@ func _visit(left: int, low: int, high: int) -> void:
 				if kind == 0 or kind == 1 and value >= high or kind == 2 and value <= low:
 					_return(value)
 					return
+	_now[ply] = FAR
+	if left > 0 and left <= 2 and absi(low) < MATE - 1000 and absi(high) < MATE - 1000 and not _core.in_check():
+		_now[ply] = _core.value()
+		# So far ahead that a quiet move or two will not change it.
+		if _now[ply] - 130 * left >= high:
+			_return(_now[ply])
+			return
 	_most[ply] = -FAR
 	_floor[ply] = low
 	var list: PackedInt32Array

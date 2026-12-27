@@ -140,7 +140,7 @@ func _rules(t: RefCounted) -> void:
 func _thinking(t: RefCounted) -> void:
 	var rules := Rules.new()
 	var rng := RandomNumberGenerator.new()
-	var hard: Dictionary = Rules.LEVELS[2].duplicate()
+	var hard: Dictionary = Rules.LEVELS[4].duplicate()
 	hard.nodes = 6000
 	for plan in [["6k1/5ppp/8/8/8/8/8/R3K3 w Q - 0 1", "a1a8", "mate in one"], ["k7/8/2K5/8/8/8/8/1Q6 w - - 0 1", "b1b7", "mate, not stalemate"],
 			["4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1", "e4d5", "a free queen"]]:
@@ -183,7 +183,7 @@ func _lead(rules: Rules, levels: Array, number: int, most: int) -> int:
 
 func _table(t: RefCounted) -> void:
 	var game: Node = t.open("chess", 2)
-	game.select(3)
+	game.select(game.PAIR)
 	game.pressed(52)
 	game.choose(36)
 	t.check(game.past.size() == 1 and game.turn() == 1, "tap a piece, then a square")
@@ -201,7 +201,7 @@ func _table(t: RefCounted) -> void:
 	t.check(game.pos[0] == Core.KNIGHT, "a knight, for once")
 	game.free()
 	game = t.open("chess", 3)
-	game.select(2)
+	game.select(game.TOP)
 	game.commit(_go("e2e4"))
 	for frame in 60 * 5:
 		if game.turn() == 0:

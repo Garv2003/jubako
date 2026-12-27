@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/sent_there/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 const PERSON := {"depth": 2, "nodes": 1500, "slip": 0.15, "spread": 6}
 const BRIEF := 1200  # positions
@@ -21,7 +21,7 @@ func step(game: Node) -> void:
 
 
 func pose(game: Node) -> void:
-	game.select(3)
+	game.select(game.PAIR)
 	game.refresh()
 	for i in 25:
 		_mind.begin(game.rules, game.pos, {"depth": 1, "nodes": 200, "slip": 0.0, "spread": 0}, game.rng)
@@ -43,16 +43,17 @@ func match_of(rules: Rules, levels: Array, number: int) -> PackedInt64Array:
 	return pos
 
 
-## The same person against each level: later ones must be harder. The best one
+## The same person against the first, middle and last level: later ones must be
+## harder. The last one
 ## gets less time here than in the game, so the test stays short.
 func _levels(t: RefCounted, rules: Rules, plan: Array) -> void:
 	var share := []
-	var best: Dictionary = rules.LEVELS[2].duplicate()
+	var best: Dictionary = rules.LEVELS[4].duplicate()
 	best.nodes = BRIEF
 	for level in 3:
 		var won := 0
 		for number: int in plan[level]:
-			won += int(rules.result(match_of(rules, [PERSON, best if level == 2 else rules.LEVELS[level]], number)) == 0)
+			won += int(rules.result(match_of(rules, [PERSON, best if level == 2 else rules.LEVELS[level * 2]], number)) == 0)
 		share.append(100 * won / plan[level])
 	t.check(share[0] >= 50 and share[0] > share[1] and share[1] > share[2], "rivals get better, a person wins %s of 100" % [share])
 
@@ -60,7 +61,7 @@ func _levels(t: RefCounted, rules: Rules, plan: Array) -> void:
 ## Thinking is cut in slices, so no frame waits for it.
 func _slices(t: RefCounted, rules: Rules, pos: PackedInt64Array) -> void:
 	var rng := RandomNumberGenerator.new()
-	_mind.begin(rules, pos, rules.LEVELS[2], rng)
+	_mind.begin(rules, pos, rules.LEVELS[4], rng)
 	var took := []
 	while not _mind.done and took.size() < 60:
 		var began := Time.get_ticks_usec()
@@ -116,14 +117,14 @@ func run(t: RefCounted) -> void:
 			pos = rules.play(pos, all[rng.randi_range(0, all.size() - 1)])
 		ends[rules.result(pos)] += 1
 	t.check(fine, "always a move until the end, %s" % [ends])
-	_levels(t, rules, [10, 10, 3])
+	_levels(t, rules, [10, 10, 12])
 	_slices(t, rules, rules.start(2, 0))
 
 	var game: Node = t.play("sent_there", 3, 300.0)
 	t.check(game.hud.is_open(), "a match against the computer ends")
 	game.free()
 	game = t.open("sent_there", 1)
-	game.select(3)
+	game.select(game.PAIR)
 	game.refresh()
 	game.choose(40)
 	game.choose(40)

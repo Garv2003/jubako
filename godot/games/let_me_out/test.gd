@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/let_me_out/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 var _wait := 0
 var _mind := Mind.new()
@@ -203,7 +203,7 @@ func _table(t: RefCounted) -> void:
 	var game: Node = t.open("let_me_out", 2)
 	game.pushed()
 	t.check(game.pos[2] == 1 and game.turn() == 1, "swapping gives you the king, and the hunters begin")
-	game.select(3)
+	game.select(game.PAIR)
 	game.choose(8)
 	t.check(game.past.is_empty(), "nothing moves before a piece is picked")
 	game.pressed(3)

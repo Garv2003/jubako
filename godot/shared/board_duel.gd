@@ -5,7 +5,7 @@ extends Node2D
 ## differ by colour alone.
 ##
 ## A game sets `rules` (see mind.gd, plus start(size, starter), result(pos) and
-## LEVELS), calls open_duel() from _ready() and fills in the functions at the end.
+## five LEVELS, see Rival below), calls open_duel() from _ready() and fills in the functions at the end.
 
 signal exit_requested
 
@@ -15,19 +15,30 @@ const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
 const Mind := preload("res://shared/mind.gd")
 
-const NAMES := ["Easy", "Medium", "Hard"]
-const CHOICES := ["Easy", "Medium", "Hard", "2 players"]
+const TOP := 4  # `strength` of the best rival, who is called level 5
+const PAIR := 5  # the choice after the five levels: two people
+const CHOICES := ["1", "2", "3", "4", "5", "2 players"]
 const BAR := 92.0
 const PLATE := 100.0
 const GAP := 18.0
-const SLICE := 5000  # microseconds of thinking per frame
-const PATIENCE := 3.0  # longest the computer thinks, in seconds
+const BETWEEN := 8.0  # the buttons in the row
+const SLICE := 10000  # microseconds of thinking per frame
 const LEAST := 0.6  # and shortest, so its move can be followed
 const LOOK := 1.3  # time to see the final board
+## These had three levels once: Easy, Medium and Hard, saved as 1, 2 and 3. Here
+## is what the first two count as today, by matches of old against new. Hard is
+## the best rival still.
+const HAD_THREE := {
+	"chess": [1, 2], "tic_tac_toe": [1, 3], "flip_side": [1, 2], "four_fall": [2, 3], "fenced_in": [1, 3],
+	"kingmaker": [1, 2], "seedlings": [1, 2], "nowhere_left": [2, 3], "borrowed_moves": [1, 2],
+	"sent_there": [2, 3], "corner_only": [1, 2], "long_way_round": [1, 2], "corner_hare": [1, 3],
+	"let_me_out": [1, 2], "three_and_take": [1, 2], "round_the_bend": [1, 2], "out_of_air": [1, 2],
+}
 
 var rng := RandomNumberGenerator.new()
 var hud := Hud.new()
-var mind := Mind.new()
+var mind: Rival = Rival.new()
+var patience := 1.5  # longest the computer thinks, in seconds
 var rules: RefCounted
 var pos: PackedInt64Array
 var strength := 0
@@ -63,6 +74,48 @@ var _choices: Array[Button] = []
 var _undo: Button
 
 
+## The computer player. Besides what mind.gd knows, a level can say how a person
+## plays, with two numbers instead of random moves:
+##   far    how many moves it looks ahead. 2.3 means 2, and 3 in three turns of ten,
+##          so it misses a threat now and then
+##   blind  how often it overlooks each move it could make. It plays the best one
+##          that it did notice
+##   sway   if given, how much further or less far it looks on a good or a bad day
+class Rival extends "res://shared/mind.gd":
+	var form := 0.0  # from -1 to 1, the same for a whole match
+
+
+	func begin(with: RefCounted, pos: PackedInt64Array, level: Dictionary, chance: RandomNumberGenerator) -> void:
+		super(with, pos, sized(level, chance, form), chance)
+		if level.get("blind", 0.0) > 0.0:
+			_roots = noticed(_roots, with.moves(pos), level.blind, chance)
+			_pick = _roots[0]
+			done = _roots.size() == 1
+
+
+	## The level as mind.gd wants it, for one turn.
+	static func sized(level: Dictionary, chance: RandomNumberGenerator, how := 0.0) -> Dictionary:
+		if not level.has("far"):
+			return level
+		var turn := level.duplicate()
+		var far := maxf(1.0, level.far + how * level.get("sway", 0.0))
+		turn.depth = int(far) + int(chance.randf() < fmod(far, 1.0))
+		turn.slip = 0.0
+		return turn
+
+
+	## The good moves it sees, or if it sees none of them, any others.
+	static func noticed(good: PackedInt32Array, all: PackedInt32Array, blind: float, chance: RandomNumberGenerator) -> PackedInt32Array:
+		for list: PackedInt32Array in [good, all]:
+			var seen := PackedInt32Array()
+			for move in list:
+				if chance.randf() >= blind:
+					seen.append(move)
+			if not seen.is_empty():
+				return seen
+		return all.slice(chance.randi_range(0, all.size() - 1)).slice(0, 1)
+
+
 func open_duel(id: String, title: String, hint: String) -> void:
 	Shapes.prepare(self)
 	_id = id
@@ -72,10 +125,32 @@ func open_duel(id: String, title: String, hint: String) -> void:
 	_font = hud.title.get_theme_font(&"font")
 	for i in CHOICES.size():
 		_choices.append(_make_button(CHOICES[i], select.bind(i)))
+		if i < PAIR:
+			_choices[i].accessibility_name = "Level %d" % (i + 1)
+		_choices[i].add_theme_font_size_override("font_size", 38 if i < PAIR else 28)
 	_undo = _make_button("Undo", undo)
-	strength = clampi(Save.best(id), 0, 2)
+	renew_saved()
+	strength = clampi(Save.best(id), 0, TOP)
 	deal()
 	refresh()
+
+
+## Turns the saved results of the three old levels into today's, all at once and
+## only once: the mark that it was done is stored in the same go. Without old
+## results nothing is written, unless `mark` asks for it.
+static func renew_saved(mark := false) -> void:
+	var file := ConfigFile.new()
+	var state := file.load(Save.path)
+	if state != OK and state != ERR_FILE_NOT_FOUND or file.get_value("levels", "five", false):
+		return
+	for id: String in HAD_THREE:
+		var was: int = file.get_value("best", id, 0)
+		if was > 0:
+			mark = true
+			file.set_value("best", id, TOP + 1 if was > 2 else HAD_THREE[id][was - 1])
+	if mark:
+		file.set_value("levels", "five", true)
+		file.save(Save.path)
 
 
 func _make_button(text: String, action: Callable) -> Button:
@@ -91,16 +166,16 @@ func _make_button(text: String, action: Callable) -> Button:
 ## Another match. After a win the next strength is up, and the start alternates.
 func restart() -> void:
 	if _climb:
-		strength = mini(strength + 1, 2)
+		strength = mini(strength + 1, TOP)
 	if _finished:
 		starter = 1 - starter
 	deal()
 
 
-## 0 to 2 is a computer of that strength, 3 is two people.
+## 0 to TOP is a computer of that strength, PAIR is two people.
 func select(choice: int) -> void:
 	hud.play("tap")
-	duo = choice == 3
+	duo = choice == PAIR
 	if not duo:
 		strength = choice
 	starter = 0
@@ -109,7 +184,8 @@ func select(choice: int) -> void:
 
 
 func deal() -> void:
-	pos = rules.start(3 if duo else strength, starter)
+	pos = rules.start(PAIR if duo else strength, starter)
+	mind.form = rng.randf_range(-1.0, 1.0)
 	past.clear()
 	last = -1
 	over = false
@@ -121,10 +197,10 @@ func deal() -> void:
 	_finger = -1
 	_bar = -1
 	spot = -1
-	hud.title.text = _name + (": 2 players" if duo else ": " + NAMES[strength])
+	hud.title.text = _name + (": 2 players" if duo else ": level %d of 5" % (strength + 1))
 	hud.show_hint(_hint, 9999.0)
-	for i in 4:
-		var on := i == (3 if duo else strength)
+	for i in CHOICES.size():
+		var on := i == (PAIR if duo else strength)
 		Ui.style(_choices[i], Ui.Kind.PLAIN if on else Ui.Kind.OUTLINE)
 	board = Rect2()
 	settle()
@@ -233,7 +309,7 @@ func advance(delta: float) -> void:
 			var began := Time.get_ticks_usec()
 			mind.run(SLICE)
 			slowest = maxi(slowest, Time.get_ticks_usec() - began)
-		if (mind.done or _think > PATIENCE) and _think > LEAST and not busy():
+		if (mind.done or _think > patience) and _think > LEAST and not busy():
 			commit(mind.choice())
 
 
@@ -247,9 +323,10 @@ func _finish() -> void:
 		wins[winner] += 1
 		queue_redraw()
 	if not duo and winner == 0:
+		renew_saved(true)
 		Save.submit(_id, strength + 1)
-		_climb = strength < 2
-		lines.append("Next: %s" % NAMES[strength + 1] if _climb else "You beat the best!")
+		_climb = strength < TOP
+		lines.append("Next: level %d" % (strength + 2) if _climb else "You beat the best!")
 	hud.finish_match(_outcome(), "\n".join(lines), not duo and winner == 1)
 
 
@@ -277,11 +354,12 @@ func refresh() -> void:
 	var fresh := Rect2(Vector2(middle - size.x / 2.0, top + PLATE + GAP), size)
 	var wide := minf(room.size.x, 760.0)
 	_group = Rect2(middle - wide / 2.0, top, wide, height)
-	for i in 4:
-		var each := (wide - 36.0) / 4.0
+	# The levels are square enough for a thumb, and the last button has the rest.
+	var each := maxf(96.0, (wide - BETWEEN * PAIR) * 0.148)
+	for i in CHOICES.size():
 		_choices[i].visible = not begun
-		_choices[i].position = Vector2(_group.position.x + i * (each + 12.0), _group.end.y - BAR)
-		_choices[i].size = Vector2(each, BAR)
+		_choices[i].position = Vector2(_group.position.x + i * (each + BETWEEN), _group.end.y - BAR)
+		_choices[i].size = Vector2(each if i < PAIR else wide - (each + BETWEEN) * PAIR, BAR)
 	_undo.visible = begun
 	_undo.size = Vector2(260.0, BAR)
 	_undo.position = Vector2(middle - 130.0, _group.end.y - BAR)
@@ -343,7 +421,7 @@ func _arrow(way: Vector2i) -> void:
 		if way == Vector2i.UP:
 			_bar = -1
 		elif not begun:
-			_bar = clampi(_bar + way.x, 0, 3)
+			_bar = clampi(_bar + way.x, 0, PAIR)
 	else:
 		var to := arrow(spot, way)
 		if to == spot and way == Vector2i.DOWN:

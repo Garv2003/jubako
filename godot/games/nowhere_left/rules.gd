@@ -7,8 +7,10 @@ extends RefCounted
 ## 1 when a tile is to be knocked out, winner or -1, moves made]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 500, "slip": 0.3, "spread": 14},
-	{"depth": 2, "nodes": 2500, "slip": 0.08, "spread": 5},
+	{"far": 1.0, "blind": 0.51, "nodes": 9000, "spread": 9},
+	{"far": 1.0, "blind": 0.25, "nodes": 9000, "spread": 5},
+	{"far": 2.2, "blind": 0.15, "nodes": 9000, "spread": 2},
+	{"far": 3.8, "blind": 0.02, "nodes": 9000, "spread": 0},
 	{"depth": 12, "nodes": 9000, "slip": 0.0, "spread": 0},
 ]
 const SIZE := 6

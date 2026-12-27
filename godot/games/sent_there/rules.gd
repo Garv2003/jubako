@@ -9,8 +9,10 @@ extends RefCounted
 ## turn, winner: -1 none, 0, 1, 2 draw, moves made]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 500, "slip": 0.25, "spread": 10},
-	{"depth": 2, "nodes": 2500, "slip": 0.12, "spread": 8},
+	{"far": 1.0, "blind": 0.44, "nodes": 9000, "spread": 9},
+	{"far": 1.35, "blind": 0.22, "nodes": 9000, "spread": 7, "sway": 0.3},
+	{"far": 2.35, "blind": 0.14, "nodes": 9000, "spread": 3, "sway": 0.8},
+	{"far": 3.9, "blind": 0.01, "nodes": 9000, "spread": 1, "sway": 0.8},
 	{"depth": 14, "nodes": 9000, "slip": 0.0, "spread": 1},
 ]
 const LINES := [7, 56, 448, 73, 146, 292, 273, 84]

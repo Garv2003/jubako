@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/fenced_in/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 var _wait := 0
 var _mind := Mind.new()
@@ -11,8 +11,28 @@ func step(game: Node) -> void:
 	_wait += 1
 	if _wait >= 40 and game.can_act() and not game.busy():
 		_wait = 0
-		game.choose(game.rules.quick(game.pos, Rules.LEVELS[1], game.rng))
+		game.choose(_tidy(game.rules, game.pos, game.rng))
 	game.advance(1.0 / 60)
+
+
+## Someone who closes nearly every box, seldom gives one away and then gives the
+## shortest chain.
+func _tidy(rules: Rules, pos: PackedInt64Array, rng: RandomNumberGenerator) -> int:
+	var needs := rules._needs(pos[0])
+	var free := rules.moves(pos)
+	if rng.randf() < 0.93:
+		for box in needs.size():
+			if needs[box] == 1:
+				return rules._along(pos[0], box, -1)[0]
+	if rng.randf() < 0.85:
+		var safe := rules._safe(pos[0], needs)
+		if not safe.is_empty():
+			return safe[rng.randi_range(0, safe.size() - 1)]
+	var runs := rules.chains(pos[0], needs)
+	if runs.is_empty():
+		return free[rng.randi_range(0, free.size() - 1)]
+	runs.sort()
+	return runs[0][2]
 
 
 func run(t: RefCounted) -> void:
@@ -27,7 +47,7 @@ func _rules(t: RefCounted) -> void:
 	rng.seed = 3
 	var rules := Rules.new()
 	for number in 24:
-		var pos := rules.start(number % 4, number % 2)
+		var pos := rules.start(number % 6, number % 2)
 		var side: int = rules.size
 		t.check(rules.lines == 2 * side * (side + 1), "the right number of lines")
 		var turns := 0
@@ -84,7 +104,7 @@ func _chains(t: RefCounted) -> void:
 		var left := 10
 		while rules.moves(pos).size() > left:
 			var list := rules.moves(pos)
-			pos = rules.play(pos, rules.quick(pos, Rules.LEVELS[1], rng) if number % 3 else list[rng.randi_range(0, list.size() - 1)])
+			pos = rules.play(pos, _tidy(rules, pos, rng) if number % 3 else list[rng.randi_range(0, list.size() - 1)])
 		if pos[4] == 0:
 			right += 1
 			continue
@@ -99,11 +119,15 @@ func _chains(t: RefCounted) -> void:
 	t.check(right >= 35, "hard plays the end perfectly, %d of 36" % right)
 
 
+## An empty level is _tidy().
 func _match(rules: Rules, kind: int, levels: Array, number: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = number
 	var pos := rules.start(kind, number % 2)
 	while rules.turn(pos) >= 0:
+		if levels[pos[3]].is_empty():
+			pos = rules.play(pos, _tidy(rules, pos, rng))
+			continue
 		_mind.begin(rules, pos, levels[pos[3]], rng)
 		_mind.run(10000000)
 		pos = rules.play(pos, _mind.choice())
@@ -115,11 +139,11 @@ func _matches(t: RefCounted) -> void:
 	var won := 0
 	for number in 30:
 		won += int(_match(rules, 1, [Rules.LEVELS[1], Rules.LEVELS[0]], number) == 0)
-	t.check(won >= 22, "medium beats easy, %d of 30" % won)
+	t.check(won >= 17, "the second level beats the first, %d of 30" % won)
 	won = 0
 	var hard := {"depth": 40, "nodes": 300, "slip": 0.0, "spread": 0}
 	for number in 8:
-		won += int(_match(rules, 1, [hard, Rules.LEVELS[1]], number) == 0)
+		won += int(_match(rules, 1, [hard, {}], number) == 0)
 	t.check(won >= 5, "knowing chains beats taking every box, %d of 8" % won)
 
 
@@ -128,7 +152,7 @@ func _table(t: RefCounted) -> void:
 	t.check(game.hud.is_open(), "a match against the computer ends")
 	game.free()
 	game = t.open("fenced_in", 2)
-	game.select(3)
+	game.select(game.PAIR)
 	game.refresh()
 	for line in game.rules.lines:
 		var ends: Array = game._ends(line)

@@ -9,6 +9,7 @@ const Ui := preload("res://shared/ui.gd")
 const Sfx := preload("res://shared/sfx.gd")
 const Settings := preload("res://shared/settings.gd")
 const Registry := preload("res://games/registry.gd")
+const BoardDuel := preload("res://shared/board_duel.gd")
 
 const BASE := Vector2i(720, 1280)
 const WIDE := Vector2i(960, 1280)  # play area used in landscape windows
@@ -21,6 +22,8 @@ var _sheet := ColorRect.new()
 
 
 func _ready() -> void:
+	# Before the menu reads the scores.
+	BoardDuel.renew_saved()
 	_add_keys()
 	add_child(_quality)
 	get_tree().root.size_changed.connect(_fit_window)

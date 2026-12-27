@@ -78,7 +78,10 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
 - `sides.gd`: a duel with one person on the left and one on the right.
 - `fine_aim.gd`: slow, exact aiming with the keyboard.
 - `board_duel.gd` with `mind.gd`: turn-based boards for two, or one against the
-  computer. `four_fall` is the example.
+  computer. `four_fall` is the example. `LEVELS` in the rules has five rows for the
+  computer: `far` is how many moves it looks ahead, `blind` how often it overlooks a
+  move, `sway` how much a good or bad day changes that (see `Rival`). Make every
+  step about equally big, and measure it.
 - `pass.gd`: three to ten people passing one device: cover screen, secret views
   and votes, turn clock, teams, points. `sketch.gd` is a sheet to draw on,
   `marks.gd` ten player marks, `words.gd` things to draw. `one_line_each` is the

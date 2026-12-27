@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/flip_side/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 const Save := preload("res://shared/save.gd")
 
 var _wait := 0
@@ -52,7 +52,7 @@ func _rules(t: RefCounted) -> void:
 	var rules := Rules.new()
 	var passes := 0
 	for number in 24:
-		var pos := rules.start(number % 2, number / 2 % 2)
+		var pos := rules.start(1 + number % 2, number / 2 % 2)
 		t.check(rules.moves(pos).size() == 4, "four first moves")
 		var off := (8 - rules.size) / 2
 		while rules.turn(pos) >= 0:
@@ -74,7 +74,7 @@ func _rules(t: RefCounted) -> void:
 		t.check(rules.reach(pos[0], pos[1]) == 0 and rules.reach(pos[1], pos[0]) == 0, "ends when nobody can move")
 	t.check(passes > 0, "passes came up")
 	# All of one side's discs gone: over at once.
-	rules.start(1, 0)
+	rules.start(2, 0)
 	var wiped := rules.play(PackedInt64Array([1 << 0, 1 << 1, 0, 2, 1 << 2]), 2)
 	t.check(rules.turn(wiped) == -1 and rules.result(wiped) == 0, "taking every disc wins")
 
@@ -100,14 +100,14 @@ func _matches(t: RefCounted) -> void:
 	var rules := Rules.new()
 	var won := 0
 	for number in 20:
-		won += int(_match(rules, 1, [1, -1], number) == 0)
-	t.check(won >= 17, "medium beats a random player, %d of 20" % won)
+		won += int(_match(rules, 2, [2, -1], number) == 0)
+	t.check(won >= 17, "the third level beats a random player, %d of 20" % won)
 
 
 func _table(t: RefCounted) -> void:
 	var game: Node = t.play("flip_side", 3, 200.0)
 	t.check(game.hud.is_open(), "a match against the computer ends")
-	t.check(game.rules.result(game.pos) != 0 or Save.best("flip_side") == 1, "beating Easy is saved")
+	t.check(game.rules.result(game.pos) != 0 or Save.best("flip_side") == 1, "beating level 1 is saved")
 	game.free()
 
 	game = t.open("flip_side", 2)
@@ -121,7 +121,7 @@ func _table(t: RefCounted) -> void:
 	t.check(game.turn() == 0 and game.past.size() == 2, "the computer answers")
 	game.undo()
 	t.check(game.pos == first and game.can_act(), "undo takes back both moves")
-	game.select(3)
+	game.select(game.PAIR)
 	game.choose(game.rules.moves(game.pos)[0])
 	t.check(game.can_act() and game.turn() == 1, "two people take turns")
 	game.undo()

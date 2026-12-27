@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/round_the_bend/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 var _wait := 0
 var _mind := Mind.new()
@@ -171,7 +171,7 @@ func _taken_from(rules: Rules, pos: PackedInt64Array, from: int) -> Array:
 func _table(t: RefCounted) -> void:
 	_match_ends(t, "round_the_bend")
 	var game: Node = t.open("round_the_bend", 2)
-	game.select(3)
+	game.select(game.PAIR)
 	game.pos = _place(["......", "...1..", "......", "......", ".0....", ".....1"], 0)
 	game._announce()
 	var line: PackedVector2Array = game.route(game.pos, 25 * 64 + 9)

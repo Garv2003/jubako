@@ -11,8 +11,10 @@ extends RefCounted
 ## then every place taken, + SECOND if side 1 took it]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 300, "slip": 0.45, "spread": 30},
-	{"depth": 1, "nodes": 300, "slip": 0.2, "spread": 10},
+	{"far": 1.0, "blind": 0.83, "nodes": 900, "spread": 29},
+	{"far": 1.0, "blind": 0.45, "nodes": 900, "spread": 17},
+	{"far": 1.25, "blind": 0.23, "nodes": 900, "spread": 9},
+	{"far": 1.99, "blind": 0.17, "nodes": 900, "spread": 6},
 	{"depth": 4, "nodes": 900, "slip": 0.0, "spread": 1},
 ]
 const SIZE := 10

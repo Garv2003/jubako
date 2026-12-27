@@ -2,7 +2,7 @@ extends RefCounted
 ## Out of Air: lay stones in turn on the points of a 7 by 7 board. Stones of one
 ## colour joined along the lines are a group, and the free points beside it are
 ## its air. A group without air is taken off. The first to take enough stones
-## wins: one, or three on the hardest rung. A stone may not be laid where its own
+## wins: one, or three on the last two levels. A stone may not be laid where its own
 ## group would have no air, unless it takes something, nor straight back where a
 ## single stone was just taken in the same way. Nobody may pass, so a side with
 ## no point left to play has lost. Every stone fills a point and the takes are
@@ -13,8 +13,10 @@ extends RefCounted
 ## reason]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 300, "slip": 0.3, "spread": 10},
-	{"depth": 2, "nodes": 700, "slip": 0.14, "spread": 6},
+	{"far": 1.0, "blind": 0.7, "nodes": 2200, "spread": 9},
+	{"far": 1.0, "blind": 0.37, "nodes": 2200, "spread": 7},
+	{"far": 1.45, "blind": 0.21, "nodes": 2200, "spread": 5},
+	{"far": 2.45, "blind": 0.13, "nodes": 2200, "spread": 2},
 	{"depth": 8, "nodes": 2200, "slip": 0.0, "spread": 1},
 ]
 enum { TAKEN, FULL }
@@ -29,7 +31,7 @@ var together := 1
 
 
 func start(kind: int, starter: int) -> PackedInt64Array:
-	return PackedInt64Array([starter, -1, 0, 0, 0, 0, -1, [1, 1, 3, together][kind], 0, 0])
+	return PackedInt64Array([starter, -1, 0, 0, 0, 0, -1, [1, 1, 1, 3, 3, together][kind], 0, 0])
 
 
 func turn(pos: PackedInt64Array) -> int:

@@ -25,6 +25,8 @@ var _checked := -1  # square of a king in check
 func _init() -> void:
 	rules = Rules.new()
 	mind = Thinker.new()
+	# The best rival needs longer here, and uses it.
+	patience = 2.0
 
 
 func _ready() -> void:

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/long_way_round/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 const PERSON := {"depth": 2, "nodes": 1500, "slip": 0.15, "spread": 6}
 const BRIEF := 500  # positions
@@ -21,7 +21,7 @@ func step(game: Node) -> void:
 
 
 func pose(game: Node) -> void:
-	game.select(3)
+	game.select(game.PAIR)
 	for i in 15:
 		_mind.begin(game.rules, game.pos, {"depth": 2, "nodes": 900, "slip": 0.0, "spread": 3}, game.rng)
 		_mind.run(1000000)
@@ -40,11 +40,12 @@ func match_of(rules: Rules, levels: Array, number: int) -> PackedInt64Array:
 	return pos
 
 
-## The same person against each level: later ones must be harder. The best one
+## The same person against the first, second and last level: later ones must be
+## harder. The last one
 ## gets less time here than in the game, so the test stays short.
 func _levels(t: RefCounted, rules: Rules, plan: Array) -> void:
 	var share := []
-	var best: Dictionary = rules.LEVELS[2].duplicate()
+	var best: Dictionary = rules.LEVELS[4].duplicate()
 	best.nodes = BRIEF
 	for level in 3:
 		var won := 0
@@ -57,7 +58,7 @@ func _levels(t: RefCounted, rules: Rules, plan: Array) -> void:
 ## Thinking is cut in slices, so no frame waits for it.
 func _slices(t: RefCounted, rules: Rules, pos: PackedInt64Array) -> void:
 	var rng := RandomNumberGenerator.new()
-	_mind.begin(rules, pos, rules.LEVELS[2], rng)
+	_mind.begin(rules, pos, rules.LEVELS[4], rng)
 	var took := []
 	while not _mind.done and took.size() < 60:
 		var began := Time.get_ticks_usec()
@@ -134,14 +135,14 @@ func run(t: RefCounted) -> void:
 			for side in 2:
 				same = same and _walk(pos, side) == Rules.way(pos, side) and Rules.way(pos, side) < 99
 	t.check(fine and same, "a way stays open for both, and its length is right")
-	_levels(t, rules, [6, 6, 2])
+	_levels(t, rules, [6, 10, 3])
 	_slices(t, rules, rules.start(2, 0))
 
 	var game: Node = t.play("long_way_round", 3, 200.0)
 	t.check(game.hud.is_open(), "a match against the computer ends")
 	game.free()
 	game = t.open("long_way_round", 1)
-	game.select(3)
+	game.select(game.PAIR)
 	game.refresh()
 	for move in [Rules.FENCE + 40, Rules.FENCE + 41, Rules.FENCE + 71]:
 		var spot: int = game.spot_at(game._fence(move).get_center() + (Vector2(0, game._cell() * 0.35) if move & 1 else Vector2(game._cell() * 0.35, 0)))

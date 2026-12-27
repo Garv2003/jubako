@@ -15,8 +15,10 @@ const PAST := 70
 enum Reason { NONE, MATE, STALEMATE, THREE_TIMES, FIFTY, TOO_LITTLE }
 
 const LEVELS := [
-	{"depth": 1, "nodes": 300, "slip": 0.42, "spread": 90, "calm": false},
-	{"depth": 1, "nodes": 6000, "slip": 0.16, "spread": 60, "calm": true},
+	{"far": 1.15, "blind": 0.24, "nodes": 60000, "spread": 56, "sway": 0.15},
+	{"far": 1.85, "blind": 0.18, "nodes": 60000, "spread": 37, "sway": 0.8},
+	{"far": 2.75, "blind": 0.1, "nodes": 60000, "spread": 13, "sway": 1.1},
+	{"far": 4.05, "blind": 0.0, "nodes": 60000, "spread": 6, "sway": 1.1},
 	{"depth": 20, "nodes": 60000, "slip": 0.0, "spread": 6, "calm": true},
 ]
 const BACK := [Core.ROOK, Core.KNIGHT, Core.BISHOP, Core.QUEEN, Core.KING, Core.BISHOP, Core.KNIGHT, Core.ROOK]

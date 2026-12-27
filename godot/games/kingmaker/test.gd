@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/kingmaker/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 var _wait := 0
 var _mind := Mind.new()
@@ -121,8 +121,8 @@ func _matches(t: RefCounted) -> void:
 	var rules := Rules.new()
 	var won := 0
 	for number in 12:
-		won += int(_match(rules, 1, [1, -1], number) == 0)
-	t.check(won >= 10, "medium beats a random player, %d of 12" % won)
+		won += int(_match(rules, 1, [2, -1], number) == 0)
+	t.check(won >= 10, "the third level beats a random player, %d of 12" % won)
 
 
 func _table(t: RefCounted) -> void:
@@ -130,7 +130,7 @@ func _table(t: RefCounted) -> void:
 	t.check(game.hud.is_open(), "a match against the computer ends")
 	game.free()
 	game = t.open("kingmaker", 2)
-	game.select(3)
+	game.select(game.PAIR)
 	var move: int = game.rules.moves(game.pos)[0]
 	game.choose(move % 64)
 	t.check(game.past.is_empty(), "nothing moves before a piece is picked")

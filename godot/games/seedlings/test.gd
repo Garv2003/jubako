@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/seedlings/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 var _wait := 0
 var _mind := Mind.new()
@@ -38,9 +38,9 @@ func _rules(t: RefCounted) -> void:
 	var again := 0
 	var stolen := 0
 	for number in 80:
-		var pos := rules.start(number % 4, number % 2)
+		var pos := rules.start(number % 6, number % 2)
 		var all := _total(pos)
-		t.check(all == 12 * Rules.SEEDS[number % 4], "seeds at the start")
+		t.check(all == 12 * Rules.SEEDS[number % 6], "seeds at the start")
 		while rules.turn(pos) >= 0:
 			var side := rules.turn(pos)
 			var list := rules.moves(pos)

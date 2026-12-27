@@ -4,12 +4,14 @@ extends RefCounted
 ## Position: [lines drawn, boxes of side 0, boxes of side 1, turn, boxes left]
 
 const LEVELS := [
-	{"style": 0, "eye": 0.7, "care": 0.4},
-	{"style": 1, "eye": 0.93, "care": 0.85},
+	{"far": 1.0, "blind": 0.45, "nodes": 7000, "spread": 0},
+	{"far": 1.5, "blind": 0.21, "nodes": 7000, "spread": 0},
+	{"far": 2.8, "blind": 0.1, "nodes": 7000, "spread": 0},
+	{"far": 6.0, "blind": 0.0, "nodes": 7000, "spread": 0},
 	{"depth": 40, "nodes": 7000, "slip": 0.0, "spread": 0},
 ]
 const BEGINNER := {"style": 0, "eye": 0.8, "care": 0.7}
-const SIZES := [3, 4, 5, 5]
+const SIZES := [3, 4, 4, 5, 5, 5]  # for each level, then for two people
 
 var size := 3
 var lines := 0  # how many there are
@@ -260,24 +262,3 @@ func ideas(pos: PackedInt64Array) -> PackedInt32Array:
 	if found.is_empty():
 		return moves(pos)
 	return found
-
-
-## Playing by rule of thumb. `eye` is the chance to notice a box to close and
-## `care` the chance to avoid giving one away. Style 1 gives away the shortest
-## chain when it must, style 0 any line at all.
-func quick(pos: PackedInt64Array, level: Dictionary, rng: RandomNumberGenerator) -> int:
-	var needs := _needs(pos[0])
-	var free := moves(pos)
-	if rng.randf() < level.eye:
-		for box in needs.size():
-			if needs[box] == 1:
-				return _along(pos[0], box, -1)[0]
-	if rng.randf() < level.care:
-		var safe := _safe(pos[0], needs)
-		if not safe.is_empty():
-			return safe[rng.randi_range(0, safe.size() - 1)]
-	var runs := chains(pos[0], needs)
-	if level.style == 1 and not runs.is_empty():
-		runs.sort()
-		return runs[0][2]
-	return free[rng.randi_range(0, free.size() - 1)]

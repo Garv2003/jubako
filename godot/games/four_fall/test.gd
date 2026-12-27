@@ -1,7 +1,9 @@
 extends RefCounted
 
 const Rules := preload("res://games/four_fall/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Duel := preload("res://shared/board_duel.gd")
+const Save := preload("res://shared/save.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 var _wait := 0
 var _mind := Mind.new()
@@ -22,6 +24,8 @@ func run(t: RefCounted) -> void:
 	_pushes(t)
 	_tactics(t)
 	_table(t)
+	_levels(t)
+	_old_results(t)
 
 
 ## Is there a line of four? Counted square by square.
@@ -168,7 +172,7 @@ func _table(t: RefCounted) -> void:
 	t.check(game.hud.is_open(), "a match against the computer ends")
 	game.free()
 	game = t.open("four_fall", 2)
-	game.select(3)
+	game.select(game.PAIR)
 	for move in [3, 0, 3, 0, 3, 0]:
 		game.choose(move)
 	game.choose(8)
@@ -181,3 +185,67 @@ func _table(t: RefCounted) -> void:
 	game.restart()
 	t.check(game.turn() == 1, "the other side starts the next one")
 	game.free()
+
+
+## What every board game shares: how a level looks ahead and overlooks moves.
+func _levels(t: RefCounted) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6
+	var deep := 0
+	for turn in 1000:
+		var depth: int = Mind.sized({"far": 2.3, "nodes": 9}, rng).depth
+		t.check(depth in [2, 3], "looks two or three moves ahead")
+		deep += int(depth == 3)
+	t.check(deep > 250 and deep < 350, "three in three turns of ten, %d of 1000" % deep)
+	var seen := 0
+	for turn in 1000:
+		var some := Mind.noticed(PackedInt32Array([1, 2]), PackedInt32Array([1, 2, 3, 4]), 0.5, rng)
+		t.check(not some.is_empty(), "always has a move")
+		seen += int(some.has(1))
+	t.check(seen > 580 and seen < 700, "looks again if it saw nothing, so sees a move 5 times in 8, saw it %d of 1000 times" % seen)
+	t.check(Mind.noticed(PackedInt32Array([7]), PackedInt32Array([7]), 1.0, rng) == PackedInt32Array([7]), "plays the only move, noticed or not")
+	for id: String in Duel.HAD_THREE:
+		var rules: RefCounted = load("res://games/%s/rules.gd" % id).new()
+		for starter in 2:
+			rules.start(0, starter)
+			t.check(rules.LEVELS.size() == Duel.TOP + 1, "%s has five levels" % id)
+			t.check(rules.start(Duel.PAIR, starter).size() > 0, "%s can be dealt for two" % id)
+
+
+## Easy, Medium and Hard became five levels. Whoever had beaten Hard has beaten
+## all five, everyone keeps at least what they had, and it happens only once.
+func _old_results(t: RefCounted) -> void:
+	var file := ConfigFile.new()
+	file.set_value("best", "chess", 3)
+	file.set_value("best", "four_fall", 1)
+	file.set_value("best", "flip_side", 2)
+	file.set_value("best", "stack", 3)
+	file.set_value("other", "kept", true)
+	file.save(Save.path)
+	var game: Node = t.open("four_fall", 1)
+	t.check(Save.best("chess") == 5, "Hard is the best level still")
+	t.check(Save.best("four_fall") == 2 and Save.best("flip_side") == 2, "nobody loses a level")
+	t.check(Save.best("stack") == 3 and Save.best("seedlings") == 0, "other games are left alone")
+	t.check(game.strength == 2, "the next level is offered")
+	game.free()
+	game = t.open("chess", 1)
+	t.check(game.strength == Duel.TOP and Save.best("chess") == 5, "a second time changes nothing")
+	t.check(game.hud.title.text.ends_with("level 5 of 5"), "and the best rival waits")
+	game.free()
+	file = ConfigFile.new()
+	file.load(Save.path)
+	t.check(file.get_value("other", "kept", false), "the rest of the file stays")
+
+	# Somebody new who beats level 1 and then 3 is not taken for an old player.
+	DirAccess.remove_absolute(Save.path)
+	game = t.open("four_fall", 1)
+	t.check(not FileAccess.file_exists(Save.path), "looking at a game stores nothing")
+	for level in [0, 2]:
+		game.select(level)
+		game.pos[4] = 0
+		game._finish()
+		game.hud._close_panel(false)
+	game.free()
+	t.open("four_fall", 1).free()
+	t.check(Save.best("four_fall") == 3, "level 3 stays level 3")
+	DirAccess.remove_absolute(Save.path)

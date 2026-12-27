@@ -49,7 +49,7 @@ func turned() -> void:
 	for from in _legal.keys():
 		if _legal[from].is_empty():
 			_legal.erase(from)
-	if strength == 2 and not duo:
+	if strength == TOP and not duo:
 		return
 	for from in _legal:
 		for to in _legal[from]:

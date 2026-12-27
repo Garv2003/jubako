@@ -10,8 +10,10 @@ extends RefCounted
 ## made, reason, then a number for every position since the last lay or take]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 400, "slip": 0.3, "spread": 8},
-	{"depth": 2, "nodes": 900, "slip": 0.2, "spread": 6},
+	{"far": 1.0, "blind": 0.32, "nodes": 3000, "spread": 6},
+	{"far": 1.45, "blind": 0.21, "nodes": 3000, "spread": 5, "sway": 0.4},
+	{"far": 2.0, "blind": 0.17, "nodes": 3000, "spread": 3, "sway": 1.0},
+	{"far": 2.75, "blind": 0.1, "nodes": 3000, "spread": 1, "sway": 1.1},
 	{"depth": 8, "nodes": 3000, "slip": 0.0, "spread": 0},
 ]
 enum { FEW, STUCK, AGAIN, QUIET }

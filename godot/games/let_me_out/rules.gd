@@ -17,13 +17,17 @@ extends RefCounted
 
 ## The computer has a ladder for each part.
 const AS_HUNTERS := [
-	{"depth": 1, "nodes": 300, "slip": 0.62, "spread": 20},
-	{"depth": 2, "nodes": 600, "slip": 0.35, "spread": 12},
+	{"far": 1.0, "blind": 0.82, "nodes": 2600, "spread": 20},
+	{"far": 1.0, "blind": 0.4, "nodes": 2600, "spread": 14},
+	{"far": 2.05, "blind": 0.16, "nodes": 2600, "spread": 6},
+	{"far": 2.8, "blind": 0.1, "nodes": 2600, "spread": 2},
 	{"depth": 6, "nodes": 2600, "slip": 0.0, "spread": 1},
 ]
 const AS_KING := [
-	{"depth": 1, "nodes": 300, "slip": 0.3, "spread": 12},
-	{"depth": 2, "nodes": 600, "slip": 0.32, "spread": 11},
+	{"far": 1.38, "blind": 0.22, "nodes": 2600, "spread": 10},
+	{"far": 1.75, "blind": 0.19, "nodes": 2600, "spread": 8},
+	{"far": 2.4, "blind": 0.13, "nodes": 2600, "spread": 4},
+	{"far": 3.3, "blind": 0.06, "nodes": 2600, "spread": 1},
 	{"depth": 6, "nodes": 2600, "slip": 0.0, "spread": 1},
 ]
 enum { CORNER, CAUGHT, STUCK, AGAIN, QUIET }

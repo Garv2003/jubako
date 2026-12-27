@@ -96,7 +96,7 @@ func _can_take() -> bool:
 
 func dangers() -> PackedInt32Array:
 	var found := PackedInt32Array()
-	if not duo and strength == 2:
+	if not duo and strength == TOP:
 		return found
 	var side := turn()
 	var got := 0

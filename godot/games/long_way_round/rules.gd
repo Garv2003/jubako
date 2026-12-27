@@ -11,8 +11,10 @@ extends RefCounted
 ## moves made]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 300, "slip": 0.3, "spread": 12},
-	{"depth": 3, "nodes": 900, "slip": 0.21, "spread": 6},
+	{"far": 1.0, "blind": 0.31, "nodes": 3500, "spread": 7},
+	{"far": 1.8, "blind": 0.18, "nodes": 3500, "spread": 4},
+	{"far": 2.6, "blind": 0.12, "nodes": 3500, "spread": 2},
+	{"far": 3.9, "blind": 0.01, "nodes": 3500, "spread": 1},
 	{"depth": 8, "nodes": 3500, "slip": 0.0, "spread": 1},
 ]
 const SIZE := 7

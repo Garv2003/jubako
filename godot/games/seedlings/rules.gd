@@ -4,12 +4,14 @@ extends RefCounted
 ## Position: [seeds in the 14 places, turn or 2 when over, moves made]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 500, "slip": 0.6, "spread": 10},
-	{"depth": 2, "nodes": 2000, "slip": 0.25, "spread": 6},
+	{"far": 1.0, "blind": 0.37, "nodes": 30000, "spread": 7},
+	{"far": 1.93, "blind": 0.17, "nodes": 30000, "spread": 3},
+	{"far": 2.95, "blind": 0.09, "nodes": 30000, "spread": 0},
+	{"far": 4.8, "blind": 0.0, "nodes": 30000, "spread": 0},
 	{"depth": 20, "nodes": 30000, "slip": 0.0, "spread": 0},
 ]
 const BEGINNER := {"depth": 1, "nodes": 500, "slip": 0.0, "spread": 0}
-const SEEDS := [3, 4, 5, 4]
+const SEEDS := [3, 4, 4, 5, 5, 4]  # for each level, then for two people
 const TURN := 14
 const COUNT := 15
 

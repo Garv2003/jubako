@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/tic_tac_toe/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 const PERSON := {"depth": 2, "nodes": 2000, "slip": 0.08, "spread": 1}
 
@@ -20,7 +20,7 @@ func step(game: Node) -> void:
 
 
 func pose(game: Node) -> void:
-	game.select(3)
+	game.select(game.PAIR)
 	for square in [4, 1, 0, 8, 6, 3]:
 		game.commit(square)
 	game.commit(2)
@@ -64,7 +64,7 @@ func run(t: RefCounted) -> void:
 		var won := [0, 0, 0]
 		for level in 3:
 			for number in 10:
-				won[level] += int(match_of(rules, [PERSON, rules.LEVELS[level]], number)[1] == 0)
+				won[level] += int(match_of(rules, [PERSON, rules.LEVELS[level * 2]], number)[1] == 0)
 		t.check(won[0] > won[2] and won[0] >= 5, "rivals get better, won %s of 10" % [won])
 
 	var game: Node = t.play("tic_tac_toe", 3, 120.0)
@@ -72,7 +72,7 @@ func run(t: RefCounted) -> void:
 	game.free()
 	game = t.open("tic_tac_toe", 1)
 	game.set_moving(true)
-	game.select(3)
+	game.select(game.PAIR)
 	for square in [0, 1, 0, 4]:
 		game.choose(square)
 	t.check(game.past.size() == 3, "a taken square cannot be taken")

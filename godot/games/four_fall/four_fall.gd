@@ -64,12 +64,12 @@ func _advise(side: int) -> void:
 	var left := Rules.LIMIT - pos[3]
 	if left <= 10:
 		hud.show_hint("Draw in %d more moves" % left, 9999.0)
-	elif not duo and side == 1 and strength == 0 and Rules.wanted(pos[1], full) & landing:
+	elif not duo and side == 1 and strength < 2 and Rules.wanted(pos[1], full) & landing:
 		hud.show_hint("Careful! They need just one more", 9999.0)
 	elif not _told and pos[3] >= 6 and pos[turn()] & Rules.BOTTOM:
 		_told = true
 		hud.show_hint("Arrows push your own disc out", 12.0)
-	elif pos[3] == 3 or (strength == 0 and not duo and hud.hint.text.begins_with("Careful")):
+	elif pos[3] == 3 or (strength < 2 and not duo and hud.hint.text.begins_with("Careful")):
 		hud.show_hint("", 0.1)
 
 

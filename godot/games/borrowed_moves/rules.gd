@@ -9,8 +9,10 @@ extends RefCounted
 ## moves since a man was taken, moves made]
 
 const LEVELS := [
-	{"depth": 2, "nodes": 900, "slip": 0.35, "spread": 45},
-	{"depth": 2, "nodes": 2500, "slip": 0.1, "spread": 8},
+	{"far": 1.0, "blind": 0.51, "nodes": 9000, "spread": 24},
+	{"far": 1.25, "blind": 0.23, "nodes": 9000, "spread": 7, "sway": 0.2},
+	{"far": 2.4, "blind": 0.13, "nodes": 9000, "spread": 3, "sway": 0.8},
+	{"far": 3.75, "blind": 0.02, "nodes": 9000, "spread": 1, "sway": 0.8},
 	{"depth": 10, "nodes": 9000, "slip": 0.0, "spread": 1},
 ]
 const SIZE := 5

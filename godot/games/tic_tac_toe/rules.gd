@@ -14,13 +14,17 @@ const LONGEST := 60  # moves, then a draw
 ## Plain tic tac toe between two that make no mistake is always a draw, so even
 ## the best one errs now and then there.
 const PLAIN := [
-	{"depth": 1, "nodes": 100, "slip": 0.45, "spread": 3},
-	{"depth": 3, "nodes": 3000, "slip": 0.2, "spread": 2},
+	{"far": 1.0, "blind": 0.42, "nodes": 6000, "spread": 2},
+	{"far": 1.31, "blind": 0.22, "nodes": 6000, "spread": 2},
+	{"far": 1.53, "blind": 0.21, "nodes": 6000, "spread": 1},
+	{"far": 2.57, "blind": 0.12, "nodes": 6000, "spread": 0},
 	{"depth": 9, "nodes": 6000, "slip": 0.07, "spread": 0},
 ]
 const MOVING := [
-	{"depth": 1, "nodes": 100, "slip": 0.35, "spread": 3},
-	{"depth": 3, "nodes": 3000, "slip": 0.14, "spread": 2},
+	{"far": 1.0, "blind": 0.3, "nodes": 5000, "spread": 2},
+	{"far": 1.73, "blind": 0.19, "nodes": 5000, "spread": 1},
+	{"far": 3.03, "blind": 0.08, "nodes": 5000, "spread": 0},
+	{"far": 4.05, "blind": 0.0, "nodes": 5000, "spread": 0},
 	{"depth": 6, "nodes": 5000, "slip": 0.04, "spread": 0},
 ]
 

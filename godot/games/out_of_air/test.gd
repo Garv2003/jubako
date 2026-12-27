@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules := preload("res://games/out_of_air/rules.gd")
-const Mind := preload("res://shared/mind.gd")
+const Mind := preload("res://shared/board_duel.gd").Rival
 
 var _wait := 0
 var _mind := Mind.new()
@@ -98,7 +98,7 @@ func _counts(t: RefCounted) -> void:
 	var rules := Rules.new()
 	var whys := {}
 	for number in 8:
-		var pos := rules.start(2, number % 2)
+		var pos := rules.start(3, number % 2)
 		pos[7] = 3 if number % 3 else 9
 		var seen := {}
 		while rules.turn(pos) >= 0:
@@ -172,7 +172,7 @@ func _ideas(t: RefCounted) -> void:
 func _table(t: RefCounted) -> void:
 	_match_ends(t, "out_of_air")
 	var game: Node = t.open("out_of_air", 2)
-	game.select(3)
+	game.select(game.PAIR)
 	t.check(game.pos[7] == 1, "one take wins at first")
 	game.pushed()
 	t.check(game.pos[7] == 3, "two people may play to three")

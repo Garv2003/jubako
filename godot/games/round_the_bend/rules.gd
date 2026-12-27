@@ -13,8 +13,10 @@ extends RefCounted
 ## the last take]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 400, "slip": 0.35, "spread": 14},
-	{"depth": 1, "nodes": 400, "slip": 0.22, "spread": 9},
+	{"far": 1.0, "blind": 0.41, "nodes": 2200, "spread": 10},
+	{"far": 1.03, "blind": 0.25, "nodes": 2200, "spread": 9},
+	{"far": 1.62, "blind": 0.2, "nodes": 2200, "spread": 7, "sway": 0.6},
+	{"far": 2.6, "blind": 0.12, "nodes": 2200, "spread": 3, "sway": 1.0},
 	{"depth": 6, "nodes": 2200, "slip": 0.0, "spread": 1},
 ]
 enum { GONE, STUCK, AGAIN, QUIET }

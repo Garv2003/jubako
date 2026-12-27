@@ -5,8 +5,10 @@ extends RefCounted
 ## Position: [side 0, side 1, turn, moves made, winner: -1 none, 0, 1, 2 draw]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 500, "slip": 0.3, "spread": 6},
-	{"depth": 3, "nodes": 4000, "slip": 0.18, "spread": 4},
+	{"far": 1.0, "blind": 0.45, "nodes": 22000, "spread": 5},
+	{"far": 1.55, "blind": 0.2, "nodes": 22000, "spread": 3, "sway": 0.4},
+	{"far": 2.5, "blind": 0.12, "nodes": 22000, "spread": 1, "sway": 0.9},
+	{"far": 4.3, "blind": 0.0, "nodes": 22000, "spread": 0, "sway": 0.9},
 	{"depth": 12, "nodes": 22000, "slip": 0.0, "spread": 0},
 ]
 const BEGINNER := {"depth": 1, "nodes": 500, "slip": 0.0, "spread": 0}

@@ -4,11 +4,13 @@ extends RefCounted
 ## Position: [side 0, side 1, turn or 2 when over, discs, moves of the turn]
 
 const LEVELS := [
-	{"depth": 1, "nodes": 500, "slip": 0.9, "spread": 20},
-	{"depth": 2, "nodes": 3000, "slip": 0.35, "spread": 25},
+	{"far": 1.0, "blind": 0.57, "nodes": 14000, "spread": 22},
+	{"far": 1.3, "blind": 0.23, "nodes": 14000, "spread": 22, "sway": 0.3},
+	{"far": 2.35, "blind": 0.14, "nodes": 14000, "spread": 9, "sway": 1.2},
+	{"far": 4.4, "blind": 0.0, "nodes": 14000, "spread": 2, "sway": 1.3},
 	{"depth": 12, "nodes": 14000, "slip": 0.0, "spread": 2},
 ]
-const SIZES := [6, 8, 8, 8]
+const SIZES := [6, 6, 8, 8, 8, 8]  # for each level, then for two people
 const INSIDE := 0x7E7E7E7E7E7E7E7E
 ## What a shift to the right by 1, 7, 8 and 9 may leave: >> copies the top bit.
 const STEPS := [1, 7, 8, 9]

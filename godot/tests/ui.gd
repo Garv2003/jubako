@@ -111,7 +111,7 @@ func night(main: Node) -> void:
 		if round == 0:
 			main._night.go_back()
 			await process_frame
-			say(main._night == null and main._menu.visible and main._menu._party_line.text == "Go on after 1 of 3 games", "the night waits at home: %s" % main._menu._party_line.text)
+			say(main._night == null and main._menu.visible and main._menu._party_line.text == "1 of 3 games played", "the night waits at home: %s" % main._menu._party_line.text)
 			main._menu._scroll.scroll_vertical = 0
 			await shot("night_home")
 			Night.going = false
@@ -164,9 +164,26 @@ func go() -> void:
 func home(main: Node, settings: GDScript) -> void:
 	await shot("home")
 	say(not main._menu._tabs["Favourites"].visible, "no Favourites tab before there is one")
-	main._menu._go_to("Cards")
-	await shot("jump")
-	say(main._menu._now == "Cards", "a tab leads to its tray")
+	main._menu._scroll.scroll_vertical = 900
+	await shot("rows")
+	var more: Button = main._menu._parts["Cards"].more
+	more.pressed.emit()
+	await shot("group")
+	var all: int = main._menu._games("Cards").size()
+	say(main._menu._page.visible and main._menu._page_grid.get_child_count() == all, "All opens a page with all %d" % all)
+	say(small(main._menu, []).is_empty(), "group page buttons %s" % [small(main._menu, [])])
+	main._menu._tabs["Think"].pressed.emit()
+	await process_frame
+	say(main._menu._now == "Think" and main._menu._page_name.text == "Think", "a tab changes the page")
+	main.open_game("two_step")
+	await process_frame
+	main.close_game()
+	say(main._menu._now == "Think" and main._menu._page.visible, "a game leads back to the page")
+	await key(KEY_ESCAPE)
+	await create_timer(0.4).timeout
+	say(main._menu._now == "" and not main._menu._page.visible and main._menu._scroll.visible, "Escape closes the page")
+	say(root.gui_get_focus_owner() == more, "focus goes back to All")
+	say(main._menu._scroll.scroll_vertical > 0, "home stays where it was")
 	main._menu._scroll.scroll_vertical = 0
 	say(small(main._menu, []).is_empty(), "home buttons big enough and named %s" % [small(main._menu, [])])
 	main._menu._open_settings()
@@ -187,6 +204,10 @@ func home(main: Node, settings: GDScript) -> void:
 	say(main._menu._settings == null, "Escape closes Pick for me")
 	root.size = Vector2i(1280, 720)
 	await shot("wide")
+	main._menu.open_group("Steer", main._menu._play)
+	await shot("group_wide")
+	main._menu.go_back()
+	await create_timer(0.4).timeout
 	root.size = Vector2i(405, 720)
 	main.open_game("two_step")
 	OS.low_processor_usage_mode = false

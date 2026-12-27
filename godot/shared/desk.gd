@@ -17,11 +17,34 @@ static func wanted(tree: SceneTree) -> bool:
 	return OS.has_feature("pc") and DisplayServer.get_name() != "headless" and tree.get_script() == null
 
 
+static var _placed := false
+
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	place_window(get_window())
+	if OS.has_feature("windows"):
+		_show_icon()
+
+
+## Windows may ask for the icon before the app can answer, and then keeps a blank
+## one on the taskbar. It asks again when the title changes, so a space comes
+## and goes at the end of it.
+func _show_icon() -> void:
+	var title: String = ProjectSettings.get_setting("application/config/name")
+	for wait in [0.6, 1.0, 2.0, 4.0]:
+		await get_tree().create_timer(wait).timeout
+		var window := get_window()
+		window.title = title + " " if window.title == title else title
+
+
+## Once, as early as possible, so that nobody sees the window change its size.
+static func place_window(window: Window) -> void:
+	if _placed:
+		return
+	_placed = true
 	var screen := DisplayServer.window_get_current_screen()
 	var free := DisplayServer.screen_get_usable_rect(screen)
-	var window := get_window()
 	window.min_size = least(free.size, DisplayServer.screen_get_dpi(screen))
 	var file := ConfigFile.new()
 	file.load(PATH)

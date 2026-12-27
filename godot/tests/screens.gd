@@ -9,6 +9,8 @@ const SCREENS := {
 	"first_window": Vector2i(1060, 884), "very_wide": Vector2i(1680, 720), "least": Vector2i(360, 600),
 }
 
+const Row := preload("res://shared/row.gd")
+
 var out := ""
 var bad := 0
 
@@ -28,6 +30,8 @@ func outside(node: Node, view: Rect2, found: Array) -> Array:
 		var box: Rect2 = node.get_global_rect()
 		if box.position.x < view.position.x - 1.0 or box.end.x > view.end.x + 1.0:
 			found.append("%s %s" % [node.accessibility_name if node is Button else node.text if node is Label else node.name, box])
+	if node.get_script() == Row:
+		return found  # its cards are meant to go on past the edge
 	for child in node.get_children():
 		outside(child, view, found)
 	return found
@@ -69,6 +73,13 @@ func go() -> void:
 		var stick := outside(main._menu, view, [])
 		say(stick.is_empty(), "%s: home sticks out: %s" % [name, stick])
 		main._menu._tab_scroll.show()
+		main._menu.open_group("Classics", main._menu._play)
+		shots.append(await picture())
+		main._menu._tab_scroll.hide()
+		stick = outside(main._menu._page, view, [])
+		say(stick.is_empty(), "%s: group page sticks out: %s" % [name, stick])
+		main._menu._tab_scroll.show()
+		main._menu.go_back()
 		main._menu._open_settings()
 		shots.append(await picture())
 		var tray: Rect2 = main._menu._settings._tray.get_global_rect()

@@ -1,6 +1,7 @@
 extends CanvasLayer
-## Home screen: a box of games. Each category is a solid tray of one colour with
-## its games set into it.
+## Home screen: the game to go on with, two other ways to start, and a row of
+## cards for each group that moves sideways. A group opens as a page of its own
+## in its colour, with all its games.
 
 signal chosen(id: String)
 signal night
@@ -16,19 +17,21 @@ const Mascot := preload("res://shared/mascot.gd")
 const Heart := preload("res://shared/heart.gd")
 const Marks := preload("res://shared/marks.gd")
 const Shapes := preload("res://shared/shapes.gd")
+const Row := preload("res://shared/row.gd")
 
 const MARGIN := 24
 const PAD := 20
 const GAP := 14
-const PICTURE := 201.0
-const FEW := 6  # games a tray shows until it is opened
-const TRAY := PICTURE * 3 + GAP * 2 + PAD * 2  # three pictures across
+const PICTURE := 210.0  # three across fill a phone on a group's page
+const EDGE := 14.0  # colour around the picture of a card at home
+const CARD := PICTURE + EDGE * 2
+const MOST := 1900.0  # wider than this the home screen is hard to take in
 const TOGGLES := [
 	["sound", "Sound"], ["vibration", "Vibration"], ["use_tilt", "Tilt to steer"],
 	["full_screen", "Full screen"],
 	["effects", "Movement and sparks"], ["show_fps", "Show frame rate"],
 ]
-const TABS := 124.0  # height of the strip that jumps to a tray
+const TABS := 124.0  # height of the strip that opens the groups
 const DARK := Color(0.15, 0.15, 0.15)
 ## Easy to understand at once, for somebody who has played nothing yet.
 const FIRST := ["ludo", "one_more_room", "munch_maze", "spot_kick", "carrom", "two_flippers", "tippy_plate",
@@ -47,15 +50,15 @@ const FILTERS := [["All games", 0, 0], ["1 player", 1, 1], ["2 players", 2, 2], 
 
 var _scroll := ScrollContainer.new()
 var _list := VBoxContainer.new()
-var _trays := GridContainer.new()
 var _hero := PanelContainer.new()
 var _hero_picture := TextureRect.new()
 var _hero_name := Ui.label("", 52)
 var _hero_best := Ui.label("", 30)
 var _hero_id := ""
+var _hero_room := 300.0  # width for its name
 var _filter := 0
 var _chips := HBoxContainer.new()
-var _open := {}  # trays showing all their games
+var _room := 0  # cards in a row before the one that leads to all
 var _parts := {}  # category: {tray, grid, more}
 var _bests := {}  # category: {id: the label under its card}
 var _liked: Array = []  # the favourites on show
@@ -68,19 +71,28 @@ var _play: Button
 var _settings: Sheet
 var _options := Ui.button("", Ui.Kind.OUTLINE)
 var mark := Mascot.new(104.0)
-var _first := GridContainer.new()  # the hero and what was played lately
+var _first := GridContainer.new()  # the hero and the two tiles
 var _hero_back := ColorRect.new()
-var _hero_buttons := GridContainer.new()
-var _lately := PanelContainer.new()
-var _party := Ui.button("")  # leads to a party night
+var _doors := GridContainer.new()
+var _party: Button  # leads to a party night
 var _party_line := Ui.label("", 28)
-var _lately_title := Ui.label("", 40)
-var _lately_grid := GridContainer.new()
+var _surprise: Button
+var _lately := VBoxContainer.new()
+var _lately_title := Ui.label("", 44)
+var _lately_grid := HBoxContainer.new()
+var _page := ColorRect.new()  # one group with all its games
+var _page_scroll := ScrollContainer.new()
+var _page_list := VBoxContainer.new()
+var _page_name := Ui.label("", 76)
+var _page_count := Ui.label("", 32)
+var _page_grid := GridContainer.new()
+var _page_back := Ui.button("", Ui.Kind.INK)
+var _page_from: Control  # what opened it
 var _bar := ColorRect.new()
 var _tab_scroll := ScrollContainer.new()
 var _tabs := {}  # category: its button in the strip
-var _now := ""  # the tray in view
-var _jump: Tween
+var _now := ""  # the group whose page is open
+var _slide: Tween
 var _rounded := ShaderMaterial.new()
 var _sfx := Sfx.new()
 
@@ -100,7 +112,7 @@ func _ready() -> void:
 	centre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(centre)
 	centre.add_child(_list)
-	_list.add_theme_constant_override("separation", 22)
+	_list.add_theme_constant_override("separation", 28)
 
 	_space(30)
 	var top := HBoxContainer.new()
@@ -120,33 +132,45 @@ func _ready() -> void:
 	options.pressed.connect(_open_settings)
 	top.add_child(options)
 
-	_make_filters()
 	_first.add_theme_constant_override("h_separation", 22)
 	_first.add_theme_constant_override("v_separation", 22)
 	_list.add_child(_first)
 	_make_hero()
+	_make_doors()
 	_make_lately()
-	_make_party()
-	_trays.add_theme_constant_override("h_separation", 22)
-	_trays.add_theme_constant_override("v_separation", 22)
-	_list.add_child(_trays)
-	_tray(LIKED)
+	_make_filters()
+	_group(LIKED)
 	for entry in Registry.LIST:
 		if not _parts.has(entry[2]):
-			_tray(entry[2])
-	_fill_all()
+			_group(entry[2])
+	_make_page()
 	_make_tabs()
 	_space(24)
-	refresh()
 	_fit()
+	refresh()
 	get_viewport().size_changed.connect(_fit)
-	_scroll.get_v_scroll_bar().value_changed.connect(func(_to: float) -> void: _see_where())
-	_see_where.call_deferred()
+	# The first button takes the focus before everything has its place.
+	for i in 2:
+		await get_tree().process_frame
+	_scroll.scroll_vertical = 0
 	var blinks := Timer.new()
 	blinks.wait_time = 6.0
 	blinks.timeout.connect(mark.blink)
 	add_child(blinks)
 	blinks.start()
+
+
+## The lists follow the focus for keys and gamepads only. A finger that lands on
+## a card gives it the focus too, and following it then would stop the drag and
+## open the card.
+func _input(event: InputEvent) -> void:
+	var keys := event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion
+	if not keys and not event is InputEventMouseButton and not event is InputEventScreenTouch:
+		return
+	if keys == _scroll.follow_focus:
+		return
+	for scroll: ScrollContainer in find_children("*", "ScrollContainer", true, false):
+		scroll.follow_focus = keys
 
 
 ## Two sliders, the sign for settings, drawn like the pause bars in the games.
@@ -160,7 +184,7 @@ func _draw_sliders(on: Button) -> void:
 		on.draw_circle(Vector2(knob, y), 5.0, Color.BLACK, true, -1.0, true)
 
 
-## A strip at the thumb with one tab for each tray, to reach any of them at once.
+## A strip at the thumb with one tab for each group, to open any of them at once.
 func _make_tabs() -> void:
 	_bar.color = Color.BLACK
 	_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -184,7 +208,7 @@ func _make_tabs() -> void:
 		tab.add_theme_font_size_override("font_size", 30)
 		tab.pressed.connect(func() -> void:
 			_sfx.play("tap")
-			_go_to(group))
+			open_group(group, tab))
 		row.add_child(tab)
 		_tabs[group] = tab
 		_paint_tab(group, false)
@@ -208,42 +232,7 @@ func _paint_tab(group: String, here: bool) -> void:
 	tab.add_theme_stylebox_override("focus", focus)
 	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		tab.add_theme_color_override(state, Color.BLACK if here else tint)
-	tab.accessibility_name = "%s games%s" % [group, ", in view" if here else ""]
-
-
-func _top_of(group: String) -> float:
-	return _trays.position.y + _parts[group].tray.position.y
-
-
-func _go_to(group: String) -> void:
-	if _jump != null:
-		_jump.kill()
-	var to := int(maxf(0.0, _top_of(group) - 14.0))
-	_light(group)
-	if not Settings.effects:
-		_scroll.scroll_vertical = to
-		_light(group)
-		return
-	_jump = create_tween()
-	_jump.tween_property(_scroll, "scroll_vertical", to, 0.32).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	# The last trays cannot reach the top, so say again which was asked for.
-	_jump.tween_callback(func() -> void:
-		_jump = null
-		_light(group))
-
-
-## The tab of the tray nearest the top lights up while the list is scrolled.
-func _see_where() -> void:
-	if _jump != null and _jump.is_running():
-		return
-	var line := _scroll.scroll_vertical + _scroll.size.y * 0.35
-	var found := ""
-	for group in _parts:
-		if _parts[group].tray.visible and (found == "" or _top_of(group) <= line and _top_of(group) > _top_of(found)):
-			found = group
-	if found != "" and _top_of(found) > line:
-		found = ""
-	_light(found)
+	tab.accessibility_name = "%s games%s" % [group, ", open" if here else ""]
 
 
 func _light(group: String) -> void:
@@ -257,72 +246,84 @@ func _light(group: String) -> void:
 		_tab_scroll.ensure_control_visible(_tabs[group])
 
 
-## A band under the hero: several games in a row and one winner.
-func _make_party() -> void:
+## Two other ways to start: several games with one winner, or a game picked by
+## a few questions.
+func _make_doors() -> void:
+	_doors.add_theme_constant_override("h_separation", 22)
+	_doors.add_theme_constant_override("v_separation", 22)
+	_first.add_child(_doors)
 	var tint := _tint("Party")
-	for state in ["normal", "hover", "pressed"]:
-		_party.add_theme_stylebox_override(state, Ui.box(tint, tint, 0, 30))
-	_party.custom_minimum_size = Vector2(TRAY, 132)
-	_party.mouse_filter = Control.MOUSE_FILTER_PASS
-	_party.accessibility_name = "Party night"
-	_party.pressed.connect(func() -> void:
-		_sfx.play("open")
-		_opener = _party
-		night.emit())
-	var row := HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, PAD)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_party.add_child(row)
-	var words := VBoxContainer.new()
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_theme_constant_override("separation", -4)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(words)
-	for line in [Ui.label("Party night", 48), _party_line]:
-		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		line.add_theme_color_override("font_color", Color.BLACK)
-		words.add_child(line)
-	# Four of the marks that people play under.
-	var marks := Control.new()
-	marks.custom_minimum_size = Vector2(232, 0)
-	marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Shapes.prepare(marks)
-	marks.draw.connect(func() -> void:
+	_party = _door("Party night", _party_line, tint, func(on: Control) -> void:
 		for i in 4:
-			Marks.draw(marks, [0, 3, 6, 7][i], Vector2(30 + i * 58, marks.size.y / 2.0), 21.0, Color.BLACK, tint))
-	row.add_child(marks)
-	_list.add_child(_party)
+			Marks.draw(on, [0, 3, 6, 7][i], Vector2(21 + i * 54, 28), 20.0, Color.BLACK, tint))
+	_party.pressed.connect(func() -> void:
+		_opener = _party
+		_sfx.play("open")
+		night.emit())
+	var line := Ui.label("A game for right now", 28)
+	_surprise = _door("Pick for me", line, Color.WHITE, func(on: Control) -> void:
+		for i in 3:
+			on.draw_set_transform(Vector2(26 + i * 34, 30), (i - 1) * 0.22)
+			on.draw_style_box(Ui.box([Color("ff8552"), Color("ffc83d"), Color("5cc8ff")][i], Color.BLACK, 4, 8), Rect2(-18, -25, 36, 50))
+		on.draw_set_transform(Vector2.ZERO))
+	_surprise.pressed.connect(_open_picker.bind(_surprise))
 	_tell_party()
 
 
+func _door(title: String, line: Label, tint: Color, sign: Callable) -> Button:
+	var door := Ui.button("")
+	for state in ["normal", "hover", "pressed"]:
+		door.add_theme_stylebox_override(state, Ui.box(tint.darkened(0.12) if state == "pressed" else tint, tint, 0, 30))
+	door.custom_minimum_size = Vector2(200, 202)
+	door.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	door.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	door.mouse_filter = Control.MOUSE_FILTER_PASS
+	door.accessibility_name = title
+	_doors.add_child(door)
+	var words := VBoxContainer.new()
+	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, PAD)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", -2)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	door.add_child(words)
+	var picture := Control.new()
+	picture.custom_minimum_size.y = 66
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Shapes.prepare(picture)
+	picture.draw.connect(func() -> void: sign.call(picture))
+	words.add_child(picture)
+	for text in [Ui.label(title, 46), line]:
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		text.add_theme_color_override("font_color", Color.BLACK)
+		words.add_child(text)
+	return door
+
+
 func _tell_party() -> void:
-	_party_line.text = "Several games, one winner"
+	_party_line.text = "Games with one winner"
 	if Night.going:
-		_party_line.text = "Go on after %d of %d games" % [Night.played.size(), Night.rounds]
+		_party_line.text = "%d of %d games played" % [Night.played.size(), Night.rounds]
 
 
-## Beside the hero on a wide screen and under it on a phone.
 func _make_lately() -> void:
-	_first.add_child(_lately)
-	var look := Ui.box(DARK, Color.BLACK, 0, 30)
-	look.set_content_margin_all(PAD)
-	look.content_margin_top = 12
-	_lately.add_theme_stylebox_override("panel", look)
-	var inside := VBoxContainer.new()
-	inside.add_theme_constant_override("separation", 10)
-	_lately.add_child(inside)
+	_lately.add_theme_constant_override("separation", 14)
+	_list.add_child(_lately)
 	_lately_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	inside.add_child(_lately_title)
-	_lately_grid.add_theme_constant_override("h_separation", GAP)
-	inside.add_child(_lately_grid)
+	_lately.add_child(_lately_title)
+	_lately.add_child(_row(_lately_grid))
+
+
+## Cards beside each other that a finger moves sideways.
+func _row(cards: HBoxContainer) -> ScrollContainer:
+	var row := Row.new()
+	row.outer = _scroll
+	cards.add_theme_constant_override("separation", GAP)
+	row.add_child(cards)
+	return row
 
 
 func _fill_lately(saved: Dictionary) -> void:
-	for card in _lately_grid.get_children():
-		_lately_grid.remove_child(card)
-		card.queue_free()
-	var room := 3 if _trays.columns < 3 else (_trays.columns - 1) * 3
+	_clear(_lately_grid)
 	var fits := func(id: String) -> bool:
 		return id != _hero_id and id in Registry.ids() and _fits(Registry.entry(id), _filter)
 	var ids: Array = Settings.recent.filter(fits)
@@ -331,10 +332,9 @@ func _fill_lately(saved: Dictionary) -> void:
 	if not known:
 		ids = FIRST.filter(fits)
 	_lately.visible = not ids.is_empty()
-	_lately_grid.columns = room
-	for id in ids.slice(0, room):
+	for id in ids.slice(0, _room):
 		var entry := Registry.entry(id)
-		var card := _card(entry, Color.WHITE)
+		var card := _card(entry, PICTURE, _tint(entry[2]))
 		_lately_grid.add_child(card)
 		card.get_meta("best").text = _best_text(id, saved)
 		card.accessibility_name = "%s, %s" % [entry[1], _best_text(id, saved)]
@@ -349,15 +349,15 @@ func _space(height: float) -> void:
 ## The next thing to play, big enough to hit without looking.
 func _make_hero() -> void:
 	_first.add_child(_hero)
-	_hero.custom_minimum_size.x = TRAY
+	_hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hero.size_flags_stretch_ratio = 1.5
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
+	row.add_theme_constant_override("separation", 26)
 	_hero.add_child(row)
 	var back := _hero_back
 	back.color = Color.BLACK
 	back.material = _rounded
 	_hero_picture.material = _rounded
-	back.custom_minimum_size = Vector2(230, 230)
 	row.add_child(back)
 	_hero_picture.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hero_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -365,29 +365,22 @@ func _make_hero() -> void:
 	back.add_child(_hero_picture)
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side.add_theme_constant_override("separation", 0)
+	side.add_theme_constant_override("separation", 4)
 	row.add_child(side)
 	for line in [_hero_name, _hero_best]:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		line.add_theme_color_override("font_color", Color.BLACK)
 		side.add_child(line)
+	_hero_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hero_name.add_theme_constant_override("line_spacing", -12)
 	var push := Control.new()
 	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(push)
-	var both := _hero_buttons
-	both.columns = 2
-	both.add_theme_constant_override("h_separation", GAP)
-	both.add_theme_constant_override("v_separation", GAP)
-	side.add_child(both)
 	var play := Ui.button("Play", Ui.Kind.DARK)
-	var surprise := Ui.button("Pick for me", Ui.Kind.INK)
-	for button in [play, surprise]:
-		button.custom_minimum_size = Vector2(150 if button == play else 212, 100)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		both.add_child(button)
-	surprise.add_theme_font_size_override("font_size", 32)
+	play.custom_minimum_size = Vector2(200, 112)
+	play.add_theme_font_size_override("font_size", 44)
+	side.add_child(play)
 	play.pressed.connect(func() -> void: _choose(_hero_id))
-	surprise.pressed.connect(_open_picker.bind(surprise))
 	_opener = play
 	_play = play
 
@@ -424,47 +417,158 @@ func _make_filters() -> void:
 			_fill_lately(Save.all()))
 
 
-func _tray(group: String) -> void:
-	var tray := PanelContainer.new()
-	tray.custom_minimum_size.x = TRAY
-	tray.size_flags_vertical = Control.SIZE_FILL
-	tray.mouse_filter = Control.MOUSE_FILTER_PASS
-	tray.add_theme_stylebox_override("panel", _tray_box(group, 10))
-	_trays.add_child(tray)
-	var inside := VBoxContainer.new()
-	inside.add_theme_constant_override("separation", 6)
-	tray.add_child(inside)
+## A title, the way to all the games of this group, and a row of its cards.
+func _group(group: String) -> void:
+	var tray := VBoxContainer.new()
+	tray.add_theme_constant_override("separation", 6)
+	_list.add_child(tray)
 	var head := HBoxContainer.new()
-	head.custom_minimum_size.y = Ui.TOUCH + 8.0
-	inside.add_child(head)
-	var title := Ui.label(group, 48)
+	tray.add_child(head)
+	var title := Ui.label(group, 44)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_color_override("font_color", Color.BLACK)
 	head.add_child(title)
-	var more := Ui.button("", Ui.Kind.INK)
-	more.custom_minimum_size = Vector2(170, Ui.TOUCH)
-	more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	more.add_theme_font_size_override("font_size", 28)
+	var more := Ui.button("", Ui.Kind.OUTLINE)
+	more.custom_minimum_size = Vector2(130, Ui.TOUCH)
+	more.add_theme_font_size_override("font_size", 32)
+	for state in ["normal", "hover", "pressed"]:
+		more.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	more.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		more.add_theme_color_override(state, _tint(group))
 	more.mouse_filter = Control.MOUSE_FILTER_PASS
 	more.pressed.connect(func() -> void:
-		_open[group] = not _open.get(group, false)
-		_sfx.play("tap")
-		_fill(group, Save.all()))
+		_sfx.play("open")
+		open_group(group, more))
 	head.add_child(more)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", GAP)
-	grid.add_theme_constant_override("v_separation", GAP)
-	inside.add_child(grid)
+	var grid := HBoxContainer.new()
+	tray.add_child(_row(grid))
 	_parts[group] = {"tray": tray, "grid": grid, "more": more}
 
 
-func _tray_box(group: String, top: int) -> StyleBoxFlat:
-	var box := Ui.box(_tint(group), Color.BLACK, 0, 30)
-	box.set_content_margin_all(PAD)
-	box.content_margin_top = top
-	return box
+func _make_page() -> void:
+	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_page.hide()
+	add_child(_page)
+	_page_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_page_scroll.follow_focus = true
+	_page.add_child(_page_scroll)
+	var centre := HBoxContainer.new()
+	centre.alignment = BoxContainer.ALIGNMENT_CENTER
+	centre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_scroll.add_child(centre)
+	centre.add_child(_page_list)
+	_page_list.add_theme_constant_override("separation", 26)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 4
+	_page_list.add_child(gap)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 22)
+	_page_list.add_child(head)
+	_page_back.custom_minimum_size = Vector2(Ui.TOUCH, Ui.TOUCH)
+	_page_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_page_back.accessibility_name = "Back"
+	_page_back.tooltip_text = "Back"
+	_page_back.draw.connect(func() -> void:
+		var middle := _page_back.size / 2.0
+		_page_back.draw_polyline([middle + Vector2(9, -20), middle + Vector2(-11, 0), middle + Vector2(9, 20)], Color.BLACK, 8.0, true))
+	_page_back.pressed.connect(close_group)
+	head.add_child(_page_back)
+	_page_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_page_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_page_name)
+	head.add_child(_page_count)
+	for line in [_page_name, _page_count]:
+		line.add_theme_color_override("font_color", Color.BLACK)
+	_page_grid.add_theme_constant_override("h_separation", 21)
+	_page_grid.add_theme_constant_override("v_separation", 18)
+	_page_list.add_child(_page_grid)
+	var end := Control.new()
+	end.custom_minimum_size.y = 20
+	_page_list.add_child(end)
+
+
+func open_group(group: String, from: Control) -> void:
+	if group == _now:
+		return
+	var new := _now == ""
+	if new:
+		_page_from = from
+	_light(group)
+	_page.color = _tint(group)
+	_page_name.text = group
+	_page_scroll.scroll_vertical = 0
+	_fill_page()
+	_page.show()
+	_page_back.grab_focus.call_deferred(true)
+	if _slide != null:
+		_slide.kill()
+	_page.position = Vector2.ZERO
+	if not new or not Settings.effects:
+		_scroll.hide()
+		return
+	_page.position.x = get_viewport().get_visible_rect().size.x
+	_slide = create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	_slide.tween_property(_page, "position:x", 0.0, 0.28)
+	_slide.tween_callback(_scroll.hide)
+
+
+## Returns false when no page was open.
+func close_group() -> bool:
+	if _now == "":
+		return false
+	_sfx.play("back")
+	_light("")
+	_bests.erase("page")
+	_scroll.show()
+	if _slide != null:
+		_slide.kill()
+	var back: Control = _page_from if is_instance_valid(_page_from) and _page_from.is_visible_in_tree() else _play
+	_opener = back
+	back.grab_focus(true)
+	if not Settings.effects:
+		_page.hide()
+		return true
+	_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_slide.tween_property(_page, "position:x", get_viewport().get_visible_rect().size.x, 0.2)
+	_slide.tween_callback(_page.hide)
+	return true
+
+
+## What Escape and the back button of a phone do. False when nothing is open.
+func go_back() -> bool:
+	return close_settings() or close_group()
+
+
+func _fill_page() -> void:
+	var saved := Save.all()
+	_clear(_page_grid)
+	var games := _games(_now)
+	_page_count.text = "%d game%s" % [games.size(), "" if games.size() == 1 else "s"]
+	if _filter > 0:
+		_page_count.text += "\n" + FILTERS[_filter][0]
+	_bests["page"] = {}
+	for entry in games:
+		var card := _card(entry)
+		_page_grid.add_child(card)
+		_bests["page"][entry[0]] = card.get_meta("best")
+		_show_best("page", entry[0], saved)
+
+
+func _clear(cards: Container) -> void:
+	for card in cards.get_children():
+		cards.remove_child(card)
+		card.queue_free()
+
+
+## The games of a group that fit the number of players asked for.
+func _games(group: String) -> Array:
+	if group == LIKED:
+		var liked := Settings.favourites.filter(func(id: String) -> bool: return id in Registry.ids())
+		return liked.map(Registry.entry).filter(_fits.bind(_filter))
+	return Registry.LIST.filter(func(entry: Array) -> bool: return entry[2] == group and _fits(entry, _filter))
 
 
 func _fill_all() -> void:
@@ -473,40 +577,51 @@ func _fill_all() -> void:
 		_fill(group, saved)
 
 
-## Only the cards on show exist, so a long list costs nothing.
+## Only the first cards exist here, so a long list costs nothing.
 func _fill(group: String, saved: Dictionary) -> void:
 	var part: Dictionary = _parts[group]
-	for card in part.grid.get_children():
-		part.grid.remove_child(card)
-		card.queue_free()
-	var fitting := Registry.LIST.filter(func(entry: Array) -> bool: return entry[2] == group and _fits(entry, _filter))
+	_clear(part.grid)
+	var games := _games(group)
 	if group == LIKED:
 		_liked = Settings.favourites.duplicate()
-		fitting = _liked.filter(func(id: String) -> bool: return id in Registry.ids()).map(Registry.entry)
-		fitting = fitting.filter(_fits.bind(_filter))
 	_bests[group] = {}
-	part.tray.visible = not fitting.is_empty()
+	part.tray.visible = not games.is_empty()
 	if _tabs.has(group):
 		_tabs[group].visible = part.tray.visible
-	part.more.visible = fitting.size() > FEW
-	var open: bool = _open.get(group, false)
-	part.more.text = "Show less" if open else "All %d" % fitting.size()
-	part.more.accessibility_name = "%s %s games" % ["Show fewer" if open else "Show all %d" % fitting.size(), group]
-	for entry in fitting if open else fitting.slice(0, FEW):
-		var card := _card(entry)
+	part.more.text = "All %d" % games.size()
+	part.more.accessibility_name = "All %d %s games" % [games.size(), group]
+	for entry in games.slice(0, _room):
+		var card := _card(entry, PICTURE, _tint(entry[2]))
 		part.grid.add_child(card)
 		_bests[group][entry[0]] = card.get_meta("best")
 		_show_best(group, entry[0], saved)
+	if games.size() > _room:
+		var rest := Ui.button("All %d" % games.size(), Ui.Kind.OUTLINE)
+		rest.custom_minimum_size = Vector2(CARD, 0)
+		rest.accessibility_name = part.more.accessibility_name
+		rest.mouse_filter = Control.MOUSE_FILTER_PASS
+		for state in ["normal", "hover", "pressed"]:
+			rest.add_theme_stylebox_override(state, Ui.box(DARK, DARK, 0, 30))
+		rest.pressed.connect(func() -> void:
+			_sfx.play("open")
+			open_group(group, rest))
+		part.grid.add_child(rest)
 
 
-func _card(entry: Array, ink := Color.BLACK, side := PICTURE) -> Button:
+## A picture with its name, on a tile of its own when `tile` is a colour.
+func _card(entry: Array, side := PICTURE, tile := Color.TRANSPARENT) -> Button:
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(side, side + 80)
+	var ink := Color.BLACK
+	var edge := EDGE if tile.a > 0.0 else 0.0
+	var corner := Vector2(edge, edge)
+	card.custom_minimum_size = Vector2(side, side + 80) + corner * Vector2(2.0, 1.5)
 	card.mouse_filter = Control.MOUSE_FILTER_PASS  # lets a drag scroll the list
 	for state in ["normal", "hover", "pressed"]:
-		card.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	var focus := Ui.box(Color.TRANSPARENT, ink, 6, 24)
-	focus.set_expand_margin_all(8)
+		card.add_theme_stylebox_override(state, Ui.box(tile, tile, 0, 30) if edge > 0.0 else StyleBoxEmpty.new())
+	# On a tile the ring stays inside, or the row would cut it off.
+	var focus := Ui.box(Color.TRANSPARENT, Color.WHITE if edge > 0.0 else ink, 6, 30 if edge > 0.0 else 24)
+	focus.draw_center = false
+	focus.set_expand_margin_all(0 if edge > 0.0 else 8)
 	card.add_theme_stylebox_override("focus", focus)
 	card.pressed.connect(func() -> void:
 		_opener = card
@@ -514,6 +629,7 @@ func _card(entry: Array, ink := Color.BLACK, side := PICTURE) -> Button:
 	# Pressing pushes the picture in, like a button in a tray.
 	var picture := TextureRect.new()
 	picture.size = Vector2(side, side)
+	picture.position = corner
 	picture.pivot_offset = picture.size / 2.0
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -522,6 +638,7 @@ func _card(entry: Array, ink := Color.BLACK, side := PICTURE) -> Button:
 	var back := ColorRect.new()
 	back.color = Color.BLACK
 	back.size = picture.size
+	back.position = corner
 	back.material = _rounded
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(back)
@@ -534,7 +651,7 @@ func _card(entry: Array, ink := Color.BLACK, side := PICTURE) -> Button:
 	for spec in [[entry[1], 30, side + 2, 1.0], ["", 28, side + 37, 0.75]]:
 		var line := Ui.label(spec[0], spec[1])
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		line.position = Vector2(0, spec[2])
+		line.position = corner + Vector2(0, spec[2])
 		line.add_theme_color_override("font_color", Color(ink, spec[3]))
 		card.add_child(line)
 		lines.append(line)
@@ -557,26 +674,44 @@ func _mark_liked(picture: Control, id: String) -> void:
 	sign.set_meta("game", id)
 
 
-## One column of trays on a phone, more on tablets and desktops.
+## Hero and tiles under each other on a phone, side by side with more room.
 func _fit() -> void:
 	var inset := Ui.insets(get_viewport())
-	_scroll.offset_top = inset.position.y
-	_scroll.offset_bottom = -inset.size.y - TABS
+	for scroll in [_scroll, _page_scroll]:
+		scroll.offset_top = inset.position.y
+		scroll.offset_bottom = -inset.size.y - TABS
 	_bar.offset_top = -inset.size.y - TABS
 	_bar.offset_bottom = 0.0
-	var width := get_viewport().get_visible_rect().size.x - MARGIN * 2
-	_trays.columns = clampi(int((width + 22) / (TRAY + 22)), 1, 4)
-	_chips.size_flags_horizontal = Control.SIZE_FILL if _trays.columns == 1 else Control.SIZE_SHRINK_BEGIN
-	# With room beside it the hero is as tall as its neighbour, picture and all.
-	var beside := _trays.columns > 1
+	var view := get_viewport().get_visible_rect().size.x
+	var width := minf(view - MARGIN * 2, MOST)
+	_list.custom_minimum_size.x = width
+	_tab_scroll.offset_left = (view - width) / 2.0
+	var beside := width > 1240.0
+	_chips.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if beside else Control.SIZE_FILL
 	_first.columns = 2 if beside else 1
-	_hero_back.custom_minimum_size = Vector2(334, 334) if beside else Vector2(230, 230)
-	_hero_buttons.columns = 1 if beside else 2
-	_lately.custom_minimum_size.x = TRAY if _trays.columns < 3 else (TRAY + 22) * (_trays.columns - 1) - 22
+	_doors.columns = 1 if beside else 2
+	_doors.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tall := 386.0 if beside else 280.0
+	_hero_back.custom_minimum_size = Vector2(tall, tall)
+	_hero_room = (width - 22.0) * 0.6 if beside else width
+	_hero_room -= tall + PAD * 2 + 26.0
+	_fit_name()
+	_page_grid.columns = maxi(3, int((width + 21.0) / (PICTURE + 21.0)))
+	var room := clampi(int(width / (CARD + GAP)) + 1, 5, 9)
+	if room != _room:
+		_room = room
+		_fill_all()
 	_fill_lately(Save.all())
-	# The strip starts where the trays start.
-	var trays := _trays.columns * (TRAY + 22.0) - 22.0
-	_tab_scroll.offset_left = MARGIN + maxf(0.0, (width - trays) / 2.0)
+
+
+## As big as its longest word allows, so that no word is broken.
+func _fit_name() -> void:
+	var font := _hero_name.get_theme_font("font")
+	var size := 84 if _first.columns == 2 else 60
+	for word in _hero_name.text.split(" "):
+		while size > 36 and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > _hero_room:
+			size -= 4
+	_hero_name.add_theme_font_size_override("font_size", size)
 
 
 func _best_text(id: String, saved: Dictionary) -> String:
@@ -604,6 +739,10 @@ func refresh() -> void:
 	# Only this tray changes, so the list stays where the player left it.
 	if _liked != Settings.favourites:
 		_fill(LIKED, saved)
+		if _now == LIKED and _parts[LIKED].tray.visible:
+			_fill_page()
+		elif _now == LIKED:
+			close_group()
 	for sign in get_tree().get_nodes_in_group("liked"):
 		sign.visible = sign.get_meta("game") in Settings.favourites
 	for group in _bests:
@@ -611,9 +750,12 @@ func refresh() -> void:
 			_show_best(group, id, saved)
 	_hero_id = Settings.last_game if Settings.last_game in Registry.ids() else "stack"
 	var entry := Registry.entry(_hero_id)
-	_hero.add_theme_stylebox_override("panel", _tray_box(entry[2], PAD))
+	var look := Ui.box(_tint(entry[2]), Color.BLACK, 0, 36)
+	look.set_content_margin_all(PAD)
+	_hero.add_theme_stylebox_override("panel", look)
 	_hero_picture.texture = load(Registry.thumb_path(_hero_id))
 	_hero_name.text = entry[1]
+	_fit_name()
 	_hero_best.text = _best_text(_hero_id, saved) if Settings.last_game != "" else "Start here"
 	_fill_lately(saved)
 	if is_instance_valid(_opener) and _opener.is_inside_tree():
@@ -674,7 +816,7 @@ func _deal() -> void:
 	var games := Registry.pick(_people + 1, _long - 1, saved, 9)
 	var others := games.filter(func(entry: Array) -> bool: return entry[0] not in shown)
 	for entry in (others + games.filter(func(one: Array) -> bool: return one[0] in shown)).slice(0, 3):
-		var card := _card(entry, Color.BLACK, 190.0)
+		var card := _card(entry, 190.0)
 		card.set_meta("game", entry[0])
 		card.get_meta("best").text = _best_text(entry[0], saved)
 		card.accessibility_name = "%s, %s" % [entry[1], entry[2]]

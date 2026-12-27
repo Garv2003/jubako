@@ -144,7 +144,7 @@ func _back() -> void:
 		_game.hud.go_back()
 	elif _night != null:
 		_night.go_back()
-	elif not _menu.close_settings():
+	elif not _menu.go_back():
 		get_tree().quit()
 
 
@@ -158,4 +158,4 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _night != null:
 			_night.go_back()
 		else:
-			_menu.close_settings()
+			_menu.go_back()

@@ -17,7 +17,7 @@ already lives on inside Jubako as "Tilt Maze" (`godot/games/maze`).
 - **Android package:** `dev.garvlabs.jubako`, its own app. Tilt Maze on the phone is uninstalled by hand.
 - **Builds and signing (2026-12-30):** the owner builds and signs the Jubako APK on their personal laptop. The signing key lives only there, never on the work Mac and never in GitHub. Back it up with the other Android keys; a lost key means installed copies can never update.
 
-## Phase 1: remove the React Native app (one commit on `dev`)
+## Phase 1: remove the React Native app (done 2026-12-30)
 
 Delete:
 - `App.tsx`, `app.json`, `babel.config.js`, `tsconfig.json`, `package.json`, `yarn.lock`, `.eslintrc.js`, `.prettierrc.js`

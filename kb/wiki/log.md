@@ -13,3 +13,6 @@ Repo renamed `tilt-maze` to `jubako`; version 0.2.0 with Party night, a desktop 
 
 ## [2026-12-30] decision | Drop the React Native app; builds on the personal laptop
 See [[decisions/0001-godot-replaces-react-native]], [[decisions/0002-own-android-package]], [[decisions/0003-builds-on-personal-laptop]]. Knowledge base created.
+
+## [2026-12-30] phase | React Native app removed
+Phase 1 of `docs/plan.md`: React Native source, Expo and Yarn config, old assets, scripts, changelog, `verify.yml` and its doc removed. `godot/` unchanged.

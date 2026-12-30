@@ -16,13 +16,11 @@ No ads, no accounts, no internet. Best scores stay on the device.
 - `docs/`: the plan, the game-making guide and game designs. Index: [docs/README.md](docs/README.md).
 - `kb/wiki/`: how the app is put together, the decisions behind it, and how to run, check and release it. Start at [kb/wiki/index.md](kb/wiki/index.md).
 - `docs/making-games.md`: how a game is built and what it must live up to.
-- `docs/game-designs.md` and `docs/game-designs-2.md`: designs for 200 games.
-- Everything else: the original Tilt Maze app in React Native, which Jubako
-  replaces once it is proven on phones. See
-  [docs/tilt-maze-react-native.md](docs/tilt-maze-react-native.md).
+- `docs/game-designs.md`, `docs/game-designs-2.md` and `docs/game-designs-3.md`: game designs.
 
-The original app keeps its name, app ID and release tags (`tiltmaze`), because
-installed copies need them to receive updates and keep their progress.
+The original React Native Tilt Maze was removed on 2026-12-30; its game lives
+on inside Jubako as Tilt Maze in the Steer tray. Its old releases (`tiltmaze`)
+stay in `Garv2003/releases`.
 
 ## License
 

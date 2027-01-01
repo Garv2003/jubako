@@ -27,6 +27,8 @@ process at a time.
 | `ui.gd` | Buttons big enough and named, focus kept in pop-ups, Esc and Back. |
 | `help.gd` (window) | The hand comes when it should, stays on the screen and goes at a touch; empty taps get an answer. |
 | `fingers.gd` (window) | Plays games through the real app with touches only; finds games that do not react. |
+| `resume.gd` | Every game is kept, opened again and played on beside the first one: both stay the same. Also damaged files. |
+| `carry_on.gd` (window) | The same through the real app, compared in pictures. |
 | `drag.gd` | Real mouse and finger drags on the home screen. |
 | `screens.gd` | The app on many screen sizes; nothing sticks out. |
 | `wiki.gd` | Writes `kb/wiki/games/` from the code and checks every page and link here. |

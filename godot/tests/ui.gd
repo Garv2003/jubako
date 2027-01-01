@@ -156,7 +156,7 @@ func go() -> void:
 	if only != "home":
 		await night(main)
 	DirAccess.remove_absolute("user://ui_settings.cfg")
-	DirAccess.remove_absolute("user://ui_test.cfg")
+	load("res://shared/save.gd").wipe()
 	print("UI OK" if bad == 0 else "%d PROBLEMS" % bad)
 	quit(mini(bad, 1))
 

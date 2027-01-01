@@ -67,7 +67,7 @@ func go() -> void:
 		game.free()
 		await process_frame
 	Night.on = false
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	print("%d people. Ended: %s" % [people, ", ".join(over)])
 	print("Not played to the end: %s" % ", ".join(open))
 	print("NIGHT OK" if bad == 0 else "%d PROBLEMS" % bad)

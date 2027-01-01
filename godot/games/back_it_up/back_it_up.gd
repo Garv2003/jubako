@@ -134,6 +134,16 @@ func open_level(number: int) -> void:
 
 func _open_yard() -> void:
 	yard.make(level, job)
+	_build_yard()
+	_begin()
+
+
+## The pieces of an unfinished game.
+func resumed() -> void:
+	_build_yard()
+
+
+func _build_yard() -> void:
 	for old in _things.get_children() + _bay.get_children():
 		old.queue_free()
 	for block in yard.blocks:
@@ -157,7 +167,6 @@ func _open_yard() -> void:
 	_put(_bay, Vector3(0.12, 0.1, yard.wide), Vector3(-0.82, 0.03, 0), _bright)
 	for side in [-1.0, 1.0]:
 		_put(_bay, Vector3(long, 0.03, 0.09), Vector3(0.95, 0.0, side * yard.wide / 2.0), _bright)
-	_begin()
 
 
 ## Again: only this trailer, or the whole level once it is over.

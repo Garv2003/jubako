@@ -7,6 +7,7 @@ signal chosen(id: String)
 signal night
 
 const Ui := preload("res://shared/ui.gd")
+const Going := preload("res://shared/going.gd")
 const Save := preload("res://shared/save.gd")
 const Night := preload("res://shared/night.gd")
 const Settings := preload("res://shared/settings.gd")
@@ -729,6 +730,8 @@ func _fit_name() -> void:
 
 
 func _best_text(id: String, saved: Dictionary) -> String:
+	if Going.has(id):
+		return "Not finished"
 	return Registry.entry(id)[3] % saved[id] if saved.get(id, 0) > 0 else _who(Registry.entry(id))
 
 
@@ -770,6 +773,7 @@ func refresh() -> void:
 	_hero_picture.texture = load(Registry.thumb_path(_hero_id))
 	_hero_name.text = entry[1]
 	_fit_name()
+	_play.text = "Continue" if Going.has(_hero_id) else "Play"
 	_hero_best.text = _best_text(_hero_id, saved) if Settings.last_game != "" else "Start here"
 	_fill_lately(saved)
 	if is_instance_valid(_opener) and _opener.is_inside_tree():

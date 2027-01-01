@@ -85,8 +85,7 @@ static func headline() -> String:
 
 ## A phone may close the app during a call, so the night is kept.
 static func store() -> void:
-	var file := ConfigFile.new()
-	file.load(Save.path)
+	var file := Save.read()
 	if file.has_section(SECTION):
 		file.erase_section(SECTION)
 	if going:
@@ -94,12 +93,11 @@ static func store() -> void:
 		file.set_value(SECTION, "wins", wins)
 		file.set_value(SECTION, "played", played)
 		file.set_value(SECTION, "game", game)
-	file.save(Save.path)
+	Save.write(file)
 
 
 static func restore() -> void:
-	var file := ConfigFile.new()
-	file.load(Save.path)
+	var file := Save.read()
 	var kept: Variant = file.get_value(SECTION, "wins", [])
 	going = kept is Array and kept.size() >= FEWEST and kept.size() <= MOST
 	if not going:

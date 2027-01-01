@@ -37,3 +37,6 @@ long_tail, ski_line, bus_queue, picture_belt and thick_of_it. Buttons look like 
 
 ## [2027-01-01] phase | 0.8.0: 52 games have a real place
 Snow mountains, sea, city, stadium, forest and sky behind 43 games, next to the nine that were under the lamp already. See [[decisions/0008-places-made-by-code]].
+
+## [2027-01-01] phase | 0.9.0: carry on with an unfinished game
+All 200 games. Scores are written safely too. See [[decisions/0009-carry-on]].

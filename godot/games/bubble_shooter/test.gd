@@ -79,7 +79,7 @@ func pose(game: Node) -> void:
 
 ## mode "0.02/9": the hand and the level.
 func whole(t: RefCounted, number: int, mode := "0/1") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var game: Node = t.open("bubble_shooter", number * 7919)
 	shake = float(mode.get_slice("/", 0))
 	_noise.seed = number

@@ -2,6 +2,9 @@ extends Node
 ## Shows the menu, opens one game at a time, and keeps the window sensible on
 ## phones, tablets and desktops.
 
+const Going := preload("res://shared/going.gd")
+const Resume := preload("res://shared/resume.gd")
+const Hud := preload("res://shared/hud.gd")
 const Menu := preload("res://menu.gd")
 const PartyNight := preload("res://party_night.gd")
 const Desk := preload("res://shared/desk.gd")
@@ -27,6 +30,7 @@ var _list: Array[String] = []  # games still to open by themselves
 
 
 func _ready() -> void:
+	Going.on = true
 	# Before the menu reads the scores.
 	BoardDuel.renew_saved()
 	Night.restore()
@@ -93,12 +97,27 @@ func open_game(id: String) -> void:
 	_rest_menu(true)
 	if _night != null:
 		_night.rest(true)
+	var kept := {} if _night != null else Going.pull(id)
+	_start(id, kept)
+	if not kept.is_empty():
+		var wrong := Resume.put(_game, kept)
+		if wrong == "":
+			_game.hud.carry_on()
+		else:
+			push_warning("%s starts afresh: %s" % [id, wrong])
+			_game.free()
+			_start(id, {})
+	_quality.set_playing(true, Registry.calm(id))
+	_lift_curtain()
+
+
+func _start(id: String, kept: Dictionary) -> void:
+	Hud.start_random = kept.get("deal", {}).get("random", [])
 	_game = load(Registry.script_path(id)).new()
 	_fit_window()
 	_game.exit_requested.connect(close_game)
 	add_child(_game)
-	_quality.set_playing(true, Registry.calm(id))
-	_lift_curtain()
+	Hud.start_random = []
 
 
 ## The tray's colour covers the screen and lifts away to show the game.

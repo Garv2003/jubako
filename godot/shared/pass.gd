@@ -41,6 +41,7 @@ var player := 0  # who has the device
 var covering := false
 var waiting := true  # in the lobby
 var points: Array[int] = []  # per player, or per team
+var _asked := ["", 1]  # the line over the buttons, and how many side by side
 var choices: Array = []  # the buttons on show: [text or player, what to call]
 var time_left := 0.0
 
@@ -175,16 +176,14 @@ func start() -> void:
 
 
 func _remembered() -> int:
-	var file := ConfigFile.new()
-	file.load(Save.path)
+	var file := Save.read()
 	return file.get_value("party", "people", 4)
 
 
 func _remember() -> void:
-	var file := ConfigFile.new()
-	file.load(Save.path)
+	var file := Save.read()
 	file.set_value("party", "people", people)
-	file.save(Save.path)
+	Save.write(file)
 
 
 static func team_of(who: int) -> int:
@@ -208,6 +207,11 @@ func hand(who: int, note := "Only you may look", also := -1) -> void:
 	_held = false
 	_hold = 0.0
 	offer("", [["Hold to open", Callable()]])
+	_add_hold()
+	_hud.play("whoosh", 0.8)
+
+
+func _add_hold() -> void:
 	var button: Button = _grid.get_child(0)
 	button.button_down.connect(hold.bind(true))
 	button.button_up.connect(hold.bind(false))
@@ -216,7 +220,17 @@ func hand(who: int, note := "Only you may look", also := -1) -> void:
 	fill.position = Vector2(24, 78)
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(fill)
-	_hud.play("whoosh", 0.8)
+
+
+## The buttons of an unfinished game.
+func resumed() -> void:
+	var age := _age
+	_held = false
+	if not waiting:
+		offer(_asked[0], choices, _asked[1])
+	if covering:
+		_add_hold()
+	_age = age
 
 
 ## The button on a cover, down or up. Holding, so that no stray tap opens it.
@@ -252,6 +266,7 @@ func say(big: String, small := "", who := -1) -> void:
 ## number for their mark, what to call, and a Ui.Kind if not an outline].
 func offer(line: String, list: Array, columns := 1) -> void:
 	choices = list
+	_asked = [line, columns]
 	_age = 0.0
 	_line.text = line
 	for old in _grid.get_children():

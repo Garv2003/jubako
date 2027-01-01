@@ -61,7 +61,7 @@ func pose(game: Node) -> void:
 
 
 func whole(t: RefCounted, number: int, mode := "good/0") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	Save.submit("you_cut", int(mode.get_slice("/", 1)))
 	var game: Node = t.open("you_cut", number * 7919)
 	how = mode.get_slice("/", 0)

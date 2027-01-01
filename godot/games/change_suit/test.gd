@@ -59,7 +59,7 @@ func pose(game: Node) -> void:
 
 ## mode "good/0": how the person plays, and matches won before. "good/x3" is three people.
 func whole(t: RefCounted, number: int, mode := "good/0") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var rest := mode.get_slice("/", 1)
 	many = int(rest.trim_prefix("x")) if rest.begins_with("x") else 1
 	if not rest.begins_with("x"):

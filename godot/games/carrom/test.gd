@@ -54,7 +54,7 @@ func pose(game: Node) -> void:
 
 ## Plays a match quickly; who won: 1 below, -1 above, 0 a tie.
 func whole(t: RefCounted, number: int, mode := "") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	if mode != "":  # such as "0.03/5": the hand and the rival
 		shake = float(mode.get_slice("/", 0))
 		Save.submit("carrom", int(mode.get_slice("/", 1)) - 1)

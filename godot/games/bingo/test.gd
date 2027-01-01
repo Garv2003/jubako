@@ -47,7 +47,7 @@ func pose(game: Node) -> void:
 
 ## mode is "bingo/3": the game and the wins so far.
 func whole(t: RefCounted, number: int, mode := "bingo/0") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	Save.submit("bingo", int(mode.get_slice("/", 1)))
 	var game: Node = t.open("bingo", number * 7919)
 	game.tambola = mode.begins_with("tambola")

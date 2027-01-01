@@ -11,6 +11,9 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
   `hud.setup(self, "<id>", "TITLE", "HINT OF AT MOST 8 WORDS")`.
 - `var rng := RandomNumberGenerator.new()` for all chance, so tests can seed it.
   Never call `randomize()`: a new generator already has a random seed.
+- A game can be left and carried on later, without code for it. If it makes pieces
+  (nodes, meshes) while playing, give it `resumed()`, which makes them for the
+  variables it has now. Check with `tests/resume.gd` and `tests/carry_on.gd`.
 - `restart()` starts a fresh run at once: no countdown, no leftovers.
 - `advance(delta, ...)` holds ALL rules and movement and nothing about drawing.
   Pass input in as arguments, or give moves their own methods such as `tap()`.

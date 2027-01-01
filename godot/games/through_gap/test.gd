@@ -56,7 +56,7 @@ func pose(game: Node) -> void:
 
 ## mode "10/1": an age (0 for the plain bot) against a rival.
 func whole(t: RefCounted, number: int, mode := "0/1") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var game: Node = t.open("through_gap", number * 7919)
 	game.duel.rival = int(mode.get_slice("/", 1))
 	game.restart()

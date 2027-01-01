@@ -55,7 +55,7 @@ func pose(game: Node) -> void:
 ## mode "10": one age with both hands, "10v24": two people, "10/l" or "10/r":
 ## the robot at the other end; "0" is the plain bot; or a style.
 func whole(t: RefCounted, number: int, mode := "0") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var game: Node = t.open("two_ends", number * 7919)
 	var bot: RefCounted = get_script().new()
 	bot._rng.seed = number

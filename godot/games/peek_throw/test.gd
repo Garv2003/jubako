@@ -58,7 +58,7 @@ func pose(game: Node) -> void:
 
 ## mode "10/0": an age (0 for the plain bot, or a way to play) and matches won before.
 func whole(t: RefCounted, number: int, mode := "0/0") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	Save.submit("peek_throw", int(mode.get_slice("/", 1)))
 	var game: Node = t.open("peek_throw", number * 7919)
 	var who := mode.get_slice("/", 0)

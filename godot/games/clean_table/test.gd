@@ -62,7 +62,7 @@ func pose(game: Node) -> void:
 
 ## mode "good/1": how a person plays, and the rival.
 func whole(t: RefCounted, number: int, mode := "good/1") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var game: Node = t.open("clean_table", number * 7919)
 	how = mode.get_slice("/", 0)
 	if mode.get_slice("/", 1) == "two":

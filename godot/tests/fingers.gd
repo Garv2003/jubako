@@ -51,8 +51,8 @@ func _run() -> void:
 		await _play(main, ids[i], sheet, i)
 	if out != "":
 		sheet.save_png(out.path_join(ids[0] + ".png"))
-	for path in [Save.path, Settings.path]:
-		DirAccess.remove_absolute(path)
+	Save.wipe()
+	DirAccess.remove_absolute(Settings.path)
 	quit()
 
 

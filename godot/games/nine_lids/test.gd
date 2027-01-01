@@ -70,7 +70,7 @@ func pose(game: Node) -> void:
 
 
 func whole(t: RefCounted, number: int, mode := "24/x1") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	many = int(mode.get_slice("/x", 1))
 	var game: Node = t.open("nine_lids", number * 7919)
 	how = mode.get_slice("/", 0)

@@ -110,8 +110,8 @@ func go() -> void:
 		if out != "":
 			_strip(shots, name)
 		print("seen  %s %s" % [name, SCREENS[name]])
-	for file in ["user://screens_test.cfg", "user://screens_settings.cfg"]:
-		DirAccess.remove_absolute(file)
+	load("res://shared/save.gd").wipe()
+	DirAccess.remove_absolute("user://screens_settings.cfg")
 	print("SCREENS OK" if bad == 0 else "%d PROBLEMS" % bad)
 	quit(mini(bad, 1))
 

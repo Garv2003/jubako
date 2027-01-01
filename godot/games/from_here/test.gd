@@ -101,7 +101,7 @@ func run(t: RefCounted) -> void:
 	t.check(came.size() == Pictures.LIST.size(), "every picture comes")
 
 	# Naming: early is two on, a wrong name only loses the star.
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	game.deal(1)
 	game.know()
 	game.say(game.names.find(game.picture))

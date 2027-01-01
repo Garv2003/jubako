@@ -14,6 +14,8 @@ const Sfx := preload("res://shared/sfx.gd")
 const Fx := preload("res://shared/fx.gd")
 const Sheet := preload("res://shared/sheet.gd")
 const Mascot := preload("res://shared/mascot.gd")
+const Going := preload("res://shared/going.gd")
+const Resume := preload("res://shared/resume.gd")
 const Ghost := preload("res://shared/ghost.gd")
 
 const TOP := 190.0  # height kept for the title and score
@@ -50,12 +52,23 @@ var _tap_at := Vector2.INF
 var _asked := 0.0  # seconds left for the game to answer a tap
 var _ignored := 0
 var _show_in := 0.0
+static var start_random := []  # set before a kept game is opened again
+var _lasted := 0.0  # seconds this go has been played
+var dealt := {}  # how this go began, for shared/resume.gd
 static var _losses := {}  # id -> runs without a record, one after another
 
 
 ## `game` needs exit_requested and restart(). Call once from _ready().
 func setup(game: Node, game_id: String, game_title: String, hint_text := "") -> void:
 	id = game_id
+	if "rng" in game:
+		if start_random.is_empty():
+			dealt = {"random": [game.rng.seed, game.rng.state]}
+		else:
+			game.rng.seed = start_random[0]
+			game.rng.state = start_random[1]
+			dealt = {"random": start_random}
+			start_random = []
 	title.text = game_title
 	back.connect(func() -> void: game.exit_requested.emit())
 	retry.connect(game.restart)
@@ -249,13 +262,28 @@ func _watch_taps(event: InputEvent) -> void:
 		_asked = ANSWER
 
 
-func pause() -> void:
+func pause(headline := "PAUSED") -> void:
 	if _panel != null:
 		return
-	_open_panel("PAUSED", "", _how, [["RESUME", Callable()], ["RESTART", retry.emit]], 0.0, Mascot.Mood.ASLEEP, true)
+	_open_panel(headline, "", _how, [["RESUME", Callable()], ["RESTART", retry.emit]], 0.0, Mascot.Mood.ASLEEP, true)
 	_paused = true
 	_panel.dismissed.connect(_choose.bind(Callable()))
 	get_tree().paused = true
+	# After pausing, which lifts every finger.
+	if _lasted > Going.SHORTEST and not Night.on:
+		Going.keep(_game)
+
+
+## An unfinished game was put back: it waits until the player is ready.
+func carry_on() -> void:
+	_lasted = Going.SHORTEST + 1.0
+	_ghost.stop()
+	_show_in = 0.0
+	# One frame first, in which a game puts its camera and pieces in place.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_inside_tree():
+		pause("CARRY ON?")
 
 
 func is_open() -> bool:
@@ -264,6 +292,9 @@ func is_open() -> bool:
 
 func _open_panel(headline: String, big: String, detail: String, choices: Array, wait: float, mood: int, switches := false) -> void:
 	_close_panel(false)
+	if not switches:  # over
+		Going.forget(id)
+		_lasted = 0.0
 	_panel_wait = wait + PANEL_DELAY
 	_panel = Sheet.new()
 	add_child(_panel)
@@ -294,11 +325,21 @@ func _choose(action: Callable) -> void:
 		return
 	play("open")
 	_close_panel(true)
+	if action == retry.emit or action == next.emit:
+		Going.forget(id)
+		_lasted = 0.0
+		_remember("retry" if action == retry.emit else "next")
 	if action.is_valid():
 		action.call()
 	if _losses.get(id, 0) >= LOST and not action == back.emit:
 		_losses[id] = 0
 		_show_in = Ghost.WAIT
+
+
+## What the game was like right before it deals again.
+func _remember(how: String) -> void:
+	dealt = {}
+	dealt = {"how": how, "vars": Resume.take(_game).get("vars", {})}
 
 
 func _close_panel(reset_fx: bool) -> void:
@@ -332,12 +373,14 @@ func go_back() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED and is_inside_tree():
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_inside_tree():
 		pause()
 
 
 func _process(delta: float) -> void:
 	_panel_wait = maxf(0.0, _panel_wait - delta)
+	if _panel == null:
+		_lasted += delta
 	if title.text != _title_seen:
 		_title_seen = Ui.name_case(title.text)
 		title.text = _title_seen

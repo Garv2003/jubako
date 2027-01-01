@@ -69,7 +69,7 @@ func go() -> void:
 			print("ok    " if ok else "FAIL  ", "finger " if finger else "mouse  ", group)
 			await create_timer(0.9).timeout
 			row.scroll_horizontal = 0
-	DirAccess.remove_absolute("user://drag_test.cfg")
+	load("res://shared/save.gd").wipe()
 	DirAccess.remove_absolute("user://drag_settings.cfg")
 	print("DRAG OK" if bad == 0 else "%d PROBLEMS" % bad)
 	quit(mini(bad, 1))

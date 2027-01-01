@@ -60,7 +60,7 @@ func pose(game: Node) -> void:
 
 
 func whole(t: RefCounted, number: int, mode := "4") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var game: Node = t.open("finger_tangle", number * 7919)
 	people = int(mode)
 	_hands = []

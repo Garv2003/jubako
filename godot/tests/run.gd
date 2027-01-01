@@ -60,7 +60,7 @@ func _run() -> void:
 		var began := Time.get_ticks_msec()
 		var before := t.failed + errors.count
 		t.where = id
-		DirAccess.remove_absolute(Save.path)
+		Save.wipe()
 		await _smoke(t, id)
 		root.content_scale_size = VIEWS[0]
 		root.size = VIEWS[0]
@@ -68,7 +68,7 @@ func _run() -> void:
 		await process_frame
 		var bad := t.failed + errors.count - before
 		print("%s  %s  %.1fs" % ["ok  " if bad == 0 else "FAIL", id, (Time.get_ticks_msec() - began) / 1000.0])
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	OS.remove_logger(errors)
 	var total := t.failed + errors.count
 	print("FAILED: %d" % total if total else "ALL PASSED (%d games)" % ids.size())

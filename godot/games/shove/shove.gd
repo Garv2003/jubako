@@ -374,6 +374,12 @@ func _show() -> void:
 	_worker.pose(Vector2(_facing), push, 0.0 if _path.is_empty() else sin(_walked * 22.0))
 
 
+## The pieces of an unfinished game.
+func resumed() -> void:
+	_furnish()
+	_moving = true
+
+
 ## Crates and marks for a new level.
 func _furnish() -> void:
 	for node: Node3D in _crates + _rings:

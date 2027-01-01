@@ -43,7 +43,7 @@ func step(game: Node) -> void:
 
 ## Plays one match: {ended, seconds, points, share (of the win, per seat)}.
 func whole(t: RefCounted, number: int, way := "good", whose: Array = ["24"], wins := 0) -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	if wins > 0:
 		Save.submit(id, wins)
 	how = way

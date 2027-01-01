@@ -116,6 +116,11 @@ static func forks_at(number: int) -> int:
 	return mini(2 + number * 2 / 3, 9)
 
 
+## The pieces of an unfinished game.
+func resumed() -> void:
+	_walls.mesh = house.build(Ui.ACCENT)
+
+
 func _deal() -> void:
 	house = House.new(rng, forks_at(level), maxf(0.4, 1.0 - level * 0.07))
 	_walls.mesh = house.build(Ui.ACCENT)

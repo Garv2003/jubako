@@ -99,9 +99,36 @@ func _add_floor(depth: float) -> void:
 		clampf(last.y + rng.randf_range(-reach, reach), -edge, edge)
 	)
 	var hole := Rect2(centre - Vector2(gap, gap) / 2.0, Vector2(gap, gap))
+	# Now and then a gem sits near a corner of the gap: worth more, but close to
+	# the rim.
+	var gem := Vector2.INF
+	if _made >= 4 and rng.randf() < 0.45:
+		var corner := Vector2(1 if rng.randf() < 0.5 else -1, 1 if rng.randf() < 0.5 else -1)
+		gem = centre + corner * (gap / 2.0 - 0.55)
+	var item := {"depth": depth, "hole": hole, "gem": gem}
+	_build(item)
+	floors.append(item)
+	_made += 1
+
+
+## The pieces of an unfinished game.
+func resumed() -> void:
+	for item in floors:
+		if is_instance_valid(item.node):
+			item.node.queue_free()
+		_build(item)
+	refresh()
+
+
+## The slabs round the gap of a floor, and its gem.
+func _build(item: Dictionary) -> void:
+	var hole: Rect2 = item.hole
+	var gap := hole.size.y
 	var paint := Ui.paint(Color.WHITE)
 	var node := Node3D.new()
 	add_child(node)
+	item.node = node
+	item.paint = paint
 	var wide := HALF * 2.0
 	for slab in [
 		Rect2(-HALF, -HALF, wide, hole.position.y + HALF),
@@ -117,19 +144,12 @@ func _add_floor(depth: float) -> void:
 		mesh.position = Vector3(slab.get_center().x, 0, slab.get_center().y)
 		mesh.material_override = paint
 		node.add_child(mesh)
-	# Now and then a gem sits near a corner of the gap: worth more, but close to
-	# the rim.
-	var gem := Vector2.INF
-	if _made >= 4 and rng.randf() < 0.45:
-		var corner := Vector2(1 if rng.randf() < 0.5 else -1, 1 if rng.randf() < 0.5 else -1)
-		gem = centre + corner * (gap / 2.0 - 0.55)
+	if item.gem != Vector2.INF:
 		var shine := MeshInstance3D.new()
 		shine.mesh = _gem_shape
 		shine.material_override = _ball.material_override
-		shine.position = Vector3(gem.x, 0.1, gem.y)
+		shine.position = Vector3(item.gem.x, 0.1, item.gem.y)
 		node.add_child(shine)
-	floors.append({"depth": depth, "hole": hole, "node": node, "paint": paint, "gem": gem})
-	_made += 1
 
 
 func advance(delta: float, tilt: Vector2) -> void:

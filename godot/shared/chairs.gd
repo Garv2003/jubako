@@ -22,13 +22,11 @@ func _show_people() -> void:
 
 
 func _remembered() -> int:
-	var file := ConfigFile.new()
-	file.load(Save.path)
+	var file := Save.read()
 	return clampi(file.get_value("change_suit", "people", 1), 1, most)
 
 
 func _remember() -> void:
-	var file := ConfigFile.new()
-	file.load(Save.path)
+	var file := Save.read()
 	file.set_value("change_suit", "people", people)
-	file.save(Save.path)
+	Save.write(file)

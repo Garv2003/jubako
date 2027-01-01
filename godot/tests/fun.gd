@@ -53,7 +53,7 @@ func _run() -> void:
 	for i in ids.size():
 		if i % int(part[1]) == int(part[0]) - 1:
 			_game(t, ids[i])
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	Sfx.heard = Callable()
 	quit()
 
@@ -101,7 +101,7 @@ func _play(t: Kit, id: String, age: String) -> Dictionary:
 	var seen := {}
 	var mix := 0.0
 	for number in RUNS:
-		DirAccess.remove_absolute(Save.path)
+		Save.wipe()
 		_events.clear()
 		_now = 0.0
 		var game := t.open(id, number)

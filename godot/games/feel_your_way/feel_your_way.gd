@@ -431,6 +431,11 @@ func show_how() -> Array:
 	return [at, PackedVector2Array([at, at + Vector2(0, -150)])]
 
 
+## The pieces of an unfinished game.
+func resumed() -> void:
+	_furnish()
+
+
 ## Walls and sleepers of a new room.
 func _furnish() -> void:
 	_stage.build(cave.size, {}, 0)

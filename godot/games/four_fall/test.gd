@@ -237,7 +237,7 @@ func _old_results(t: RefCounted) -> void:
 	t.check(file.get_value("other", "kept", false), "the rest of the file stays")
 
 	# Somebody new who beats level 1 and then 3 is not taken for an old player.
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	game = t.open("four_fall", 1)
 	t.check(not FileAccess.file_exists(Save.path), "looking at a game stores nothing")
 	for level in [0, 2]:
@@ -248,4 +248,4 @@ func _old_results(t: RefCounted) -> void:
 	game.free()
 	t.open("four_fall", 1).free()
 	t.check(Save.best("four_fall") == 3, "level 3 stays level 3")
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()

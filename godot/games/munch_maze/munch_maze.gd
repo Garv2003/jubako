@@ -523,6 +523,16 @@ func _draw() -> void:
 			Shapes.ring(self, at, 9.0, 0.3, Ui.DIM)
 
 
+## The pieces of an unfinished game.
+func resumed() -> void:
+	for machine in _machines:
+		if machine != null:
+			machine.queue_free()
+	_machines.clear()
+	_minds.clear()
+	_furnish()
+
+
 ## Walls, crumbs and cheese of a new maze.
 func _furnish() -> void:
 	for node in _things:

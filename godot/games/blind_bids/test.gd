@@ -48,7 +48,7 @@ func pose(game: Node) -> void:
 
 ## mode "near/1": how the person plays and the rival, or "near/two".
 func whole(t: RefCounted, number: int, mode := "near/1") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var game: Node = t.open("blind_bids", number * 7919)
 	how = mode.get_slice("/", 0)
 	if mode.get_slice("/", 1) == "two":

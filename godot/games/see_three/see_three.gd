@@ -241,6 +241,12 @@ func _changed() -> void:
 	_kit.celebrate(rating())
 
 
+## The pieces of an unfinished game.
+func resumed() -> void:
+	_moving = true
+	_paint()
+
+
 ## Gives every tower its mesh and its paint. In the street the towers that can
 ## be seen from this side shine.
 func _paint() -> void:

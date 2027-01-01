@@ -47,6 +47,7 @@ Every game: what it is, who can play, what it uses. Made from the code.
 - [[decisions/0006-no-github-builds]] — checks and builds on the PC only
 - [[decisions/0007-lamp-stage]] — stone under one lamp: which games have it, its parts, and how it stays fast
 - [[decisions/0008-places-made-by-code]] — mountains, sea, sky and cities behind the games, all made by code
+- [[decisions/0009-carry-on]] — every game can be played on later: how it is kept, and what a new game needs
 
 ## Runbooks
 - [[runbooks/run-and-check]] — play it and run the checks

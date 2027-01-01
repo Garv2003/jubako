@@ -40,7 +40,7 @@ func _run() -> void:
 	print("game           draw middle / worst     send   calls  triangles")
 	for id in ids:
 		await _game(t, id)
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	quit()
 
 

@@ -39,7 +39,7 @@ func pose(game: Node) -> void:
 
 
 func whole(t: RefCounted, number: int, mode := "0.08/0") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	Save.submit("in_your_head", int(mode.get_slice("/", 1)))
 	var game: Node = t.open("in_your_head", number * 7919)
 	wrong = float(mode.get_slice("/", 0))

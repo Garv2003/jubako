@@ -63,6 +63,6 @@ func _run() -> void:
 		_say(not main._game.hud._ghost.visible, "%s: it does not come every time" % id)
 		main.close_game()
 		await create_timer(0.3).timeout
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	print("HELP OK" if _bad == 0 else "%d WRONG" % _bad)
 	quit(_bad)

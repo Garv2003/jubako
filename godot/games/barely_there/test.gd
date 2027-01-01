@@ -54,7 +54,7 @@ func pose(game: Node) -> void:
 ## mode "10/1": an age (0 for the plain bot, or a style) against a rival; or two
 ## people, "10v24".
 func whole(t: RefCounted, number: int, mode := "0/1") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var game: Node = t.open("barely_there", number * 7919)
 	var bot: RefCounted = get_script().new()
 	bot._rng.seed = number

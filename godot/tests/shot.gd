@@ -43,7 +43,7 @@ func _run() -> void:
 	t.tree = self
 	for id in ids:
 		await _strip(t, id, out, thumbs)
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	quit()
 
 

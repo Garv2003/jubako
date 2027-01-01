@@ -58,7 +58,7 @@ func pose(game: Node) -> void:
 
 ## mode "0.035/1": the hand and the rival.
 func whole(t: RefCounted, number: int, mode := "0.035/1") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var game: Node = t.open("last_stone", number * 7919)
 	game.duel.rival = int(mode.get_slice("/", 1))
 	game.restart()

@@ -31,12 +31,11 @@ func _ready() -> void:
 
 ## Whether the hand of this game has been seen on this device; notes it if not.
 static func first_time(id: String) -> bool:
-	var file := ConfigFile.new()
-	file.load(Save.path)
+	var file := Save.read()
 	if file.get_value("shown", id, false):
 		return false
 	file.set_value("shown", id, true)
-	file.save(Save.path)
+	Save.write(file)
 	return true
 
 

@@ -61,7 +61,7 @@ func pose(game: Node) -> void:
 
 ## mode "good/0": what the person does, and matches won before.
 func whole(t: RefCounted, number: int, mode := "good/0") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	Save.submit("tippy_plate", int(mode.get_slice("/", 1)))
 	var game: Node = t.open("tippy_plate", number * 7919)
 	how = mode.get_slice("/", 0)

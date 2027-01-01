@@ -31,8 +31,7 @@ class Deck:
 
 	func next() -> Variant:
 		if _order.is_empty():
-			var file := ConfigFile.new()
-			file.load(Save.path)
+			var file := Save.read()
 			var kept: Variant = file.get_value(SECTION, id, [])
 			if kept is Array and kept.size() == 2 and kept[0] is int and kept[1] is int:
 				_deal(kept[0], clampi(kept[1], 0, _list.size()))
@@ -58,10 +57,9 @@ class Deck:
 	func keep() -> void:
 		if _order.is_empty():
 			return
-		var file := ConfigFile.new()
-		file.load(Save.path)
+		var file := Save.read()
 		file.set_value(SECTION, id, [_seed, _order.size() - left])
-		file.save(Save.path)
+		Save.write(file)
 
 
 ## Whose turn it is, turn after turn. In teams the sides alternate and get the

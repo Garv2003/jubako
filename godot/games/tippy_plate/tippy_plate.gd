@@ -426,6 +426,11 @@ func _on_plate(at: Vector2) -> Vector2:
 	return Vector2(hit.x, hit.z)
 
 
+## The pieces of an unfinished game.
+func resumed() -> void:
+	_dress()
+
+
 ## One body for each piece, made anew only when pieces come or go.
 func _dress() -> void:
 	if _tones.is_empty():

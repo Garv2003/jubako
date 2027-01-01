@@ -152,7 +152,7 @@ static func renew_saved(mark := false) -> void:
 			file.set_value("best", id, TOP + 1 if was > 2 else HAD_THREE[id][was - 1])
 	if mark:
 		file.set_value("levels", "five", true)
-		file.save(Save.path)
+		Save.write(file)
 
 
 func _make_button(text: String, action: Callable) -> Button:

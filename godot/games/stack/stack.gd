@@ -23,6 +23,7 @@ var perfect := 0  # exact drops in a row
 var _camera := Camera3D.new()
 var _tower: Array[MeshInstance3D] = []
 var _cuts: Array[MeshInstance3D] = []
+var _plans := {"tower": [], "cuts": []}  # what those were made from
 var _block: MeshInstance3D
 var _moving := Ui.lit(Ui.ACCENT)
 var _under := Rect2(-START_SIZE / 2, START_SIZE)
@@ -56,6 +57,7 @@ func restart() -> void:
 		mesh.queue_free()
 	_tower.clear()
 	_cuts.clear()
+	_plans = {"tower": [[Rect2(-START_SIZE / 2, START_SIZE), 0, true]], "cuts": []}
 	if _block != null:
 		_block.queue_free()
 	score = 0
@@ -69,6 +71,22 @@ func restart() -> void:
 
 func _next_block() -> void:
 	_time = 0.0
+	_block = _make(_under, score + 1, score % 2 == 1)
+	_block.material_override = _moving
+	_slide()
+
+
+## The pieces of an unfinished game.
+func resumed() -> void:
+	for mesh in _tower + _cuts:
+		mesh.queue_free()
+	_tower.clear()
+	_cuts.clear()
+	for plan: Array in _plans.tower:
+		_tower.append(_make(plan[0], plan[1], plan[2]))
+	for plan: Array in _plans.cuts:
+		_cuts.append(_make(plan[0], plan[1], plan[2]))
+	_block.queue_free()
 	_block = _make(_under, score + 1, score % 2 == 1)
 	_block.material_override = _moving
 	_slide()
@@ -111,9 +129,11 @@ func drop() -> void:
 	var white := score % 2 == 1
 	_block.queue_free()
 	_tower.append(_make(kept, level, white))
+	_plans.tower.append([kept, level, white])
 	_cut_overhang(block, kept, level, white)
 	if _tower.size() > KEEP:
 		_tower.pop_front().queue_free()
+		_plans.tower.pop_front()
 	_under = kept
 	score += 1
 	hud.score(score)
@@ -150,6 +170,7 @@ func _cut_overhang(block: Rect2, kept: Rect2, level: int, white: bool) -> void:
 		if block.position.y >= kept.position.y:
 			cut.position.y = kept.end.y
 	_cuts.append(_make(cut, level, white))
+	_plans.cuts.append([cut, level, white])
 
 
 func _make(area: Rect2, level: int, white: bool) -> MeshInstance3D:
@@ -186,6 +207,7 @@ func advance(delta: float) -> void:
 		if speed > CUT_FALL * 1.6:
 			cut.queue_free()
 			_cuts.remove_at(i)
+			_plans.cuts.remove_at(i)
 
 
 func _unhandled_input(event: InputEvent) -> void:

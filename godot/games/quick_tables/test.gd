@@ -69,7 +69,7 @@ func pose(game: Node) -> void:
 
 
 func whole(t: RefCounted, number: int, mode := "24/1") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var game: Node = t.open("quick_tables", number * 7919)
 	how = mode.get_slice("/", 0)
 	if mode.get_slice("/", 1) == "two":

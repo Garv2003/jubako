@@ -47,7 +47,7 @@ func _act(game: Node, seat: int) -> void:
 
 ## Plays one run. `way` names what the people do, such as "good" or "good+mad".
 func whole(t: RefCounted, number: int, way: String, dt := 1.0 / 60) -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var people := [] if way == "bots" else Array(way.split("+"))
 	how = ["", "", "", ""]
 	_dt = dt

@@ -219,6 +219,11 @@ func show_how() -> Array:
 	return [PackedVector2Array([at, at + Vector2(130, 0), at + Vector2(130, 120)])]
 
 
+## The pieces of an unfinished game.
+func resumed() -> void:
+	_furnish()
+
+
 ## Pits, ring and gem for a new level.
 func _furnish() -> void:
 	for node in _things:

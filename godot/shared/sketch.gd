@@ -136,6 +136,11 @@ static func picture(lines: Array[PackedVector2Array], wide := 11.0, color := Col
 	return wet.mesh
 
 
+## The lines of an unfinished game.
+func resumed() -> void:
+	_wet.dry()
+
+
 ## Puts the sheet in the middle of this box, as large as fits.
 func place(box: Rect2) -> void:
 	var by := minf(box.size.x / paper.x, box.size.y / paper.y)

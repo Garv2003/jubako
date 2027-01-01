@@ -54,7 +54,7 @@ func _act(game: Node) -> void:
 
 ## Plays one match. Returns the share of the win per corner, and the seconds.
 func whole(t: RefCounted, number: int, way: String, dt := 1.0 / 30) -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	how = way
 	_dt = dt
 	_wait = 1.0

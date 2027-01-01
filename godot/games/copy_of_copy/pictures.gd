@@ -9,7 +9,7 @@ var strokes: Array[PackedVector2Array] = []
 var name := ""
 
 
-func _init(number: int) -> void:
+func _init(number := 0) -> void:
 	var thing: String = THINGS[number % THINGS.size()]
 	var extra: String = EXTRAS[number / THINGS.size() % EXTRAS.size()]
 	name = "%s with %s" % [thing.capitalize(), extra]

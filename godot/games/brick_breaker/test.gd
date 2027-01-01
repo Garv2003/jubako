@@ -61,7 +61,7 @@ func pose(game: Node) -> void:
 
 ## mode "10/7": an age (0 for the plain bot) at a level.
 func whole(t: RefCounted, number: int, mode := "0/1") -> Dictionary:
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	var game: Node = t.open("brick_breaker", number * 7919)
 	var bot: RefCounted = get_script().new()
 	bot._noise.seed = number

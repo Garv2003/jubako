@@ -8,6 +8,7 @@ const Pass := preload("res://shared/pass.gd")
 
 const GUARD := 0.25  # presses this soon after other buttons appeared are stray
 
+var _laid: Array = []
 var _pass: Pass
 var _calls: Array[Callable] = []
 var _age := 0.0
@@ -25,6 +26,7 @@ func setup(pass_round: Pass) -> void:
 ## Each is [Rect2, what to call, name for screen readers]. As many as before
 ## keep the focus where it was. An empty list takes them all away.
 func lay(list: Array) -> void:
+	_laid = list
 	var fresh := list.size() != get_child_count()
 	if fresh:
 		_age = 0.0
@@ -42,6 +44,13 @@ func lay(list: Array) -> void:
 		button.accessibility_name = list[i][2]
 	if fresh and not list.is_empty() and is_inside_tree() and not _pass._hud.is_open():
 		get_child(0).grab_focus(true)
+
+
+## The buttons of an unfinished game.
+func resumed() -> void:
+	var age := _age
+	lay(_laid)
+	_age = age
 
 
 func _button(index: int) -> Button:

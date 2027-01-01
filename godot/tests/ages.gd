@@ -38,7 +38,7 @@ func _run() -> void:
 	for i in ids.size():
 		if i % int(part[1]) == int(part[0]) - 1:
 			_game(t, ids[i])
-	DirAccess.remove_absolute(Save.path)
+	Save.wipe()
 	quit()
 
 
@@ -58,7 +58,7 @@ func _game(t: Kit, id: String) -> void:
 		var scores: Array[int] = []
 		var early := 0
 		for number in RUNS:
-			DirAccess.remove_absolute(Save.path)
+			Save.wipe()
 			var game := t.open(id, number)
 			var bot: RefCounted = load(Registry.test_path(id)).new()
 			bot.person = Person.new(age, number)

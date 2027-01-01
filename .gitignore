@@ -1,15 +1,20 @@
-node_modules/
-.expo/
-dist/
-npm-debug.*
+# Signing keys and secrets never go in the repo
 *.jks
+*.keystore
 *.p8
 *.p12
 *.key
 *.mobileprovision
-*.orig.*
-web-build/
+export_credentials.cfg
+*.keystore.properties
+.env
+.env.*
+
+# Build output
+build/
+*.apk
+*.aab
+*.idsig
 
 # macOS
 .DS_Store
-/android/

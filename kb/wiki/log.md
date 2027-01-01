@@ -1,0 +1,18 @@
+---
+title: Log
+updated: 2026-12-30
+---
+
+# Log
+
+## [2026-12-25] phase | Monobox started in Godot
+First games (Tilt Maze, Block Drop), the shared kit, saved scores and a game grid.
+
+## [2026-12-27] phase | Renamed to Jubako
+Repo renamed `tilt-maze` to `jubako`; version 0.2.0 with Party night, a desktop window and five levels for the board games.
+
+## [2026-12-30] decision | Drop the React Native app; builds on the personal laptop
+See [[decisions/0001-godot-replaces-react-native]], [[decisions/0002-own-android-package]], [[decisions/0003-builds-on-personal-laptop]]. Knowledge base created.
+
+## [2026-12-30] phase | React Native app removed
+Phase 1 of `docs/plan.md`: React Native source, Expo and Yarn config, old assets, scripts, changelog, `verify.yml` and its doc removed. `godot/` unchanged.

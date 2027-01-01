@@ -19,5 +19,5 @@ runs in `timeout`. Run one Godot process at a time: memory is tight.
 On a PC, drag or use the arrow keys instead of tilting. Every game works with
 touch, mouse and keyboard (arrows or WASD, Space; Escape and P are taken).
 
-CI (`.github/workflows/jubako.yml`) runs `tests/run.gd` in 4 parts on every push
-to `dev` or `main` that touches `godot/`. The other tools in [[modules/tests]] run by hand.
+GitHub does not run the checks ([[decisions/0006-no-github-builds]]), so run them here before a push.
+The other tools are in [[modules/tests]].

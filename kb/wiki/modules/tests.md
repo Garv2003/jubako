@@ -1,7 +1,7 @@
 ---
 title: Check tools
 path: godot/tests/
-status: run.gd in CI; the rest run by hand
+status: all run by hand, on the PC
 updated: 2027-01-01
 ---
 
@@ -29,6 +29,7 @@ process at a time.
 | `fingers.gd` (window) | Plays games through the real app with touches only; finds games that do not react. |
 | `drag.gd` | Real mouse and finger drags on the home screen. |
 | `screens.gd` | The app on many screen sizes; nothing sticks out. |
+| `wiki.gd` | Writes `kb/wiki/games/` from the code and checks every page and link here. |
 | `listen.gd` | Loudness, clicks, tuning, what a phone speaker can play. |
 | `make_icons.gd`, `make_sounds.gd`, `doodle.gd` | Generate icons, sounds and menu pictures. |
 

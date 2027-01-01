@@ -1,11 +1,12 @@
 ---
 title: Jubako knowledge base
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Jubako knowledge base
 
-Start with [[overview]]. Every page is listed here; [[log]] records changes.
+Start with [[overview]]. Every page is listed here; [[log]] records changes. Rules for
+keeping this up to date: `CLAUDE.md` in the root of the repo.
 
 ## Overview
 - [[overview]] — what Jubako is, where it stands, how the repo is laid out
@@ -16,11 +17,33 @@ Start with [[overview]]. Every page is listed here; [[log]] records changes.
 - [[modules/shared-kit]] — what every game uses: HUD, input, save, seats, cards, words
 - [[modules/tests]] — the Godot check tools and what each one proves
 
+## Games
+Every game: what it is, who can play, what it uses. Made from the code.
+- [[games/classics]]
+- [[games/steer]]
+- [[games/tap]]
+- [[games/aim]]
+- [[games/think]]
+- [[games/numbers]]
+- [[games/versus]]
+- [[games/cards]]
+- [[games/remember]]
+- [[games/together]]
+- [[games/party]]
+
+## Design
+- [[design/feel]] — what makes a game feel right, and traps met so far
+
+## Research
+- [[research/what-we-lack]] — what to improve next, in order, with sources
+
 ## Decisions
 - [[decisions/0001-godot-replaces-react-native]] — Jubako in Godot replaces the React Native Tilt Maze
 - [[decisions/0002-own-android-package]] — Jubako ships as `dev.garvlabs.jubako`
 - [[decisions/0003-builds-on-personal-laptop]] — APKs are built and signed on the owner's personal laptop
 - [[decisions/0004-offline-no-internet]] — no ads, accounts or network; scores stay on the device
+- [[decisions/0005-black-white-one-colour]] — the look
+- [[decisions/0006-no-github-builds]] — checks and builds on the PC only
 
 ## Runbooks
 - [[runbooks/run-and-check]] — play it and run the checks

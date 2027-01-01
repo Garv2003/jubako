@@ -14,7 +14,7 @@ No ads, no accounts, no internet. Best scores stay on the device.
 
 - `godot/`: Jubako itself. See [godot/README.md](godot/README.md) to run and check it.
 - `docs/`: the plan, the game-making guide and game designs. Index: [docs/README.md](docs/README.md).
-- `kb/wiki/`: how the app is put together, the decisions behind it, and how to run, check and release it. Start at [kb/wiki/index.md](kb/wiki/index.md).
+- `kb/wiki/`: how the app is put together, the decisions behind it, and how to run, check and release it. Start at [kb/wiki/index.md](kb/wiki/index.md). AI helpers start at [CLAUDE.md](CLAUDE.md).
 - `docs/making-games.md`: how a game is built and what it must live up to.
 - `docs/game-designs.md`, `docs/game-designs-2.md` and `docs/game-designs-3.md`: game designs.
 

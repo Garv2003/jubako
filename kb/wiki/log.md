@@ -19,3 +19,6 @@ Phase 1 of `docs/plan.md`: React Native source, Expo and Yarn config, old assets
 
 ## [2027-01-01] phase | 0.3.0: characters and a hand that shows how to play
 First ten games: maze, munch_maze, soft_shoes, shove, long_tail, ski_line, bus_queue, picture_belt, feel_your_way, thick_of_it. Every quiet game now answers taps that do nothing.
+
+## [2027-01-01] knowledge base | Rules, games, design and research
+`CLAUDE.md` tells AI helpers how to read and keep these pages. Game pages are made by `tests/wiki.gd`. Added [[design/feel]], [[research/what-we-lack]], and decisions 5 and 6.

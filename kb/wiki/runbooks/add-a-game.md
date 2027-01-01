@@ -13,4 +13,5 @@ The full guide is `docs/making-games.md`; this is the order of work.
 4. Add `godot/games/<id>/test.gd` with a competent bot (`step`) and checks (`run`), under 5 seconds.
 5. Add the entry to `godot/games/registry.gd` in its tray ([[modules/games-registry]]); add it to `LIVE`, `MEDIUM` or `LONG` if that applies.
 6. Run `tests/run.gd -- <id>`, then `shot.gd`, `speed.gd` and `fun.gd` for it ([[runbooks/run-and-check]]). Look at the pictures and fix what is ugly, cramped or unclear.
-7. Commit on `dev`.
+7. Run `tests/wiki.gd`, so the game gets its entry in the knowledge base.
+8. Commit on `dev`.

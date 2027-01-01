@@ -13,7 +13,7 @@ it. The full contract is in `docs/making-games.md` ("The shared kit").
 | Area | Files |
 |---|---|
 | HUD, pause, scores, cues, effects | `hud.gd`, `fx.gd`, `sfx.gd`, `marks.gd`, `star_row.gd`, `tip.gd` |
-| Look and drawing | `ui.gd` (accent, labels, buttons, 3D helpers), `shapes.gd` (cheap discs, rings, tiles), `sketch.gd`, `figures.gd` (characters), `pen.gd` (many strokes into one mesh), `stage/` (a 3D board under a lamp, see [[decisions/0007-lamp-stage]]), `mascot.gd`, `splash.gd` |
+| Look and drawing | `ui.gd` (accent, labels, buttons, 3D helpers), `shapes.gd` (cheap discs, rings, tiles), `sketch.gd`, `figures.gd` (characters), `pen.gd` (many strokes into one mesh), `stage/` (a 3D board under a lamp, see [[decisions/0007-lamp-stage]], and the places around and behind games, see [[decisions/0008-places-made-by-code]]), `mascot.gd`, `splash.gd` |
 | Showing how to play | `ghost.gd`: a hand that plays the first move, for games with `show_how()`; shown at the first go, after two losses, and after two taps that did nothing |
 | Input | `tilt.gd` (steering), `grid_input.gd` (boards and swipes), `aim.gd` / `fine_aim.gd` (slingshot shots), `walk_stick.gd` (one-finger walking), `letter_keys.gd` |
 | Saved data | `save.gd` (best scores only go up), `settings.gd`, `quality.gd` |

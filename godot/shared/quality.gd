@@ -51,6 +51,7 @@ func _settle() -> void:
 func _apply() -> void:
 	var root := get_tree().root
 	root.scaling_3d_scale = SCALE[tier]
+	get_tree().set_group("shadows", "shadow_enabled", tier == 2)
 	root.msaa_3d = Viewport.MSAA_2X if tier == 2 else Viewport.MSAA_DISABLED
 
 

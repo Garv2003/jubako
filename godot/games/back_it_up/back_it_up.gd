@@ -5,6 +5,7 @@ extends Node3D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
@@ -112,6 +113,7 @@ func _ready() -> void:
 		_stars.append(star)
 	hud.next.connect(func() -> void: open_level(level + 1))
 	open_level(Save.best("back_it_up") + 1)
+	Scenes.set_up(self)
 
 
 func _put(parent: Node3D, size: Vector3, at: Vector3, paint: Material) -> MeshInstance3D:

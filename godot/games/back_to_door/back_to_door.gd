@@ -6,6 +6,7 @@ extends Node3D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Shapes := preload("res://shared/shapes.gd")
@@ -99,6 +100,7 @@ func _ready() -> void:
 	hud.setup(self, "back_to_door", "BACK TO DOOR", "Follow the cat. Remember the way back")
 	_font = hud.title.get_theme_font(&"font")
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:

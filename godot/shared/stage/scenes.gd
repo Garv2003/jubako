@@ -1,0 +1,543 @@
+extends RefCounted
+## The surroundings of the games that do not build their own: light, ground, and
+## what stands far away. Flat games get a place behind their drawing. A game calls set_up(self) at the end of _ready().
+## Nothing here knows or changes rules.
+
+const Place := preload("res://shared/stage/place.gd")
+const Ui := preload("res://shared/ui.gd")
+const Clay := preload("res://shared/stage/clay.gd")
+
+const MOON := Vector3(0.27, 0.16, -1.0)
+
+
+static func set_up(game: Node) -> void:
+	var scenes := new()
+	scenes.call(game.hud.id, game)
+
+
+func _add(game: Node, node: Node3D, at := Vector3.ZERO) -> Node3D:
+	node.position = at
+	game.add_child(node)
+	return node
+
+
+## Posts, stones or anything else made once and put in several places.
+func _put(game: Node3D, mesh: Mesh, places: Array, ink := Color(0.5, 0.5, 0.5), shadow := true) -> void:
+	var paint := Ui.paint(ink)
+	paint.vertex_color_use_as_albedo = true
+	for at: Variant in places:
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.material_override = paint
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if at is Transform3D:
+			node.transform = at
+		else:
+			node.position = at
+		game.add_child(node)
+
+
+## Peaks and cloud deep below, for a game high up in the air.
+func _high_up(game: Node3D, camera: Camera3D, deep: float, follow := Vector3(1, 0, 1)) -> Node3D:
+	var all := Node3D.new()
+	all.add_child(Place.sky(MOON))
+	var peaks := Place.mountains(70.0, 190.0, 60.0, 170.0)
+	peaks.position.y = -deep - 6.0
+	all.add_child(peaks)
+	var cloud := Place.mist(260.0, 0.7)
+	cloud.position.y = -deep
+	all.add_child(cloud)
+	game.add_child(all)
+	Place.each_frame(game, func() -> void:
+		all.position = camera.global_position * follow)
+	return cloud
+
+
+func back_it_up(game: Node3D) -> void:
+	_add(game, Place.ground(Vector2(70, 70), Color(0.16, 0.16, 0.16)), Vector3(0, -0.1, 0))
+	_add(game, Place.forest(8.0, 15.0, 60, 0.9, 215.0, 0.0), Vector3(0, -0.1, -2))
+	_add(game, Place.lamp(Vector3(-4.5, 7, -8), Vector3(0, 0, -4), 40.0, 1.6))
+	_add(game, Place.lamp(Vector3(4.5, 7, 7), Vector3(0, 0, 3), 42.0, 1.2))
+	Place.dress(game, {"sun": Vector3(-52, 40, 0), "power": 0.35, "fill": 0.28, "lift": 2.2, "world": true})
+
+
+func back_to_door(game: Node3D) -> void:
+	# The house is lit by the game itself, corner by corner. It only gets plaster.
+	for node in game.find_children("*", "MeshInstance3D", true, false):
+		var paint := node.material_override as StandardMaterial3D
+		if paint != null and paint.albedo_texture == null and not paint.has_meta("real"):
+			paint.set_meta("real", true)
+			paint.albedo_texture = Place.Grain
+			paint.uv1_triplanar = true
+			paint.uv1_world_triplanar = true
+			paint.uv1_scale = Vector3.ONE * 0.45
+
+
+func downdraft(game: Node3D) -> void:
+	var shaft := Clay.new()
+	for ring in 24:
+		for side in 4:
+			for part in 4:
+				var deep := -ring * 2.2 - 2.6
+				var out := 4.45 + 0.12 * ((ring * 7 + side * 3 + part * 5) % 3)
+				var at := Vector3((part - 1.5) * 2.3, deep, -out).rotated(Vector3.UP, side * PI / 2)
+				var light := 0.34 / (1.0 + ring * 0.16)
+				shaft.box(at, Vector3(2.2, 2.1, 1.2) if side % 2 == 0 else Vector3(1.2, 2.1, 2.2), 0.0, Color(light, light, light))
+	_put(game, shaft.mesh(), [Vector3.ZERO], Color.WHITE, false)
+	_add(game, Place.drift(Vector3(7, 20, 7), 50, Vector3(0, 9, 0), 0.05, Color(1, 1, 1, 0.35)), Vector3(0, -8, 0))
+	Place.dress(game, {"sun": Vector3(-70, 30, 0), "power": 0.30, "fill": 0.38, "reach": 30.0, "grain": 0.3})
+
+
+func drift_ring(game: Node3D) -> void:
+	_add(game, Place.ground(Vector2(60, 60), Color(0.115, 0.115, 0.115), Place.Drifts), Vector3(0, -0.05, 0))
+	_add(game, Place.forest(8.2, 15.0, 70, 0.55, 360.0, 0.0), Vector3(0, -0.05, 0))
+	var bush := Place.forest(0.1, 1.1, 7, 0.28, 360.0, 0.0, 8)
+	_add(game, bush, Vector3(0, -0.05, -0.2))
+	var tyres := Clay.new()
+	for i in 3:
+		tyres.hoop(Vector3(0, 0.07 + i * 0.12, 0), 0.13, 0.065, Color(0.10, 0.10, 0.10) if i % 2 == 0 else Color(0.8, 0.8, 0.8))
+	var stacks := []
+	for i in 9:
+		for end: float in [-1.0, 1.0]:
+			var way := deg_to_rad(20 + i * 17.5)
+			stacks.append(Vector3(cos(way) * 4.15, 0, end * (1.75 + sin(way) * 4.1)))
+	_put(game, tyres.mesh(), stacks, Color.WHITE)
+	for end: float in [-1.0, 1.0]:
+		_add(game, Place.lamp(Vector3(end * 6, 8, end * -6), Vector3(0, 0, end * -2.5), 42.0, 1.4))
+	Place.dress(game, {"sun": Vector3(-50, 35, 0), "power": 0.35, "fill": 0.30, "world": true, "lift": 1.3, "reach": 30.0})
+
+
+func exact_zero(game: Node3D) -> void:
+	var wall := Clay.new()
+	# Bricks, laid half over each other.
+	for row in 34:
+		for column in 15:
+			var tone := 0.13 + 0.05 * ((row * 5 + column * 3) % 4)
+			wall.box(Vector3((column - 7 + 0.5 * (row % 2)) * 0.46, (row - 17) * 0.2, -0.22), Vector3(0.44, 0.18, 0.12), 0.0, Color(tone, tone, tone))
+	_put(game, wall.mesh(), [Vector3.ZERO], Color.WHITE)
+	_add(game, Place.lamp(Vector3(-0.8, 3.2, 3.4), Vector3(0, 0, 0), 30.0, 1.7, true))
+	Place.dress(game, {"sun": Vector3(-40, -35, 0), "power": 0.25, "fill": 0.26, "grain": 1.1, "reach": 12.0})
+
+
+func full_coat(game: Node3D) -> void:
+	_add(game, Place.ground(Vector2(60, 60), Color(0.13, 0.13, 0.13)), Vector3(0, -0.6, 0))
+	Place.dress(game, {"sun": Vector3(-55, -40, 0), "power": 0.6, "fill": 0.3, "reach": 90.0})
+
+
+func gathering_snow(game: Node3D) -> void:
+	_add(game, Place.ground(Vector2(120, 120), Color(0.36, 0.36, 0.36), Place.Drifts, 1.0), Vector3(0, 0.0, 0))
+	_add(game, Place.forest(44.0, 56.0, 70, 1.8), Vector3.ZERO)
+	var flakes := Place.drift(Vector3(16, 10, 18), 110, Vector3(0.6, -1.5, 0.4), 0.05)
+	game.add_child(flakes)
+	Place.each_frame(game, func() -> void:
+		flakes.position = game._camera.global_position + Vector3(0, -5, -6))
+	Place.dress(game, {"sun": Vector3(-36, -50, 0), "power": 0.50, "fill": 0.28, "reach": 26.0, "grain": 0.0, "lift": 1.9})
+
+
+func into_wind(game: Node3D) -> void:
+	var sea := Place.sea(Vector3(0.3, 0.75, -0.6), 2.2, 300.0)
+	sea.position.y = -0.12
+	game.add_child(sea)
+	Place.each_frame(game, func() -> void:
+		var at: Vector3 = game._camera.global_position
+		sea.position = Vector3(at.x, -0.12, at.z))
+	Place.unseen(game._wave)
+	Place.dress(game, {"sun": Vector3(-42, -45, 0), "power": 0.65, "fill": 0.32, "reach": 50.0})
+
+
+func knife_edge(game: Node3D) -> void:
+	_high_up(game, game._camera, 26.0, Vector3(0.94, 0, 0.94))
+	Place.dress(game, {"sun": Vector3(-50, -60, 0), "power": 0.62, "fill": 0.28, "world": true, "grain": 0.35, "reach": 40.0, "shine": 0.6, "fog": [17.0, 30.0, Color(0.13, 0.13, 0.13)]})
+
+
+func last_brake(game: Node3D) -> void:
+	var cloud := Place.mist(240.0, 0.9, Color(0.42, 0.42, 0.42))
+	_add(game, cloud, Vector3(10, -16, 0))
+	for peak: Array in [[Vector3(44, -34, -22), 0.3], [Vector3(-16, -34, -42), 0.9], [Vector3(38, -34, 26), 2.2]]:
+		var rock := Place.mountains(4.0, 34.0, 44.0, 120.0, peak[1] * 0.3)
+		_add(game, rock, peak[0])
+		rock.rotation.y = peak[1]
+	_add(game, Place.drift(Vector3(40, 24, 30), 120, Vector3(2.0, -2.2, 0.6), 0.12), Vector3(8, 8, 0))
+	Place.dress(game, {"sun": Vector3(-42, -30, 0), "power": 0.7, "fill": 0.32, "world": true, "grain": 0.16, "reach": 90.0, "lift": 1.9})
+
+
+func last_stone(game: Node3D) -> void:
+	_add(game, Place.ground(Vector2(40, 60), Color(0.11, 0.11, 0.11)), Vector3(0, -0.2, 6))
+	var bank := Clay.new()
+	for side: float in [-1.0, 1.0]:
+		bank.box(Vector3(side * 2.75, 0.02, 7.5), Vector3(0.5, 0.35, 17.5), 0.05, Color(0.42, 0.42, 0.42))
+		for i in 4:
+			bank.box(Vector3(side * (3.6 + i * 0.8), i * 0.25 - 0.1, 7.5), Vector3(0.7, 0.2, 18.0), 0.0, Color(0.22, 0.22, 0.22))
+	_put(game, bank.mesh(), [Vector3.ZERO], Color.WHITE)
+	for z: float in [2.5, 8.0, 13.5]:
+		_add(game, Place.lamp(Vector3(0, 7, z), Vector3(0, 0, z), 32.0, 1.0))
+	Place.dress(game, {"sun": Vector3(-60, -50, 0), "power": 0.3, "fill": 0.3, "world": true, "lift": 4.2, "grain": 0.12, "reach": 60.0})
+
+
+func little_island(game: Node3D) -> void:
+	var sea := Place.sea(Vector3(-0.3, 0.85, -0.5), 1.1, 400.0)
+	sea.position.y = -0.34
+	game.add_child(sea)
+	Place.unseen(game._sea)
+	Place.dress(game, {"sun": Vector3(-46, -45, 0), "power": 0.62, "fill": 0.36, "grain": 0.9, "reach": 60.0})
+
+
+func long_hop(game: Node3D) -> void:
+	_high_up(game, game._camera, 9.0, Vector3(0.9, 0, 0))
+	Place.dress(game, {"sun": Vector3(-48, -50, 0), "power": 0.66, "fill": 0.30, "grain": 0.4})
+
+
+func low_pass(game: Node3D) -> void:
+	var far := Node3D.new()
+	far.add_child(Place.sky(MOON))
+	far.add_child(Place.mountains(85.0, 220.0, 62.0))
+	game.add_child(far)
+	far.position.y = -3.0
+	var ground := Place.ground(Vector2(260, 190), Color(0.34, 0.34, 0.34), Place.Drifts)
+	ground.position = Vector3(0, -0.06, -80)
+	game.add_child(ground)
+	Place.unseen(game._ground)
+	var seen := [0.0, 0.0]
+	Place.each_frame(game, func() -> void:
+		# As far as the rows have come nearer, the ground has too.
+		var here: float = game.rows[0].depth
+		if here < seen[0]:
+			seen[1] += seen[0] - here
+		seen[0] = here
+		ground.material_override.set_shader_parameter("moved", Vector2(0, -seen[1]))
+		far.position.x = game._camera.position.x * 0.9)
+	Place.dress(game, {"sun": Vector3(-40, -50, 0), "power": 0.66, "fill": 0.3, "grain": 0.3, "fog": [30.0, 95.0, Color(0.16, 0.16, 0.16)], "reach": 50.0})
+
+
+func pocket_dice(game: Node3D) -> void:
+	_add(game, Place.wood_floor(Vector2(40, 40), Color(0.13, 0.13, 0.13), 1.0), Vector3(0, -0.25, 0))
+	Place.dress(game, {"sun": Vector3(-58, -40, 0), "power": 0.5, "fill": 0.34, "grain": 0.9, "reach": 60.0})
+
+
+func push_over(game: Node3D) -> void:
+	_high_up(game, game._camera, 22.0, Vector3.ZERO)
+	var pillar := Clay.new()
+	for i in 9:
+		var tone := 0.30 / (1.0 + i * 0.25)
+		pillar.disc(Vector3(0, -1.6 - i * 2.0, 0), 3.5 - 0.1 * (i % 2), 1.9, Color(tone, tone, tone))
+	_put(game, pillar.mesh(), [Vector3.ZERO], Color.WHITE)
+	Place.dress(game, {"sun": Vector3(-50, -42, 0), "power": 0.66, "fill": 0.28, "grain": 0.3, "reach": 35.0, "lift": 1.6})
+
+
+func see_three(game: Node3D) -> void:
+	_add(game, Place.ground(Vector2(60, 60), Color(0.14, 0.14, 0.14)), Vector3(0, -0.3, 0))
+	Place.dress(game, {"sun": Vector3(-46, -42, 0), "power": 0.55, "fill": 0.32, "grain": 0.9, "reach": 50.0})
+
+
+func skipstone(game: Node3D) -> void:
+	var far := Node3D.new()
+	far.add_child(Place.sky(Vector3(0.16, 0.20, -1.0)))
+	far.add_child(Place.mountains(95.0, 220.0, 66.0))
+	var sea := Place.sea(Vector3(0.16, 0.20, -1.0), 0.8)
+	far.add_child(sea)
+	game.add_child(far)
+	for row in game._rows:
+		Place.unseen(row)
+	Place.each_frame(game, func() -> void:
+		var at: Vector3 = game._camera.global_position
+		far.position = Vector3(at.x, 0, at.z)
+		far.rotation.y = 0.0)
+	Place.dress(game, {"sun": Vector3(-40, -50, 0), "power": 0.66, "fill": 0.34, "grain": 0.5})
+
+
+func spot_kick(game: Node3D) -> void:
+	_add(game, Place.ground(Vector2(70, 80), Color(0.20, 0.20, 0.20), Place.Drifts), Vector3(0, -0.02, 0))
+	# The mower goes up and comes back.
+	var mown := Clay.new()
+	for i in 9:
+		mown.box(Vector3(0, -0.015, -4.5 + i * 2.6), Vector3(40, 0.02, 1.3), 0.0, Color(0.27, 0.27, 0.27))
+	_put(game, mown.mesh(), [Vector3.ZERO], Color.WHITE, false)
+	# The stands, full of people.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6
+	for end: float in [-1.0, 1.0]:
+		var steps := Clay.new()
+		for i in 9:
+			steps.box(Vector3(0, 0.5 + i * 0.5, 0.8 * i), Vector3(44, 1.0 + i, 0.8), 0.0, Color(0.13, 0.13, 0.13))
+		steps.box(Vector3(0, 0.45, -1.0), Vector3(44, 0.9, 0.15), 0.0, Color(0.5, 0.5, 0.5))
+		var turn := Basis(Vector3.UP, PI if end < 0 else 0.0)
+		_put(game, steps.mesh(), [Transform3D(turn, Vector3(0, 0, end * 13.0 + (6.0 if end > 0 else 0.0)))], Color.WHITE, false)
+		var body := Clay.new()  # few corners, as there are hundreds
+		body.cone(Vector3.ZERO, 0.26, 0.75, Color(0.8, 0.8, 0.8), 6)
+		body.cone(Vector3(0, 0.52, 0), 0.15, 0.2, Color.WHITE, 6)
+		body.cone(Vector3(0, 0.84, 0), 0.15, -0.14, Color.WHITE, 6)
+		var crowd := MultiMesh.new()
+		crowd.transform_format = MultiMesh.TRANSFORM_3D
+		crowd.use_colors = true
+		crowd.mesh = body.mesh()
+		crowd.instance_count = 420
+		for i in 420:
+			var row := i % 9
+			var at := Vector3(rng.randf_range(-21, 21), 1.0 + row * 1.0, 0.8 * row)
+			crowd.set_instance_transform(i, Transform3D(turn, Vector3(0, 0, end * 13.0 + (6.0 if end > 0 else 0.0))) * Transform3D(Basis().scaled(Vector3.ONE * 1.2), at))
+			var tone := rng.randf_range(0.06, 0.26)
+			crowd.set_instance_color(i, Ui.ACCENT.darkened(0.6) if rng.randf() < 0.16 else Color(tone, tone, tone))
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = crowd
+		node.material_override = Ui.paint(Color.WHITE)
+		node.material_override.vertex_color_use_as_albedo = true
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		game.add_child(node)
+	_add(game, Place.lamp(Vector3(-9, 12, 6), Vector3(0, 0, 3), 42.0, 1.5))
+	_add(game, Place.lamp(Vector3(9, 12, 6), Vector3(0, 0, 3), 42.0, 1.2))
+	Place.dress(game, {"sun": Vector3(-46, -50, 0), "power": 0.4, "fill": 0.30, "grain": 0.0, "lift": 1.7})
+
+
+func stack(game: Node3D) -> void:
+	# High over a city at night.
+	var below := Node3D.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2
+	var paint := ShaderMaterial.new()
+	paint.shader = Place.CityLook
+	paint.set_shader_parameter("haze", 0.0)
+	paint.set_shader_parameter("window", Vector2(0.42, 0.55))
+	paint.set_shader_parameter("wall", Color(0.16, 0.16, 0.16))
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = BoxMesh.new()
+	many.instance_count = 13 * 13
+	for i in 13 * 13:
+		var cell := Vector2(i % 13 - 6, i / 13 - 6)
+		var high := rng.randf_range(2.0, 8.0) if cell.length() > 1.5 else 0.1
+		many.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(rng.randf_range(1.6, 2.3), high, rng.randf_range(1.6, 2.3))), Vector3(cell.x * 3.0, high / 2.0, cell.y * 3.0)))
+	var houses := MultiMeshInstance3D.new()
+	houses.multimesh = many
+	houses.material_override = paint
+	houses.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	below.add_child(houses)
+	var street := Place.ground(Vector2(120, 120), Color(0.10, 0.10, 0.10))
+	below.add_child(street)
+	var cloud := Place.mist(120.0, 0.5, Color(0.22, 0.22, 0.22), 0.55)
+	cloud.position.y = 7.0
+	below.add_child(cloud)
+	game.add_child(below)
+	Place.each_frame(game, func() -> void:
+		below.position = Vector3(0, -16.0 + (game._camera.position.y - 7.0) * 0.75, 0))
+	var shaft := Clay.new()
+	shaft.box(Vector3(0, -12.2, 0), Vector3(2.7, 24, 2.7), 0.0, Color(0.34, 0.34, 0.34))
+	_put(game, shaft.mesh(), [Vector3.ZERO], Color.WHITE)
+	Place.dress(game, {"sun": Vector3(-46, 20, 0), "power": 0.66, "fill": 0.30, "grain": 0.4, "reach": 60.0})
+
+
+func swing_load(game: Node3D) -> void:
+	var far := Node3D.new()
+	far.add_child(Place.sky(Vector3(-0.22, 0.30, -1.0), 300.0, 0.35))
+	var city := Place.city(60.0, 130.0, 42.0, 110.0)
+	city.position.y = -1.0
+	far.add_child(city)
+	var sea := Place.sea(Vector3(-0.22, 0.30, -1.0), 0.7)
+	sea.position.y = -1.4
+	far.add_child(sea)
+	game.add_child(far)
+	var quay := Clay.new()
+	quay.box(Vector3(0, -1.1, 3.0), Vector3(40, 2.0, 12.0), 0.0, Color(0.30, 0.30, 0.30))
+	for i in 9:
+		quay.pill(Vector3((i - 4) * 3.4, -0.1, -2.6), Vector3((i - 4) * 3.4, 0.35, -2.6), 0.14, Color(0.6, 0.6, 0.6))
+	for i in 22:
+		quay.box(Vector3((i - 10.5) * 1.3, -0.085, 3.6), Vector3(0.7, 0.02, 0.16), 0.0, Color(0.75, 0.75, 0.75))
+	_put(game, quay.mesh(), [Vector3.ZERO], Color.WHITE)
+	_add(game, Place.lamp(Vector3(0, 12, 8), Vector3(0, 1, 0), 45.0, 1.2))
+	Place.dress(game, {"sun": Vector3(-46, -45, 0), "power": 0.5, "fill": 0.32, "grain": 0.5, "lift": 1.6})
+
+
+func table_lift(game: Node3D) -> void:
+	_add(game, Place.wood_floor(Vector2(80, 80), Color(0.20, 0.20, 0.20), 0.8), Vector3(0, -4.4, 0))
+	_add(game, Place.lamp(Vector3(0, 14, 1), Vector3(0, 0, 0), 30.0, 1.0, false))
+	Place.dress(game, {"sun": Vector3(-56, -38, 0), "power": 0.5, "fill": 0.30, "grain": 0.35, "reach": 70.0, "lift": 1.9})
+
+
+func ten_down(game: Node3D) -> void:
+	# Boards along the lane, gutters beside it and a dark hall behind the pins.
+	var hall := Clay.new()
+	for side: float in [-1.0, 1.0]:
+		hall.box(Vector3(side * 2.9, -0.06, -4.2), Vector3(2.6, 0.16, 11.6), 0.0, Color(0.16, 0.16, 0.16))
+		for lane in 2:
+			hall.box(Vector3(side * (3.0 + lane * 3.0), -0.02, -4.2), Vector3(1.8, 0.16, 11.6), 0.0, Color(0.20, 0.20, 0.20))
+	hall.box(Vector3(0, 0.9, -10.6), Vector3(22, 2.4, 0.3), 0.0, Color(0.10, 0.10, 0.10))
+	hall.box(Vector3(0, 1.35, -10.3), Vector3(22, 0.16, 0.2), 0.0, Color(0.7, 0.7, 0.7))
+	for i in 12:
+		hall.box(Vector3((i - 5.5) * 1.9, 0.8, -10.35), Vector3(0.1, 1.2, 0.1), 0.0, Color(0.35, 0.35, 0.35))
+	_put(game, hall.mesh(), [Vector3.ZERO], Color.WHITE, false)
+	_add(game, Place.ground(Vector2(60, 60), Color(0.06, 0.06, 0.06)), Vector3(0, -0.3, 0))
+	_add(game, Place.lamp(Vector3(0, 5.5, -5.2), Vector3(0, 0, -8.3), 34.0, 1.6))
+	Place.dress(game, {"sun": Vector3(-58, -24, 0), "power": 0.5, "fill": 0.34, "grain": 0.2, "lift": 1.3, "reach": 20.0})
+	# Waxed wood.
+	game._lane.material_override = Place.wood(Color(0.36, 0.36, 0.36), 5.0, 0.3)
+
+
+func tip_over(game: Node3D) -> void:
+	_add(game, Place.mist(120.0, 0.6), Vector3(0, -9, 0))
+	Place.dress(game, {"sun": Vector3(-50, -30, 0), "power": 0.6, "fill": 0.30, "grain": 0.5, "reach": 70.0})
+
+
+func tippy_plate(game: Node3D) -> void:
+	_add(game, Place.mist(140.0, 0.7), Vector3(0, -11, 0))
+	Place.dress(game, {"sun": Vector3(-52, -36, 0), "power": 0.6, "fill": 0.30, "grain": 0.35, "reach": 70.0, "lift": 1.7})
+
+
+func tunnel_turn(game: Node3D) -> void:
+	var tube := CylinderMesh.new()
+	tube.top_radius = 3.75
+	tube.bottom_radius = 3.75
+	tube.height = 90.0
+	tube.radial_segments = 36
+	tube.cap_top = false
+	tube.cap_bottom = false
+	var rock := Ui.paint(Color(0.34, 0.34, 0.34))
+	rock.cull_mode = BaseMaterial3D.CULL_FRONT
+	var wall := MeshInstance3D.new()
+	wall.mesh = tube
+	wall.material_override = rock
+	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wall.rotation.x = PI / 2.0
+	wall.position.z = -38.0
+	game._world.add_child(wall)
+	Place.each_frame(game, func() -> void:
+		rock.uv1_offset.y = fmod(-game._run * 0.2, 1.0))
+	_add(game, Place.lamp(Vector3(0, 0, 6), Vector3(0, 0, -10), 60.0, 1.6))
+	Place.dress(game, {"sun": Vector3(-30, -20, 0), "power": 0.4, "fill": 0.55, "grain": 0.2, "lift": 1.6, "fog": [6.0, 42.0, Color.BLACK]})
+
+
+func turntable(game: Node3D) -> void:
+	_add(game, Place.wood_floor(Vector2(90, 90), Color(0.20, 0.20, 0.20), 0.9), Vector3(0, -3.4, 0))
+	_add(game, Place.lamp(Vector3(7, 9, 3), Vector3(-2, -1, 0), 30.0, 1.0))
+	Place.dress(game, {"sun": Vector3(-44, 85, 0), "power": 0.5, "fill": 0.32, "grain": 0.35, "reach": 90.0})
+
+
+func when_it_looks(game: Node3D) -> void:
+	_add(game, Place.ground(Vector2(60, 60), Color(0.14, 0.14, 0.14), Place.Drifts), Vector3(0, -0.45, 0))
+	_add(game, Place.forest(7.2, 13.0, 80, 0.9, 360.0, 0.25), Vector3(0, -0.45, 0))
+	Place.dress(game, {"sun": Vector3(-50, -40, 0), "power": 0.5, "fill": 0.30, "grain": 0.5, "reach": 60.0, "lift": 1.6})
+
+
+# ---- A place behind a flat game ----
+
+## A camera that sees the horizon at this part of the screen's height. Beyond 1
+## it looks up, and below 0 down.
+func _behind(game: Node, horizon: float) -> Camera3D:
+	var camera := Camera3D.new()
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.fov = 56.0
+	camera.rotation.x = atan((horizon - 0.5) * 2.0 * tan(deg_to_rad(28.0)) * 16.0 / 9.0)
+	camera.position.y = 4.0
+	camera.far = 700.0
+	game.add_child(camera)
+	return camera
+
+
+func _from_above(game: Node, high := 14.0) -> void:
+	var camera := Camera3D.new()
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.fov = 40.0
+	camera.rotation.x = -PI / 2.0
+	camera.position.y = high
+	game.add_child(camera)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, -40, 0)
+	sun.light_energy = 0.55
+	game.add_child(sun)
+
+
+func _valley(game: Node, horizon: float, moon: Vector3, tall := 62.0, start := 0.0, bright := 0.75) -> void:
+	_behind(game, horizon)
+	_add(game, Place.sky(moon, 300.0, 0.3))
+	var peaks := Place.mountains(95.0, 220.0, tall, 150.0, start)
+	peaks.material_override.set_shader_parameter("bright", bright)
+	_add(game, peaks, Vector3(0, -3, 0))
+	_add(game, Place.mist(260.0, 0.8, Color(0.24, 0.24, 0.24)), Vector3(0, -6, 0))
+
+
+func _town(game: Node, horizon: float, moon: Vector3, number: int) -> void:
+	_behind(game, horizon)
+	_add(game, Place.sky(moon, 300.0, 0.3))
+	var houses := Place.city(70.0, 150.0, 52.0, 120.0, 120, number)
+	houses.material_override.set_shader_parameter("lamp", Color(0.5, 0.5, 0.5))
+	houses.material_override.set_shader_parameter("wall", Color(0.08, 0.08, 0.08))
+	_add(game, houses)
+	_add(game, Place.mist(260.0, 0.8, Color(0.16, 0.16, 0.16)), Vector3(0, -2, 0))
+
+
+func loose_orbit(game: Node) -> void:
+	_behind(game, 1.6)
+	var space := Place.sky(Vector3(0.62, 0.42, -1.0), 300.0, 0.0)
+	space.material_override.set_shader_parameter("moon_size", 0.34)
+	space.material_override.set_shader_parameter("low", Color(0.02, 0.02, 0.02))
+	space.material_override.set_shader_parameter("cloud", 0.35)
+	_add(game, space)
+
+
+func swing_out(game: Node) -> void:
+	_valley(game, 0.62, Vector3.ZERO, 66.0, 0.15)
+
+
+func hill_and_wind(game: Node) -> void:
+	_valley(game, 0.72, Vector3(0.05, 0.62, -1.0), 58.0, 0.3, 0.6)
+
+
+func catch_rain(game: Node) -> void:
+	_valley(game, 0.86, Vector3.ZERO, 74.0, 0.45, 0.6)
+
+
+func heavy_feather(game: Node) -> void:
+	_valley(game, 0.74, Vector3.ZERO, 64.0, 0.6, 0.65)
+
+
+func soft_landing(game: Node) -> void:
+	_behind(game, 0.80)
+	var space := Place.sky(Vector3(-0.30, 0.52, -1.0), 300.0, 0.0)
+	space.material_override.set_shader_parameter("low", Color(0.02, 0.02, 0.02))
+	space.material_override.set_shader_parameter("moon_size", 0.09)
+	space.material_override.set_shader_parameter("cloud", 0.0)
+	_add(game, space)
+	var hills := Place.mountains(70.0, 200.0, 40.0, 150.0, 0.7)
+	hills.material_override.set_shader_parameter("mist", Color(0.03, 0.03, 0.03))
+	hills.material_override.set_shader_parameter("snow_line", 2.0)
+	hills.material_override.set_shader_parameter("bright", 1.5)
+	_add(game, hills, Vector3(0, -3, 0))
+
+
+func over_net(game: Node) -> void:
+	_behind(game, 0.62)
+	var moon := Vector3(0.12, 0.34, -1.0)
+	_add(game, Place.sky(Vector3.ZERO, 300.0, 0.3))  # a moon would look like the ball
+	_add(game, Place.mountains(150.0, 230.0, 34.0, 150.0, 0.2), Vector3(0, -2, 0))
+	_add(game, Place.sea(moon, 0.9), Vector3(0, -0.5, 0))
+
+
+func overunder(game: Node) -> void:
+	_town(game, 0.72, Vector3(0.24, 0.66, -1.0), 5)
+
+
+func keep_them_up(game: Node) -> void:
+	_town(game, 0.84, Vector3(-0.22, 0.78, -1.0), 9)
+
+
+func lift_duty(game: Node) -> void:
+	_town(game, 0.86, Vector3(0.05, 0.85, -1.0), 12)
+
+
+func deep_line(game: Node) -> void:
+	_from_above(game, 30.0)
+	_add(game, Place.mist(90.0, 0.22, Color(0.13, 0.13, 0.13)))
+	_add(game, Place.drift(Vector3(16, 6, 34), 60, Vector3(0.2, 0, -2.0), 0.10, Color(1, 1, 1, 0.35)), Vector3(0, 12, 0))
+
+
+func low_tide(game: Node) -> void:
+	_from_above(game, 22.0)
+	_add(game, Place.sea(Vector3(-0.3, 0.85, -0.5), 1.3, 400.0))
+
+
+func short_putt(game: Node) -> void:
+	_from_above(game)
+	_add(game, Place.ground(Vector2(40, 40), Color(0.17, 0.17, 0.17), Place.Drifts))
+
+
+func here_cat(game: Node) -> void:
+	_from_above(game)
+	_add(game, Place.wood_floor(Vector2(40, 40), Color(0.24, 0.24, 0.24), 0.8))

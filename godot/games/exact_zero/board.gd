@@ -38,6 +38,7 @@ func _init() -> void:
 	add_child(_gold)
 	var maker := SurfaceTool.new()
 	maker.begin(Mesh.PRIMITIVE_TRIANGLES)
+	maker.set_smooth_group(-1)  # every face is flat
 	for i in 12:
 		var light := i % 2 == 0
 		var field := Color(0.8, 0.8, 0.8) if light else Color(0.24, 0.24, 0.24)
@@ -108,6 +109,7 @@ func mark(left: int, shown: bool) -> void:
 		return
 	var maker := SurfaceTool.new()
 	maker.begin(Mesh.PRIMITIVE_TRIANGLES)
+	maker.set_smooth_group(-1)  # every face is flat
 	var any := false
 	for i in 12:
 		for ring in [[1, Vector2(MIDDLE, TRIPLE.x)], [3, TRIPLE], [1, Vector2(TRIPLE.y, DOUBLE.x)], [2, DOUBLE]]:

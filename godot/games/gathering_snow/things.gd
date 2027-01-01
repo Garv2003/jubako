@@ -13,7 +13,9 @@ static func mesh(kind: int) -> ArrayMesh:
 	var light := SurfaceTool.new()
 	var dark := SurfaceTool.new()
 	light.begin(Mesh.PRIMITIVE_TRIANGLES)
+	light.set_smooth_group(-1)  # every face is flat
 	dark.begin(Mesh.PRIMITIVE_TRIANGLES)
+	dark.set_smooth_group(-1)  # every face is flat
 	var blacks := 1
 	match kind:
 		0:

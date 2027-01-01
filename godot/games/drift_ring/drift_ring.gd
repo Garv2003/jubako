@@ -5,6 +5,7 @@ extends Node3D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Duel := preload("res://shared/duel.gd")
@@ -94,6 +95,7 @@ func _ready() -> void:
 	add_child(_ghost)
 	hud.add_child(_tag)
 	restart()
+	Scenes.set_up(self)
 
 
 ## One is a wedge with a pointed nose, the other a white box with a black roof.
@@ -220,6 +222,10 @@ func _build() -> void:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = pair[1]
+		var up := PackedVector3Array()
+		up.resize(pair[1].size())
+		up.fill(Vector3.UP)
+		arrays[Mesh.ARRAY_NORMAL] = up
 		pair[0].mesh.clear_surfaces()
 		pair[0].mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
 	_start.mesh.size = Vector3(wide * 2.0, 0.02, 0.12)

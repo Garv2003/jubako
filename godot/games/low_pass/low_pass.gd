@@ -6,6 +6,7 @@ extends Node3D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Tilt := preload("res://shared/tilt.gd")
@@ -128,6 +129,7 @@ func _ready() -> void:
 		_blocked.add_child(edge)
 	add_child(_blocked)
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:
@@ -355,6 +357,7 @@ static func _quad(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vect
 static func _block_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)  # every face is flat
 	var p := [Vector3(-0.5, 1, 0.5), Vector3(0.5, 1, 0.5), Vector3(0.5, 1, -0.5), Vector3(-0.5, 1, -0.5)]
 	var down := Vector3.DOWN
 	_quad(tool, p[3], p[2], p[1], p[0], Color.WHITE, Color.WHITE)
@@ -362,6 +365,7 @@ static func _block_mesh() -> ArrayMesh:
 	_quad(tool, p[1], p[2], p[2] + down, p[1] + down, Color(0.5, 0.5, 0.5), Color(0.42, 0.42, 0.42))
 	_quad(tool, p[3], p[0], p[0] + down, p[3] + down, Color(0.55, 0.55, 0.55), Color(0.46, 0.46, 0.46))
 	_quad(tool, p[0] + down, p[1] + down, p[2] + down, p[3] + down, Color(0.4, 0.4, 0.4), Color(0.4, 0.4, 0.4))
+	tool.generate_normals()
 	return tool.commit()
 
 
@@ -369,6 +373,7 @@ static func _block_mesh() -> ArrayMesh:
 static func _ground_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)  # every face is flat
 	for i in 22:
 		var z := -i * STEP
 		var light := 0.3 * pow(1.0 - i / 22.0, 1.4)
@@ -378,12 +383,14 @@ static func _ground_mesh() -> ArrayMesh:
 		for x in [-HALF, HALF]:
 			var b := Color(far, far, far)
 			_quad(tool, Vector3(x - 0.06, 0, z - STEP), Vector3(x + 0.06, 0, z - STEP), Vector3(x + 0.06, 0, z), Vector3(x - 0.06, 0, z), b, a)
+	tool.generate_normals()
 	return tool.commit()
 
 
 static func _dart_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)  # every face is flat
 	var nose := Vector3(0, 0, -0.95)
 	var keel := Vector3(0, -0.22, 0.5)
 	for side in [-1.0, 1.0]:
@@ -397,4 +404,5 @@ static func _dart_mesh() -> ArrayMesh:
 			for k in [0, 2, 1]:
 				tool.set_color(face[3])
 				tool.add_vertex(face[k])
+	tool.generate_normals()
 	return tool.commit()

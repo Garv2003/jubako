@@ -8,6 +8,7 @@ extends Node3D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Tilt := preload("res://shared/tilt.gd")
@@ -91,6 +92,7 @@ func _ready() -> void:
 	_ring.add_child(under)
 	add_child(_ring)
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:
@@ -262,6 +264,7 @@ static func _edge(of: MeshInstance3D, mesh: Mesh, size: float) -> void:
 static func _disc_mesh(sides: int, top: Color, dot: Color) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)  # every face is flat
 	for i in sides:
 		var a := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / sides)
 		var b := Vector3.RIGHT.rotated(Vector3.UP, (i + 1) * TAU / sides)
@@ -281,6 +284,7 @@ static func _disc_mesh(sides: int, top: Color, dot: Color) -> ArrayMesh:
 		for point in [a, b, b + foot, a, b + foot, a + foot]:
 			tool.set_color(Color(0.3, 0.3, 0.3) if point.y == 0.0 else Color.BLACK)
 			tool.add_vertex(point)
+	tool.generate_normals()
 	return tool.commit()
 
 

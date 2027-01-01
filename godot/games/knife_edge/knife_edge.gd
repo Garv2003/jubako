@@ -8,6 +8,7 @@ extends Node3D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 
@@ -82,6 +83,7 @@ func _ready() -> void:
 	_ring.material_override = Ui.paint(Color.BLACK)
 	_board.add_child(_ring)
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:
@@ -314,6 +316,7 @@ static func _paint() -> StandardMaterial3D:
 static func _block_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)  # every face is flat
 	var corners := [Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(0.5, 0, 0.5), Vector3(-0.5, 0, 0.5)]
 	for i in [0, 1, 2, 0, 2, 3]:
 		tool.set_color(Color(0.95, 0.95, 0.95))
@@ -325,12 +328,14 @@ static func _block_mesh() -> ArrayMesh:
 		for corner in [[b, shade], [a, shade], [a + Vector3.DOWN, Color.BLACK], [b, shade], [a + Vector3.DOWN, Color.BLACK], [b + Vector3.DOWN, Color.BLACK]]:
 			tool.set_color(corner[1])
 			tool.add_vertex(corner[0])
+	tool.generate_normals()
 	return tool.commit()
 
 
 static func _gem_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)  # every face is flat
 	for i in 4:
 		var a := Vector3.RIGHT.rotated(Vector3.UP, i * PI / 2) * 0.3
 		var b := Vector3.RIGHT.rotated(Vector3.UP, (i + 1) * PI / 2) * 0.3
@@ -338,4 +343,5 @@ static func _gem_mesh() -> ArrayMesh:
 			for k in 3:
 				tool.set_color(Ui.ACCENT.darkened(half[3] + (i % 2) * 0.25))
 				tool.add_vertex(half[k])
+	tool.generate_normals()
 	return tool.commit()

@@ -7,6 +7,7 @@ extends Node3D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Tilt := preload("res://shared/tilt.gd")
@@ -77,6 +78,7 @@ func _ready() -> void:
 	_ship.position.y = -RIDE
 	add_child(_ship)
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:
@@ -235,6 +237,7 @@ static func _quad(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vect
 static func _wall_mesh(gap: float) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)  # every face is flat
 	var parts := 40
 	var from := gap / 2.0
 	var by := (TAU - gap) / parts
@@ -252,6 +255,7 @@ static func _wall_mesh(gap: float) -> ArrayMesh:
 			var near := 1.75 + i * 0.32
 			_quad(tool, _at(edge - side * 0.05, near, 0.03), _at(edge - side * 0.05, near + 0.2, 0.03),
 				_at(edge - side * GRAZE * 0.8, near + 0.2, 0.03), _at(edge - side * GRAZE * 0.8, near, 0.03), Ui.ACCENT)
+	tool.generate_normals()
 	return tool.commit()
 
 
@@ -259,6 +263,7 @@ static func _wall_mesh(gap: float) -> ArrayMesh:
 static func _lining_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)  # every face is flat
 	for rib in RIBS + 1:
 		var z := (1 - rib) * RIB
 		var light := 0.34 * pow(1.0 - float(rib) / (RIBS + 1), 1.6) if rib > 1 else 0.1 + rib * 0.1
@@ -271,6 +276,7 @@ static func _lining_mesh() -> ArrayMesh:
 			var turn := i * TAU / 12.0
 			_quad(tool, _at(turn - 0.018, RADIUS, z), _at(turn + 0.018, RADIUS, z),
 				_at(turn + 0.018, RADIUS, z - 1.8), _at(turn - 0.018, RADIUS, z - 1.8), Color(light, light, light))
+	tool.generate_normals()
 	return tool.commit()
 
 
@@ -278,6 +284,7 @@ static func _lining_mesh() -> ArrayMesh:
 static func _ship_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)  # every face is flat
 	var nose := Vector3(0, -0.05, -0.9)
 	var top := Vector3(0, 0.26, 0.35)
 	var left := Vector3(-0.36, -0.12, 0.4)
@@ -289,4 +296,5 @@ static func _ship_mesh() -> ArrayMesh:
 		var z := -1.6 - i * 1.6
 		var color := Ui.ACCENT.darkened(i * 0.12)
 		_quad(tool, Vector3(-0.035, -0.32, z), Vector3(0.035, -0.32, z), Vector3(0.035, -0.32, z - 0.8), Vector3(-0.035, -0.32, z - 0.8), color)
+	tool.generate_normals()
 	return tool.commit()

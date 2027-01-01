@@ -4,6 +4,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Hud := preload("res://shared/hud.gd")
@@ -57,6 +58,7 @@ func _ready() -> void:
 	hud.setup(self, "soft_landing", "Soft Landing", "Hold a side to go there, both to brake")
 	_font = hud.title.get_theme_font(&"font")
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:

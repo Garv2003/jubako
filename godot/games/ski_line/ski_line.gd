@@ -11,6 +11,7 @@ const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Tilt := preload("res://shared/tilt.gd")
 const Stage := preload("res://shared/stage/lamp_stage.gd")
+const Place := preload("res://shared/stage/place.gd")
 const Slope := preload("res://games/ski_line/slope.gd")
 
 const GATES := 5
@@ -26,7 +27,6 @@ const MISSES := 3
 const STREAK := 3  # fast lanes in a row for a free miss
 const RUN := 8  # gates of one kind in a row
 const MARK := 10  # gates between two bonuses
-const WEAVE := 2.5  # the snow repeats after this much
 
 var rng := RandomNumberGenerator.new()
 var x := 0.0
@@ -54,6 +54,9 @@ var _smooth := 0.0
 var _lost := Ui.label("", 28)
 var _camera := Camera3D.new()
 var _slope := Node3D.new()
+var _far := Node3D.new()  # sky and mountains
+var _far_flakes := Node3D.new()
+var _powder := Place.spray(90, 0.22, Color(1, 1, 1, 0.7))
 var _snow := MeshInstance3D.new()
 var _lamp := SpotLight3D.new()
 var _moon := DirectionalLight3D.new()
@@ -74,11 +77,11 @@ func _ready() -> void:
 	hud.message.get_parent().add_child(_lost)
 	_camera.keep_aspect = Camera3D.KEEP_WIDTH
 	_camera.fov = 56.0
-	_camera.rotation_degrees.x = -27.0
+	_camera.rotation_degrees.x = -23.5
 	add_child(_camera)
 	add_child(_slope)
 	_night()
-	_many(_mark_mesh, _flat_mesh(0.12, 1.0, 0.2), MARKS, Ui.paint(Color(0.05, 0.05, 0.05)))
+	_many(_mark_mesh, _flat_mesh(0.12, 1.0, 0.2), MARKS, Ui.paint(Color(0.20, 0.20, 0.20)))
 	_many(_tree_mesh, Slope.fir(), TREES, Stage.paint(Color.WHITE, 0.3, 0.8, true))
 	trees.resize(TREES)
 	for i in GATES:
@@ -301,7 +304,17 @@ func _process(delta: float) -> void:
 
 func refresh() -> void:
 	_slope.position.z = at
-	_snow.position = Vector3(snappedf(x, WEAVE), 0, fmod(at, WEAVE) - 34.0)
+	_snow.position = Vector3(x, 0, -34.0)
+	_snow.material_override.set_shader_parameter("moved", Vector2(0, -at))
+	_far_flakes.position.x = x
+	# Edges that bite throw snow outwards.
+	_powder.emitting = not over and (absf(turn) > 0.18 or speed > 24.0)
+	_powder.position = Vector3(x, 0.1, 0.5)
+	_powder.direction = Vector3(-signf(turn) * minf(1.0, absf(turn) * 2.5), 0.6, 1.0)
+	_powder.initial_velocity_max = 2.0 + speed * 0.14 + absf(turn) * 6.0
+	# So far away that they only seem to drift.
+	_far.position = Vector3(x * 0.9, -4.0, 0)
+	_far.rotation.y = x * 0.002
 	_lamp.position = Vector3(x, 11.0, 9.0)
 	_moon.shadow_enabled = get_tree().root.scaling_3d_scale > 0.9
 	_skier.position.x = x
@@ -343,7 +356,7 @@ func _night() -> void:
 	look.ambient_light_energy = 0.12
 	look.fog_enabled = true
 	look.fog_mode = Environment.FOG_MODE_DEPTH
-	look.fog_light_color = Color.BLACK
+	look.fog_light_color = Color(0.16, 0.16, 0.16)
 	look.fog_depth_begin = 24.0
 	look.fog_depth_end = SIGHT + 6.0
 	look.fog_depth_curve = 1.3
@@ -360,12 +373,20 @@ func _night() -> void:
 	_lamp.spot_attenuation = 0.3
 	_lamp.light_energy = 0.9
 	add_child(_lamp)
+	_far.add_child(Place.sky(Vector3(0.27, 0.16, -1.0)))
+	_far.add_child(Place.mountains(95.0, 230.0, 68.0))
+	add_child(_far)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(130, 100)
 	_snow.mesh = plane
-	var paint := Stage.paint(Color(0.42, 0.42, 0.42), 0.45, 0.75, true)
-	paint.set_shader_parameter("spots", 0.10)
-	_snow.material_override = paint
+	_snow.material_override = Place.snow(Color(0.50, 0.50, 0.50))
+	var flakes := Place.drift(Vector3(26, 14, 34), 130, Vector3(0.8, -1.8, 5.0), 0.07)
+	flakes.position = Vector3(0, 5, -8)
+	_far_flakes.add_child(flakes)
+	add_child(_far_flakes)
+	_powder.position = Vector3(0, 0.1, 0.5)
+	_powder.emitting = false
+	add_child(_powder)
 	_snow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_snow)
 

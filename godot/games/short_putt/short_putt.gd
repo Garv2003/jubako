@@ -5,6 +5,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 
@@ -84,6 +85,7 @@ func _ready() -> void:
 			if line != "":
 				_all.append(JSON.parse_string(line))
 	restart()
+	Scenes.set_up(self)
 
 
 ## Three holes from each group, so a round always gets harder.

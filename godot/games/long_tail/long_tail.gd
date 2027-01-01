@@ -8,9 +8,12 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
-const Figures := preload("res://shared/figures.gd")
+const Stage := preload("res://shared/stage/lamp_stage.gd")
+const Clay := preload("res://shared/stage/clay.gd")
+const Snake := preload("res://games/long_tail/snake.gd")
 
 const FIELD := Vector2(9.0, 12.4)
+const TILE := 8.0 / 9.0  # stones to a unit: the field is then 8 by 11 of them
 const WIDTH := 0.46
 const GAP := 0.1  # between two points of the tail
 const NECK := 13  # points behind the head that can not be hit
@@ -25,8 +28,6 @@ const CUTS := 8  # every so many dots, one cuts the tail
 const BITE_TIME := 7.0  # seconds the bites stay
 const TIP := 0.1  # share of the tail, at its end, that does no harm
 const DOT_EDGE := 1.7  # dots stay this far from walls, so all can be circled
-
-const SCALE: PackedVector2Array = [Vector2(0.3, 0), Vector2(0, -0.26), Vector2(-0.3, 0), Vector2(0, 0.26)]  # a mark on the back
 
 var rng := RandomNumberGenerator.new()
 var head := Vector2.ZERO
@@ -52,14 +53,17 @@ var _finger := -1
 var _aim := Vector2.ZERO
 var _time := 0.0
 var _loop_from := 0.0
-var _box := StyleBoxFlat.new()
+var _laid := 0  # points of the tail there have ever been
+var _drawn := [-1, -1]
+var _stage := Stage.new()
+var _snake := Snake.new()
+var _berry := Node3D.new()
+var _crumbs: MultiMeshInstance3D
 
 
 func _ready() -> void:
 	hud.setup(self, "long_tail", "LONG TAIL", "HOLD WHERE THE RIBBON SHOULD GO")
-	_box.draw_center = false
-	_box.set_border_width_all(5)
-	_box.set_corner_radius_all(18)
+	_furnish()
 	restart()
 
 
@@ -70,6 +74,7 @@ func restart() -> void:
 	tail.clear()
 	for i in range(int(START_LENGTH / GAP), -1, -1):
 		tail.append(head + Vector2(0, i * GAP))
+	_laid = tail.size()
 	_grow = 0.0
 	bites.clear()
 	bite_time = 0.0
@@ -163,6 +168,7 @@ func advance(delta: float, turn: float) -> void:
 
 	if head.distance_to(tail[-1]) >= GAP:
 		tail.append(head)
+		_laid += 1
 		if _grow > 0.0:
 			_grow -= GAP
 			length += GAP
@@ -251,8 +257,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	var turn := Input.get_axis("ui_left", "ui_right")
 	if turn == 0.0 and _finger != -1:
-		var board := hud.fit(FIELD)
-		var point := (_aim - board.position) * FIELD.x / board.size.x
+		var point := _stage.floor_2d(1.0 / TILE).affine_inverse() * _aim
 		# Right under the finger the ribbon goes straight on.
 		if point.distance_to(head) > 0.5:
 			turn = turn_to(point)
@@ -260,13 +265,59 @@ func _process(delta: float) -> void:
 	refresh()
 
 
+func _furnish() -> void:
+	_stage.flat = true
+	_stage.trim = -0.1
+	add_child(_stage)
+	_stage.build(Vector2i((FIELD * TILE).round()), {})
+	_stage.add_child(_snake)
+	_snake.setup(_stage, Ui.ACCENT, WIDTH * TILE)
+	_stage.add_child(_berry)
+	_stage.contact(_berry, 0.9)
+	_stage.halo(_berry, 1.7, Ui.ACCENT)
+	var skin := Stage.paint(Color.WHITE, 0.0, 0.25, true)
+	skin.set_shader_parameter("spots", 0.0)
+	skin.set_shader_parameter("shine", 0.45)
+	var fruit := Clay.new()
+	fruit.ball(Vector3(0, 0.25, 0), Vector3(0.27, 0.25, 0.27), Ui.ACCENT)
+	fruit.pill(Vector3(0, 0.46, 0), Vector3(0.05, 0.60, 0), 0.025, Color(0.5, 0.5, 0.5))
+	for side: float in [-1.0, 1.0]:
+		fruit.ball(Vector3(0.11 * side, 0.52, 0.02), Vector3(0.11, 0.025, 0.06), Color(0.85, 0.85, 0.85))
+	fruit.ball(Vector3(-0.11, 0.42, 0.06), Vector3(0.05, 0.03, 0.05), Color.WHITE)
+	_stage.put(fruit.mesh(), skin, _berry)
+	var crumb := Clay.new()
+	crumb.ball(Vector3(0, 0.18, 0), Vector3(0.19, 0.18, 0.19), Ui.ACCENT)
+	_crumbs = _stage.many(crumb.mesh(), skin, [])
+	_crumbs.multimesh.instance_count = 80
+	_crumbs.custom_aabb = AABB(Vector3(-20, -1, -20), Vector3(40, 3, 40))
+
+
+## A place on the field, on the stage.
+func _on(at: Vector2) -> Vector3:
+	return _stage.spot(at * TILE - Vector2(0.5, 0.5))
+
+
 func refresh() -> void:
+	_stage.fit(hud.area(), get_viewport_rect().size)
+	if _drawn != [_laid, tail.size()]:
+		_drawn = [_laid, tail.size()]
+		var line := PackedVector3Array()
+		for at in tail:
+			line.append(_on(at))
+		_snake.lay(line, _laid)
+	_snake.look(_on(head), angle, clampf(sin(_time * 3.0) * 3.0 - 1.8, 0.0, 1.0))
+	_berry.position = _on(dot)
+	_berry.rotation.y = _time * 0.8
+	_berry.scale = Vector3.ONE * TILE * (1.25 + 0.08 * sin(_time * 8.0) if looped else 1.0)
+	var left := clampf(bite_time, 0.0, 1.0)
+	_crumbs.multimesh.visible_instance_count = mini(bites.size(), 80)
+	for i in mini(bites.size(), 80):
+		_crumbs.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * maxf(0.05, left)), _on(bites[i])))
 	queue_redraw()
 
 
 func to_screen(at: Vector2) -> Vector2:
-	var board := hud.fit(FIELD)
-	return board.position + at * board.size.x / FIELD.x
+	return _stage.project(_on(at))
 
 
 ## For the hand in shared/ghost.gd.
@@ -274,52 +325,22 @@ func show_how() -> Array:
 	return [PackedVector2Array([to_screen(head + Vector2.from_angle(angle)), to_screen(dot)])]
 
 
+## What lies flat on the floor: the circle to make, and the edge when it is touched.
 func _draw() -> void:
-	var board := hud.fit(FIELD)
-	var unit := board.size.x / FIELD.x
-	_box.border_color = Color.WHITE if _danger > 0.0 else Ui.DIM
-	draw_style_box(_box, board.grow(6))
-
-	var line := tail.duplicate()
-	line.append(head)
-	line = Transform2D(Vector2(unit, 0), Vector2(0, unit), board.position) * line
-	# Thin at the tip, and patterned along the back.
-	var long := line.size()
-	var thin := mini(long - 1, 14)
-	for i in thin:
-		draw_circle(line[i], WIDTH * unit * lerpf(0.12, 0.5, float(i) / thin), Color.WHITE, true, -1.0, true)
-	if long - thin >= 2:
-		draw_polyline(line.slice(thin), Color.WHITE, WIDTH * unit, true)
-	var gone := 0.0
-	for i in range(long - 2, thin, -1):
-		gone += line[i].distance_to(line[i + 1])
-		if gone > WIDTH * unit * 0.95:
-			gone = 0.0
-			Figures.mark(self, Figures.place(line[i], (line[i + 1] - line[i]).angle(), WIDTH * unit), SCALE, Color.BLACK)
-	var left := clampf(bite_time, 0.0, 1.0)
-	for bite in bites:
-		draw_circle(board.position + bite * unit, unit * 0.2 * left + 5.0, Color.BLACK, true, -1.0, true)
-		draw_circle(board.position + bite * unit, unit * 0.2 * left, Ui.ACCENT, true, -1.0, true)
-	# The dot and the head get a black edge, as their colour is weak on white.
-	var at := board.position + dot * unit
+	draw_set_transform_matrix(_stage.floor_2d(1.0 / TILE))
+	if _danger > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, FIELD), Color.WHITE, false, 0.09)
 	if looped:
-		draw_circle(at, unit * 0.67 + 6.0, Color.BLACK, true, -1.0, true)
-		draw_circle(at, unit * (0.42 + 0.04 * sin(_time * 8.0)), Ui.ACCENT, true, -1.0, true)
-		draw_circle(at, unit * 0.62, Ui.ACCENT, false, unit * 0.1, true)
+		draw_arc(dot, 0.62, 0.0, TAU, 48, Ui.ACCENT, 0.1, true)
 	else:
-		draw_circle(at, unit * 0.24 + 6.0, Color.BLACK, true, -1.0, true)
-		draw_circle(at, unit * 0.24, Ui.ACCENT, true, -1.0, true)
-		draw_circle(at, unit * 0.62, Color(0.45, 0.45, 0.45), false, unit * 0.05, true)
+		draw_arc(dot, 0.62, 0.0, TAU, 48, Color(0.55, 0.55, 0.55), 0.05, true)
 		if absf(turned) > 0.3:
 			# The part of the circle already made.
-			draw_arc(at, unit * 0.62, _loop_from, _loop_from + turned, 40, Color.BLACK, unit * 0.1 + 12.0, true)
-			draw_arc(at, unit * 0.62, _loop_from, _loop_from + turned, 40, Ui.ACCENT, unit * 0.1, true)
-
+			draw_arc(dot, 0.62, _loop_from, _loop_from + turned, 40, Color.BLACK, 0.2, true)
+			draw_arc(dot, 0.62, _loop_from, _loop_from + turned, 40, Ui.ACCENT, 0.1, true)
 	if cuts():
-		# A bite taken out of it tells it from the others.
-		draw_line(at - Vector2(unit, unit) * 0.3, at + Vector2(unit, unit) * 0.3, Color.BLACK, unit * 0.12, true)
-		draw_line(at - Vector2(unit, -unit) * 0.3, at + Vector2(unit, -unit) * 0.3, Color.BLACK, unit * 0.12, true)
-
-	var nose := line[-1]
-	var ahead := Vector2.from_angle(angle) * unit
-	Figures.snake_head(self, Figures.place(nose, ahead.angle(), WIDTH * unit * 1.05), Ui.ACCENT, clampf(sin(_time * 3.0) * 3.0 - 1.8, 0.0, 1.0))
+		# A cross over it tells it from the others.
+		draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE * _stage.tile_px() * TILE, 0.0, _stage.project(_on(dot) + Vector3(0, 0.3, 0))))
+		for way: Vector2 in [Vector2(0.3, 0.3), Vector2(0.3, -0.3)]:
+			draw_line(-way, way, Color.BLACK, 0.17, true)
+			draw_line(-way * 0.9, way * 0.9, Color.WHITE, 0.08, true)

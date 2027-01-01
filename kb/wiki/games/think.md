@@ -179,7 +179,7 @@ sign until they can walk out.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Fill the bus with its own sign
-- **Uses:** `figures`, `shapes`, `save`, `grid_input`, `signs`
+- **Uses:** `shapes`, `save`, `grid_input`, `signs`
 - **Showing hand:** yes
 
 ## Short Lines (`short_lines`)

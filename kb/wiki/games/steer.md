@@ -95,7 +95,6 @@ circled first, the piece falls apart into small bites.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Hold where the ribbon should go
-- **Uses:** `figures`
 - **Showing hand:** yes
 
 ## Snowball (`gathering_snow`)
@@ -135,7 +134,7 @@ white heart of the firefly can be hit, and seeds that only brush it give light.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Drag the firefly near the bud
-- **Uses:** `figures`, `shapes`
+- **Uses:** `shapes`
 - **Showing hand:** yes
 
 ## Feel a Way (`feel_your_way`)

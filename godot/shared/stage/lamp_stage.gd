@@ -30,6 +30,7 @@ var floor_paint: ShaderMaterial:
 var trim := 0.5  # tiles at each edge that need not be seen; below 0 leaves a margin
 
 var _stones := MultiMeshInstance3D.new()
+var _sky: DirectionalLight3D  # of a backdrop, in place of the lamp's shadow
 var _rubble := MultiMeshInstance3D.new()
 var _ground := MeshInstance3D.new()
 var _ground_paint := paint(Color(0.19, 0.19, 0.19), 0.34, 0.8)
@@ -165,6 +166,11 @@ func _scatter(size: Vector2i, walls: Dictionary) -> void:
 		_rubble.multimesh.set_instance_transform(i, bits[i])
 
 
+## Makes the floor go on past the board, for a place without walls.
+func spread(by: float) -> void:
+	_ground.mesh.size = Vector2(tiles) + Vector2(by, by) * 2.0
+
+
 ## How light it is where the lamp does not reach.
 func gloom(light: float) -> void:
 	get_child(0).environment.ambient_light_energy = light
@@ -181,6 +187,50 @@ func many(mesh: Mesh, material: Material, places: Array, turned := false) -> Mul
 		var quarter := absi(hash(places[i])) % 4 if turned else 0
 		node.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, quarter * PI / 2.0), spot(Vector2(places[i]))))
 	node.material_override = material
+	add_child(node)
+	return node
+
+
+## For games that lay things out on the screen: the floor fills the whole view, and
+## `under` says where on it a point of the screen is. True when it was made anew.
+func backdrop(view: Vector2, px := 72.0) -> bool:
+	if not _fitted.is_empty() and _fitted[1] == view:
+		_sky.shadow_enabled = get_tree().root.scaling_3d_scale > 0.9
+		return false
+	flat = true
+	trim = 0.0
+	if _sky == null:
+		# A lamp's shadow picture is too coarse for so wide a floor and makes stripes.
+		_sky = DirectionalLight3D.new()
+		_sky.rotation_degrees = Vector3(-58, -38, 0)
+		_sky.light_energy = 0.62 * lit
+		_sky.light_specular = 0.3
+		_sky.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		_sky.directional_shadow_max_distance = 48.0
+		_sky.shadow_enabled = get_tree().root.scaling_3d_scale > 0.9
+		add_child(_sky)
+		lit *= 0.5
+	build(Vector2i(ceili(view.x / px) + 1, ceili(view.y / px / sin(TILT)) + 2), {}, 0)
+	fit(Rect2(view / 2.0 - Vector2(tiles) * px, Vector2(tiles) * px * 2.0), view, px)
+	return true
+
+
+func under(point: Vector2) -> Vector3:
+	var q := (point - _shift) / _focal
+	return Vector3(q.x, 0.0, q.y / sin(TILT))
+
+
+## Up to `most` of one thing, each with a place and a colour of its own.
+func copies(mesh: Mesh, material: Material, most: int) -> MultiMeshInstance3D:
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = MultiMesh.new()
+	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	node.multimesh.use_colors = true
+	node.multimesh.mesh = mesh
+	node.multimesh.instance_count = most
+	node.multimesh.visible_instance_count = 0
+	node.material_override = material
+	node.custom_aabb = AABB(Vector3(-40, -2, -40), Vector3(80, 6, 80))
 	add_child(node)
 	return node
 
@@ -216,7 +266,7 @@ func spot(tile: Vector2) -> Vector3:
 
 ## Fits the board, with half of its outer walls, into a part of the screen.
 func fit(room: Rect2, view: Vector2, widest := 140.0) -> void:
-	lamp.shadow_enabled = get_tree().root.scaling_3d_scale > 0.9
+	lamp.shadow_enabled = _sky == null and get_tree().root.scaling_3d_scale > 0.9
 	if _fitted == [room, view]:
 		return
 	_fitted = [room, view]

@@ -2,6 +2,8 @@ extends RefCounted
 ## Joins simple shapes, each in its own colour, into one mesh: a figure of twenty
 ## parts then costs one draw call.
 
+var smooth := 1.0  # less for small things there are many of
+
 var _points := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _inks := PackedColorArray()
@@ -25,8 +27,8 @@ func ball(at: Vector3, half: Vector3, color: Color) -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = 1.0
 	mesh.height = 2.0
-	mesh.radial_segments = 20 if half.x > 0.1 else 10 if half.x > 0.04 else 7
-	mesh.rings = 10 if half.x > 0.1 else 5 if half.x > 0.04 else 3
+	mesh.radial_segments = int((20 if half.x > 0.1 else 10 if half.x > 0.04 else 7) * smooth)
+	mesh.rings = int((10 if half.x > 0.1 else 5 if half.x > 0.04 else 3) * smooth)
 	add(mesh, Transform3D(Basis.from_scale(half), at), color)
 
 
@@ -34,7 +36,7 @@ func pill(from: Vector3, to: Vector3, r: float, color: Color) -> void:
 	var mesh := CapsuleMesh.new()
 	mesh.radius = r
 	mesh.height = from.distance_to(to) + r * 2.0
-	mesh.radial_segments = 12 if r > 0.03 else 6
+	mesh.radial_segments = int((12 if r > 0.03 else 6) * smooth)
 	mesh.rings = 3 if r > 0.03 else 1
 	add(mesh, Transform3D(Basis(Quaternion(Vector3.UP, (to - from).normalized())), (from + to) / 2.0), color)
 
@@ -47,6 +49,72 @@ func disc(at: Vector3, r: float, high: float, color: Color) -> void:
 	mesh.radial_segments = 24
 	mesh.rings = 0
 	add(mesh, Transform3D(Basis.IDENTITY, at), color)
+
+
+## A disc standing up, that looks along z.
+func wheel(at: Vector3, r: float, thick: float, color: Color) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = r
+	mesh.bottom_radius = r
+	mesh.height = thick
+	mesh.radial_segments = 20
+	mesh.rings = 0
+	add(mesh, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), at), color)
+
+
+func cone(low: Vector3, r: float, high: float, color: Color, sides := 12) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = r
+	mesh.height = high
+	mesh.radial_segments = sides
+	mesh.rings = 0
+	add(mesh, Transform3D(Basis.IDENTITY, low + Vector3(0, high / 2.0, 0)), color)
+
+
+## A cone with points, as the branches of a fir: `deep` is how far in the gaps go.
+func star(low: Vector3, r: float, high: float, points: int, deep: float, turn: float, color: Color) -> void:
+	for i in points * 2:
+		var a := Vector2.from_angle(turn + PI * i / points) * r * (deep if i % 2 else 1.0)
+		var b := Vector2.from_angle(turn + PI * (i + 1) / points) * r * (1.0 if i % 2 else deep)
+		var first := _points.size()
+		var corners := [low + Vector3(a.x, 0.08 if i % 2 else -0.06, a.y), low + Vector3(0, high, 0), low + Vector3(b.x, -0.06 if i % 2 else 0.08, b.y)]
+		var out: Vector3 = (corners[2] - corners[0]).cross(corners[1] - corners[0]).normalized()
+		for point: Vector3 in corners:
+			_points.append(point)
+			_normals.append(out if out.y > 0.0 else -out)
+			_inks.append(color)
+		_order.append_array([first, first + 2, first + 1, first, first + 1, first + 2])
+
+
+## A ball turned round the upright line.
+func turned_ball(at: Vector3, half: Vector3, angle: float, color: Color) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.radial_segments = 16
+	mesh.rings = 6
+	add(mesh, Transform3D(Basis(Vector3.UP, angle) * Basis.from_scale(half), at), color)
+
+
+## A bent line lying flat, as for a smile.
+func arc(at: Vector3, r: float, from: float, to: float, thick: float, color: Color) -> void:
+	for i in 6:
+		var a := Vector2.from_angle(lerpf(from, to, i / 6.0)) * r
+		var b := Vector2.from_angle(lerpf(from, to, (i + 1) / 6.0)) * r
+		pill(at + Vector3(a.x, 0, a.y), at + Vector3(b.x, 0, b.y), thick, color)
+
+
+## A blade of grass, seen from both sides.
+func blade(low: Vector3, top: Vector3, wide: float, color: Color) -> void:
+	var side := (top - low).cross(Vector3.UP).normalized() * wide / 2.0
+	var first := _points.size()
+	for point: Vector3 in [low - side, low + side, top]:
+		_points.append(point)
+		_normals.append(Vector3.UP)
+		_inks.append(color * (0.45 if point != top else 1.0))
+		_inks[-1].a = 1.0
+	_order.append_array([first, first + 1, first + 2, first, first + 2, first + 1])
 
 
 func box(at: Vector3, size: Vector3, r: float, color: Color) -> void:

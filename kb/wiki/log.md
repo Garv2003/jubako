@@ -31,3 +31,6 @@ A trial, see [[decisions/0007-lamp-stage]].
 
 ## [2027-01-01] phase | 0.6.0: four more games under the lamp
 maze, munch_maze, feel_your_way and soft_shoes, with new characters, cracked stone and furniture. See [[decisions/0007-lamp-stage]].
+
+## [2027-01-01] phase | 0.7.0: the first ten games are all in 3D, and softer buttons
+long_tail, ski_line, bus_queue, picture_belt and thick_of_it. Buttons look like keys with a thick lower edge (`Ui.key`). See [[decisions/0007-lamp-stage]].

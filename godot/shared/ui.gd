@@ -33,19 +33,37 @@ static func button(text: String, kind := Kind.PLAIN) -> Button:
 
 
 static func style(node: Button, kind: Kind) -> void:
-	var fill: Color = [Color.WHITE, ACCENT, Color.BLACK, Color.BLACK, Color.TRANSPARENT][kind]
-	var edge: Color = [Color.WHITE, ACCENT, Color.WHITE, Color.BLACK, Color.BLACK][kind]
-	node.add_theme_stylebox_override("normal", box(fill, edge, 4, 24))
-	node.add_theme_stylebox_override("hover", box(fill, edge, 4, 24))
-	node.add_theme_stylebox_override("pressed", box(DIM, edge, 4, 24))
-	var focus := box(Color.TRANSPARENT, [Color.WHITE, Color.WHITE, ACCENT, Color.BLACK, Color.BLACK][kind], 6, 30)
+	var fill: Color = [Color(0.95, 0.95, 0.95), ACCENT, Color(0.13, 0.13, 0.13), Color.BLACK, Color.TRANSPARENT][kind]
+	for state in ["normal", "hover", "pressed"]:
+		node.add_theme_stylebox_override(state, key(fill.lightened(0.07) if state == "hover" and kind != Kind.INK else fill, kind, state == "pressed"))
+	var focus := box(Color.TRANSPARENT, [Color.WHITE, Color.WHITE, ACCENT, Color.BLACK, Color.BLACK][kind], 6, 38)
 	focus.draw_center = false
 	focus.set_expand_margin_all(9)
 	node.add_theme_stylebox_override("focus", focus)
 	var ink := Color.WHITE if kind in [Kind.OUTLINE, Kind.DARK] else Color.BLACK
 	for state in ["font_color", "font_hover_color", "font_focus_color", "font_hover_pressed_color"]:
 		node.add_theme_color_override(state, ink)
-	node.add_theme_color_override("font_pressed_color", Color.WHITE)
+	node.add_theme_color_override("font_pressed_color", ink)
+
+
+## A button like a soft key: a thick lower edge that goes away when it is pressed.
+static func key(fill: Color, kind: Kind, down := false) -> StyleBoxFlat:
+	var look := box(fill, Color.BLACK if kind == Kind.INK else fill.darkened(0.42), 4 if kind == Kind.INK else 0, 30)
+	if kind == Kind.OUTLINE:
+		look.border_color = Color(0.42, 0.42, 0.42)
+		look.set_border_width_all(3)
+	if kind == Kind.DARK:
+		look.border_color = Color(0.3, 0.3, 0.3)
+	look.border_width_bottom = 4 if down else 9
+	look.corner_detail = 10
+	look.content_margin_top = 8.0 if down else 2.0
+	look.content_margin_bottom = 4.0 if down else 10.0
+	look.content_margin_left = 14.0
+	look.content_margin_right = 14.0
+	if down:
+		look.bg_color = fill.darkened(0.18) if fill.a > 0.0 else Color(0, 0, 0, 0.15)
+		look.expand_margin_top = -4.0
+	return look
 
 
 ## Games write in capitals; people read this more easily: "Tap to swap".

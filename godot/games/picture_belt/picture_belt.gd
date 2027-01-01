@@ -12,6 +12,8 @@ const Hud := preload("res://shared/hud.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Save := preload("res://shared/save.gd")
 const Signs := preload("res://shared/signs.gd")
+const Stage := preload("res://shared/stage/lamp_stage.gd")
+const Yard := preload("res://games/picture_belt/yard.gd")
 const Belt := preload("res://games/picture_belt/belt.gd")
 
 const HINT := "SEND A CART TO TAKE ITS SIGN"
@@ -60,9 +62,28 @@ var _undo := _make_button("Undo", undo)
 var _hint := _make_button("Hint", hint)
 var _reset := _make_button("Start over", restart)
 var _font: Font
+var _stage := Stage.new()
+var _blocks: Yard.Blocks
+var _flying: Yard.Blocks  # those just taken, and the picture at the end
+var _carts: Yard.Carts
+var _sent: Yard.Carts
+var _band: MeshInstance3D
+var _list := []  # of carts to show
+var _pads: MultiMeshInstance3D
 
 
 func _ready() -> void:
+	_stage.lit = 0.85
+	add_child(_stage)
+	_stage.floor_paint.set_shader_parameter("tint", Color(0.14, 0.14, 0.14))
+	_blocks = Yard.Blocks.new(_stage, SIDE * SIDE)
+	_flying = Yard.Blocks.new(_stage, SIDE * SIDE + 8)
+	_carts = Yard.Carts.new(_stage, 20)
+	_sent = Yard.Carts.new(_stage, 1)
+	var metal := Stage.paint(Color.WHITE, 0.3, 0.5, true)
+	_band = _stage.put(null, metal)
+	_pads = _stage.copies(Yard.pad(), metal, Belt.PLACES)
+	_pads.multimesh.visible_instance_count = Belt.PLACES
 	for node: Node2D in [self, _picture, _yard]:
 		Shapes.prepare(node)
 	_picture.show_behind_parent = true
@@ -287,12 +308,15 @@ func _process(delta: float) -> void:
 
 
 func refresh() -> void:
+	if _stage.backdrop(get_viewport_rect().size):
+		_box = Rect2()
 	var room := hud.area()
 	var tile := floorf(minf((minf(room.size.x, 640.0) - LANE * 2.0) / SIDE, (room.size.y - 376.0 - LANE * 2.0) / SIDE))
 	var top := room.position.y + maxf(0.0, (room.size.y - HIGH) / 2.0)
 	var box := Rect2(room.get_center().x - tile * SIDE / 2.0, top + LANE, tile * SIDE, tile * SIDE)
 	if box != _box:
 		_box = box
+		_lay_out()
 		_picture.queue_redraw()
 		_yard.queue_redraw()
 		_moving = true
@@ -333,20 +357,30 @@ func _belt_at(step: float) -> Vector2:
 	return Vector2(_box.position.x - out, _box.position.y + along)
 
 
+## Puts the belt and the pads where the layout of the screen wants them.
+func _lay_out() -> void:
+	var px := _stage.tile_px()
+	_band.mesh = Yard.belt(Vector2(_box.size.x, _box.size.y / sin(Stage.TILT)) / px, LANE / px)
+	_band.position = _stage.under(_box.get_center())
+	for i in Belt.PLACES:
+		var rect := _spot(Belt.LINES + i)
+		_pads.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * CART / px), _stage.under(Vector2(rect.get_center().x, rect.end.y + 2.0))))
+		_pads.multimesh.set_instance_color(i, Color.WHITE)
+
+
 func _draw_picture() -> void:
 	var tile := _box.size.x / SIDE
-	# The belt: a band with a groove, and arrows that show the way.
-	var band := _box.grow(LANE / 2.0)
-	_picture.draw_rect(band, Color(0.2, 0.2, 0.2), false, LANE - 12.0)
 	for i in 8:
 		var step := i * 5 + 2.0
 		var at := _belt_at(step)
 		var way := (_belt_at(step + 0.1) - at).normalized()
 		var side := way.orthogonal()
 		_picture.draw_polyline(PackedVector2Array([at - way * 7.0 + side * 12.0, at + way * 7.0, at - way * 7.0 - side * 12.0]), Color(0.5, 0.5, 0.5), 5.0)
+	var list := []
 	for i in cells.size():
 		if _seen_cells[i] >= 0:
-			Shapes.tile(_picture, _centre(i), tile - 3.0, 0.16, Signs.PAPER[_seen_cells[i]])
+			list.append([_centre(i), tile - 3.0, Signs.PAPER[_seen_cells[i]].srgb_to_linear()])
+	_blocks.show(list)
 	for sign in Signs.COUNT:
 		for i in cells.size():
 			if _seen_cells[i] == sign:
@@ -359,11 +393,11 @@ func _centre(cell: int) -> Vector2:
 
 ## Five waiting places and three lines. Carts that would take nothing are grey.
 func _draw_yard() -> void:
+	_list = []
 	for spot in Belt.LINES + Belt.PLACES:
 		var rect := _spot(spot)
 		var cart := cart_at(spot)
 		if spot >= Belt.LINES:
-			_yard.draw_rect(Rect2(rect.position.x, rect.end.y + 6.0, rect.size.x, 6.0), Color.WHITE)
 			if cart.is_empty() or (spot - Belt.LINES == _park and not _cart.is_empty()):
 				Shapes.ring(_yard, rect.get_center() + Vector2(0, 14), 24.0, 0.1, Ui.DIM)
 				continue
@@ -372,7 +406,7 @@ func _draw_yard() -> void:
 		var at := rect.get_center()
 		if spot == _no:
 			at.x += sin(_no_for * 60.0) * 6.0
-		_draw_cart(_yard, at, CART, cart, Color.WHITE if _useful[spot] > 0 else Color(0.5, 0.5, 0.5))
+		_draw_cart(_yard, at, CART, cart, Color.WHITE if _useful[spot] > 0 else Color(0.46, 0.46, 0.46))
 		if _useful[spot] == cart[1]:
 			Shapes.bar(_yard, Rect2(at + Vector2(-32, CART / 2.0 - 7.0), Vector2(64, 7)), 3.0, Color.BLACK)
 			Shapes.bar(_yard, Rect2(at + Vector2(-30, CART / 2.0 - 5.0), Vector2(60, 10)), 3.0, Ui.ACCENT)
@@ -382,14 +416,12 @@ func _draw_yard() -> void:
 			_draw_cart(_yard, under, 62.0, lines[line][i], Color(0.5, 0.5, 0.5))
 			under.y += 66.0
 		if lines[line].size() > 3:
-			_yard.draw_string(_font, under + Vector2(-35, -11), "+%d" % (lines[line].size() - 3), HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(0.7, 0.7, 0.7))
+			_yard.draw_string(_font, under + Vector2(-35, -11), "+%d" % (lines[line].size() - 3), HORIZONTAL_ALIGNMENT_CENTER, 70, 24, Color(0.8, 0.8, 0.8))
+	_carts.show(_list)
 
 
 func _draw_cart(canvas: CanvasItem, at: Vector2, side: float, cart: Array, color: Color) -> void:
-	if side > 64.0:  # those further back in line have no room for wheels
-		for x: float in [-0.27, 0.27]:
-			Shapes.disc(canvas, at + Vector2(side * x, side * 0.45), side * 0.1, color)
-	Shapes.tile(canvas, at, side, 0.2, color)
+	_list.append([at, side, color])
 	Signs.draw(canvas, cart[0], at - Vector2(0, side * 0.2), side * 0.21, Color.BLACK)
 	var size := maxi(24, int(side * 0.4))
 	canvas.draw_string(_font, at + Vector2(-side / 2.0, side * 0.4), str(cart[1]), HORIZONTAL_ALIGNMENT_CENTER, side, size, Color.BLACK)
@@ -402,23 +434,27 @@ func show_how() -> Array:
 
 func _draw() -> void:
 	var tile := _box.size.x / SIDE
+	var flying := []
 	if won and _ending > 0.0:
 		# The picture comes back for a moment, from below, as a prize.
 		for i in _whole.size():
 			var part := clampf((SHOW - _ending) * 2.6 - (SIDE - i / SIDE) * 0.13, 0.0, 1.0)
 			if part > 0.0:
 				var big := tile * (part + 0.25 * sin(part * PI))
-				Shapes.tile(self, _centre(i), big - 3.0, 0.16, Ui.ACCENT if _whole[i] == _whole[0] else Signs.PAPER[_whole[i]])
+				flying.append([_centre(i), big - 3.0, Ui.ACCENT.darkened(0.3) if _whole[i] == _whole[0] else Signs.PAPER[_whole[i]].srgb_to_linear()])
 	if places.count([]) == 1 and not won:
 		var last := _spot(Belt.LINES + places.find([])).get_center()
 		Shapes.ring(self, last + Vector2(0, 14), 26.0 + 5.0 * sin(_time * 5.0), 0.2, Color.WHITE)
 	for pop in _pops:
 		var share: float = 1.0 - pop[2] / 0.16
-		Shapes.tile(self, _centre(pop[0]), tile * (0.4 + share * 0.8), 0.2, Ui.ACCENT)
+		if flying.size() < SIDE * SIDE + 8:
+			flying.append([_centre(pop[0]) - Vector2(0, share * 14.0), tile * (1.1 - share * 0.6), Ui.ACCENT.darkened(0.35)])
+	_flying.show(flying)
+	_list = []
 	if not _cart.is_empty():
 		var at := _belt_at(clampf(_step, -0.5, SIDE * 4 - 0.5))
-		Shapes.tile(self, at, 76.0, 0.2, Color.BLACK)
-		_draw_cart(self, at, 66.0, _cart, Ui.ACCENT)
+		_draw_cart(self, at - Vector2(0, 8), 66.0, _cart, Ui.ACCENT)
+	_sent.show(_list)
 	if _show_cursor:
 		draw_rect(_spot(_cursor).grow(5.0), Ui.ACCENT, false, 6.0)
 

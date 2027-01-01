@@ -10,11 +10,12 @@ signal exit_requested
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Tilt := preload("res://shared/tilt.gd")
+const Stage := preload("res://shared/stage/lamp_stage.gd")
+const Slope := preload("res://games/ski_line/slope.gd")
 
 const GATES := 5
 const TREES := 72
 const TREES_PER_GATE := 14
-const FLECKS := 90
 const MARKS := 40
 const SIGHT := 85.0
 const EDGE := 11.0  # gates stay this close to the middle
@@ -25,7 +26,7 @@ const MISSES := 3
 const STREAK := 3  # fast lanes in a row for a free miss
 const RUN := 8  # gates of one kind in a row
 const MARK := 10  # gates between two bonuses
-const STEP := 5.0  # between the lines across the slope
+const WEAVE := 2.5  # the snow repeats after this much
 
 var rng := RandomNumberGenerator.new()
 var x := 0.0
@@ -53,12 +54,12 @@ var _smooth := 0.0
 var _lost := Ui.label("", 28)
 var _camera := Camera3D.new()
 var _slope := Node3D.new()
-var _steps := MeshInstance3D.new()
+var _snow := MeshInstance3D.new()
+var _lamp := SpotLight3D.new()
+var _moon := DirectionalLight3D.new()
 var _skier := MeshInstance3D.new()
 var _tree_mesh := MultiMesh.new()
-var _fleck_mesh := MultiMesh.new()
 var _mark_mesh := MultiMesh.new()
-var _flecks: Array[Vector2] = []
 var _shown_speed := -1
 var _kind := 0  # of the gates being set now
 var _halo := MeshInstance3D.new()
@@ -76,26 +77,26 @@ func _ready() -> void:
 	_camera.rotation_degrees.x = -27.0
 	add_child(_camera)
 	add_child(_slope)
-	_steps.mesh = _steps_mesh()
-	_steps.material_override = _paint()
-	add_child(_steps)
-	_many(_fleck_mesh, _flat_mesh(0.09, 0.9, 0.0), FLECKS)
-	_many(_mark_mesh, _flat_mesh(0.1, 0.8, 0.2), MARKS)
-	_many(_tree_mesh, _pine_mesh(), TREES)
+	_night()
+	_many(_mark_mesh, _flat_mesh(0.12, 1.0, 0.2), MARKS, Ui.paint(Color(0.05, 0.05, 0.05)))
+	_many(_tree_mesh, Slope.fir(), TREES, Stage.paint(Color.WHITE, 0.3, 0.8, true))
 	trees.resize(TREES)
-	_flecks.resize(FLECKS)
 	for i in GATES:
-		var paint := _paint()
+		var paint := Stage.paint(Color.WHITE, 0.0, 0.5, true)
+		paint.set_shader_parameter("spots", 0.0)
 		var gate := {"paint": paint}
 		for side in ["left", "right"]:
 			var node := MeshInstance3D.new()
-			node.mesh = _pole_mesh(1.0 if side == "left" else -1.0)
+			node.mesh = Slope.gate(1.0 if side == "left" else -1.0, FLAG, Ui.ACCENT)
 			node.material_override = paint
 			_slope.add_child(node)
 			gate[side] = node
 		gates.append(gate)
-	_skier.mesh = _skier_mesh()
-	_skier.material_override = _paint()
+	_skier.mesh = Slope.skier(Ui.ACCENT)
+	var suit := Stage.paint(Color.WHITE, 0.1, 0.5, true)
+	suit.set_shader_parameter("spots", 0.2)
+	suit.set_shader_parameter("shine", 0.25)
+	_skier.material_override = suit
 	add_child(_skier)
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.95
@@ -133,8 +134,6 @@ func restart() -> void:
 		_tree_mesh.set_instance_transform(i, Transform3D(Basis(), Vector3(0, 0, 1000)))
 	for i in MARKS:
 		_mark_mesh.set_instance_transform(i, Transform3D(Basis(), Vector3(0, 0, 1000)))
-	for i in FLECKS:
-		_place_fleck(i, rng.randf_range(-12.0, SIGHT))
 	var before := Vector2.ZERO
 	for gate in gates:
 		_place(gate, before)
@@ -302,140 +301,88 @@ func _process(delta: float) -> void:
 
 func refresh() -> void:
 	_slope.position.z = at
-	_steps.position = Vector3(x, 0, fmod(at, STEP))
+	_snow.position = Vector3(snappedf(x, WEAVE), 0, fmod(at, WEAVE) - 34.0)
+	_lamp.position = Vector3(x, 11.0, 9.0)
+	_moon.shadow_enabled = get_tree().root.scaling_3d_scale > 0.9
 	_skier.position.x = x
 	_skier.rotation = Vector3(0, -turn, -turn * 0.55)
 	_halo.visible = saved
 	# A wider view at speed makes it feel fast.
-	_camera.fov = lerpf(_camera.fov, 54.0 + 9.0 * clampf((speed - 13.0) / 34.0, 0.0, 1.0), 0.05)
+	# In a wide window the height counts, or the score would stand on the snow.
+	var view := get_viewport().get_visible_rect().size
+	var wide := view.x > view.y * 0.8
+	if wide != (_camera.keep_aspect == Camera3D.KEEP_HEIGHT):
+		_camera.keep_aspect = Camera3D.KEEP_HEIGHT if wide else Camera3D.KEEP_WIDTH
+		_camera.fov = 78.0 if wide else 56.0
+	_camera.fov = lerpf(_camera.fov, (76.0 if wide else 54.0) + 9.0 * clampf((speed - 13.0) / 34.0, 0.0, 1.0), 0.05)
 	_camera.position = Vector3(x * 0.88 + gates[0].x * 0.12, 7.6, 9.6)
 	if kmh() != _shown_speed:
 		_shown_speed = kmh()
 		hud.title.text = "%d km/h" % _shown_speed
 	for i in gates.size():
-		var light := maxf(_light(gates[i].at), 0.85 if i == 0 else 0.5 if i == 1 else 0.0)
-		gates[i].paint.albedo_color = Color(light, light, light)
+		# The next gate shines most, so the way is plain.
+		gates[i].paint.set_shader_parameter("shine", 0.65 if i == 0 else 0.4 if i == 1 else 0.2)
 	for i in TREES:
 		# A tree that has been passed would only hide the skier.
-		var light := _light(trees[i].y) * clampf(1.0 + (trees[i].y - at - 1.0) / 5.0, 0.5, 1.0)
+		var light := clampf(1.0 + (trees[i].y - at - 1.0) / 5.0, 0.5, 1.0)
 		_tree_mesh.set_instance_color(i, Color(light, light, light))
-	for i in FLECKS:
-		if _flecks[i].y < at - 12.0:
-			_place_fleck(i, at + SIGHT)
-		var light := _light(_flecks[i].y) * 0.4
-		_fleck_mesh.set_instance_color(i, Color(light, light, light))
 	if at - _marked > 0.8:
 		_marked = at
 		_mark_mesh.set_instance_transform(_next_mark, Transform3D(Basis(Vector3.UP, -turn), Vector3(x, 0.01, -at)))
 		_next_mark = (_next_mark + 1) % MARKS
 
 
-func _light(down: float) -> float:
-	return _fade(1.0 - (down - at) / SIGHT, 0.5)
+## Snow under the moon, a lamp that goes with the skier, and dark further down.
+func _night() -> void:
+	var world := WorldEnvironment.new()
+	var look := Environment.new()
+	look.background_mode = Environment.BG_COLOR
+	look.background_color = Color.BLACK
+	look.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	look.ambient_light_color = Color.WHITE
+	look.ambient_light_energy = 0.12
+	look.fog_enabled = true
+	look.fog_mode = Environment.FOG_MODE_DEPTH
+	look.fog_light_color = Color.BLACK
+	look.fog_depth_begin = 24.0
+	look.fog_depth_end = SIGHT + 6.0
+	look.fog_depth_curve = 1.3
+	world.environment = look
+	add_child(world)
+	_moon.rotation_degrees = Vector3(-38, -48, 0)
+	_moon.light_energy = 0.42
+	_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_moon.directional_shadow_max_distance = 48.0
+	add_child(_moon)
+	_lamp.rotation_degrees.x = -33.0
+	_lamp.spot_range = 70.0
+	_lamp.spot_angle = 30.0
+	_lamp.spot_attenuation = 0.3
+	_lamp.light_energy = 0.9
+	add_child(_lamp)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(130, 100)
+	_snow.mesh = plane
+	var paint := Stage.paint(Color(0.42, 0.42, 0.42), 0.45, 0.75, true)
+	paint.set_shader_parameter("spots", 0.10)
+	_snow.material_override = paint
+	_snow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_snow)
 
 
-## Bright up close and never darker than Ui.DIM, except while coming into sight.
-static func _fade(near: float, least: float) -> float:
-	near = clampf(near, 0.0, 1.0)
-	return lerpf(least, 1.0, near * near) * minf(1.0, near * 7.0)
-
-
-func _place_fleck(i: int, down: float) -> void:
-	_flecks[i] = Vector2(x + rng.randf_range(-24, 24), down)
-	_fleck_mesh.set_instance_transform(i, Transform3D(Basis(), Vector3(_flecks[i].x, 0, -down)))
-
-
-static func _paint() -> StandardMaterial3D:
-	var paint := Ui.paint(Color.WHITE)
-	paint.vertex_color_use_as_albedo = true
-	return paint
-
-
-func _many(many: MultiMesh, mesh: Mesh, count: int) -> void:
+func _many(many: MultiMesh, mesh: Mesh, count: int, paint: Material) -> void:
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_colors = true
 	many.mesh = mesh
 	many.instance_count = count
-	var grey := Color(0.34, 0.34, 0.34)
 	for i in count:
-		many.set_instance_color(i, grey)
+		many.set_instance_color(i, Color.WHITE)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
-	node.material_override = _paint()
+	node.material_override = paint
 	# Its own bounds are only worked out now and then, and these always show.
 	node.custom_aabb = AABB(Vector3(-1e6, -10, -1e6), Vector3(2e6, 20, 2e6))
 	_slope.add_child(node)
-
-
-## Light is painted into the corners, so nothing needs a real light.
-static func _face(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
-	var normal := (c - a).cross(b - a).normalized()
-	var light := clampf(0.62 + normal.dot(Vector3(-0.35, 0.3, 0.2)), 0.5, 1.0)
-	for point in [a, b, c]:
-		tool.set_color(Color(color.r * light, color.g * light, color.b * light))
-		tool.add_vertex(point)
-
-
-static func _box(tool: SurfaceTool, centre: Vector3, size: Vector3, color: Color) -> void:
-	# A black shell seen only from inside keeps the accent apart from white trees.
-	if color.s > 0.0:
-		_sides(tool, centre, size + Vector3.ONE * 0.12, Color.BLACK, -1.0)
-	_sides(tool, centre, size, color, 1.0)
-
-
-static func _sides(tool: SurfaceTool, centre: Vector3, size: Vector3, color: Color, turned: float) -> void:
-	for axis in 3:
-		for side in [-1.0, 1.0]:
-			var out := Vector3.ZERO
-			out[axis] = side * size[axis] / 2.0
-			var u := Vector3.ZERO
-			u[(axis + 1) % 3] = size[(axis + 1) % 3] / 2.0
-			var v := Vector3.ZERO
-			v[(axis + 2) % 3] = turned * side * size[(axis + 2) % 3] / 2.0
-			var mid := centre + out
-			_face(tool, mid - u - v, mid - u + v, mid + u + v, color)
-			_face(tool, mid - u - v, mid + u + v, mid + u - v, color)
-
-
-static func _pine_mesh() -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_box(tool, Vector3(0, 0.3, 0), Vector3(0.3, 0.6, 0.3), Color(0.6, 0.6, 0.6))
-	for tier in 3:
-		var low := 0.5 + tier * 0.8
-		var wide := 1.05 - tier * 0.25
-		for i in 7:
-			var a := Vector3.BACK.rotated(Vector3.UP, i * TAU / 7) * wide + Vector3.UP * low
-			var b := Vector3.BACK.rotated(Vector3.UP, (i + 1) * TAU / 7) * wide + Vector3.UP * low
-			_face(tool, a, Vector3.UP * (low + 1.35), b, Color.WHITE)
-	return tool.commit()
-
-
-## A pole whose flag hangs inwards over the fast lane, to the right if `way` is 1.
-static func _pole_mesh(way: float) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_box(tool, Vector3(0, 1.3, 0), Vector3(0.2, 2.6, 0.2), Ui.ACCENT.lightened(0.2))
-	_box(tool, Vector3(way * FLAG / 2.0, 2.2, 0), Vector3(FLAG, 0.7, 0.06), Ui.ACCENT.lightened(0.1))
-	for i in 3:
-		_box(tool, Vector3(way * (0.2 + i * 0.33), 0.02, 0), Vector3(0.2, 0.03, 1.6), Ui.ACCENT)
-	return tool.commit()
-
-
-## Lines across the slope. They slide by one step and start again.
-static func _steps_mesh() -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 20:
-		var z := -i * STEP
-		var light := 0.2 * pow(1.0 - i / 20.0, 1.3)
-		var wide := Vector3(80, 0, 0)
-		var a := Vector3(-40, -0.05, z)
-		var b := a + Vector3.BACK * 0.14
-		for point in [a, a + wide, b + wide, a, b + wide, b]:
-			tool.set_color(Color(light, light, light))
-			tool.add_vertex(point)
-	return tool.commit()
 
 
 ## Two flat strips on the snow, `apart` from the middle; one if that is 0.
@@ -449,63 +396,3 @@ static func _flat_mesh(wide: float, long: float, apart: float) -> ArrayMesh:
 			tool.set_color(Color.WHITE)
 			tool.add_vertex(point)
 	return tool.commit()
-
-
-static func _skier_mesh() -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var suit := Ui.ACCENT
-	var dark := Ui.ACCENT.darkened(0.3)
-	for side: float in [-1.0, 1.0]:
-		# Skis with tips that turn up.
-		_box(tool, Vector3(side * 0.2, 0.05, -0.05), Vector3(0.15, 0.06, 1.8), Color.WHITE)
-		_limb(tool, Vector3(side * 0.2, 0.06, -0.92), Vector3(side * 0.2, 0.26, -1.18), 0.07, 0.04, Color.WHITE)
-		_limb(tool, Vector3(side * 0.2, 0.16, 0.05), Vector3(side * 0.2, 0.18, -0.14), 0.13, 0.12, Color(0.3, 0.3, 0.3))
-		# Bent knees, as on a real slope.
-		_limb(tool, Vector3(side * 0.2, 0.22, 0.05), Vector3(side * 0.24, 0.55, -0.16), 0.12, 0.14, dark)
-		_limb(tool, Vector3(side * 0.24, 0.55, -0.16), Vector3(side * 0.15, 0.80, 0.16), 0.14, 0.17, dark)
-		_limb(tool, Vector3(side * 0.30, 1.30, 0.0), Vector3(side * 0.52, 1.00, 0.10), 0.13, 0.11, suit)
-		_limb(tool, Vector3(side * 0.52, 1.00, 0.10), Vector3(side * 0.56, 0.95, -0.24), 0.11, 0.10, suit)
-		_limb(tool, Vector3(side * 0.56, 0.95, -0.26), Vector3(side * 0.56, 0.95, -0.30), 0.12, 0.12, Color.WHITE)
-		_limb(tool, Vector3(side * 0.56, 1.06, -0.32), Vector3(side * 0.68, 0.34, 0.75), 0.025, 0.02, Color(0.8, 0.8, 0.8))
-	_limb(tool, Vector3(0, 0.84, 0.14), Vector3(0, 1.26, -0.02), 0.25, 0.30, suit)
-	_limb(tool, Vector3(0, 0.98, 0.34), Vector3(0, 1.22, 0.28), 0.15, 0.15, Color.WHITE)
-	_limb(tool, Vector3(-0.1, 1.47, 0.0), Vector3(0.1, 1.47, 0.0), 0.13, 0.13, Color.WHITE)
-	_limb(tool, Vector3(0.05, 1.46, 0.12), Vector3(0.20, 1.42, 0.55), 0.09, 0.05, Color.WHITE)
-	_limb(tool, Vector3(0, 1.68, -0.02), Vector3(0, 1.74, 0.0), 0.23, 0.23, suit)
-	_limb(tool, Vector3(-0.2, 1.68, 0.03), Vector3(0.2, 1.68, 0.03), 0.09, 0.09, Color(0.15, 0.15, 0.15))
-	_limb(tool, Vector3(0, 1.97, 0.0), Vector3(0, 2.0, 0.0), 0.08, 0.08, Color.WHITE)
-	return tool.commit()
-
-
-## A round limb from `a` to `b` with ball ends, and a black shell round it.
-static func _limb(tool: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, color: Color) -> void:
-	_pill(tool, a, b, ra + 0.045, rb + 0.045, Color.BLACK, true)
-	_pill(tool, a, b, ra, rb, color, false)
-
-
-static func _pill(tool: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, color: Color, inside: bool) -> void:
-	const ROUND := 10
-	var up := (b - a).normalized()
-	var u := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.BACK).normalized()
-	var v := up.cross(u)
-	var rows: Array[PackedVector3Array] = []
-	for i in 8:
-		var low := i < 4
-		var turn := -PI / 2.0 + (i if low else i - 1) * PI / 6.0
-		var middle := a if low else b
-		var r := ra if low else rb
-		var row := PackedVector3Array()
-		for k in ROUND + 1:
-			var round := TAU * k / ROUND
-			row.append(middle + up * sin(turn) * r + (u * cos(round) + v * sin(round)) * cos(turn) * r)
-		rows.append(row)
-	for i in 7:
-		for k in ROUND:
-			for three: Array in [[rows[i][k], rows[i + 1][k], rows[i + 1][k + 1]], [rows[i][k], rows[i + 1][k + 1], rows[i][k + 1]]]:
-				if (three[1] - three[0]).cross(three[2] - three[0]).length_squared() < 1e-12:
-					continue
-				if inside:
-					_face(tool, three[0], three[2], three[1], color)
-				else:
-					_face(tool, three[0], three[1], three[2], color)

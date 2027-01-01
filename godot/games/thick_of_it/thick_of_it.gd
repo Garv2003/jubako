@@ -7,12 +7,14 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
-const Figures := preload("res://shared/figures.gd")
+const Stage := preload("res://shared/stage/lamp_stage.gd")
+const Garden := preload("res://games/thick_of_it/garden.gd")
 const Shapes := preload("res://shared/shapes.gd")
 
 enum { RINGS, SPIRAL, FAN, CURTAIN, PETALS, BENDS, BREATH, LATTICE }
 
 const FIELD := Vector2(660, 960)
+const UNIT := 60.0  # of the field to a tile of the stage
 const MOST := 150  # seeds at once
 const SEED := 11.0  # drawn
 const TOUCH := 13.0  # a seed's middle this near the heart is a hit
@@ -77,6 +79,9 @@ var _drag := Vector2.ZERO
 var _many := MultiMesh.new()
 var _numbers := PackedFloat32Array()
 var _picture: Texture2D
+var _stage := Stage.new()
+var _flower := Garden.Bud.new()
+var _fly_3d := Garden.Firefly.new()
 var _ground := Node2D.new()  # the rings, drawn again only when one lights up
 
 
@@ -88,6 +93,27 @@ func _ready() -> void:
 	ages.resize(MOST)
 	_brushed.resize(MOST)
 	_prepare_seeds()
+	_stage.flat = true
+	_stage.lit = 0.0
+	_stage.trim = 0.0
+	add_child(_stage)
+	_stage.build(Vector2i(FIELD / UNIT), {}, 0)
+	_stage.spread(24.0)
+	_stage.gloom(0.14)
+	_stage.floor_paint.set_shader_parameter("joints", 0.0)
+	_stage.floor_paint.set_shader_parameter("tint", Color(0.13, 0.13, 0.13))
+	_stage.lamp.rotation.x = -PI / 2.0
+	_stage.lamp.light_color = Ui.ACCENT.lerp(Color.WHITE, 0.55)
+	_stage.lamp.light_energy = 2.2
+	_stage.lamp.spot_angle = 62.0
+	_stage.lamp.spot_angle_attenuation = 0.9
+	_stage.lamp.spot_range = 12.0
+	_stage.lamp.shadow_bias = 0.2
+	Garden.grass(_stage, Vector2(FIELD / UNIT) + Vector2(3, 6), 420)
+	_stage.add_child(_flower)
+	_flower.setup(_stage, Ui.ACCENT, LEAVES)
+	_stage.add_child(_fly_3d)
+	_fly_3d.setup(_stage, Ui.ACCENT)
 	_ground.show_behind_parent = true
 	_ground.draw.connect(_draw_ground)
 	add_child(_ground)
@@ -471,7 +497,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not event.pressed and event.index == _finger:
 			_finger = -1
 	elif event is InputEventScreenDrag and event.index == _finger:
-		_drag += (event.position - _last) / hud.fit(FIELD).size.x * FIELD.x * 1.15
+		_drag += (event.position - _last) / _stage.tile_px() * UNIT * 1.15
 		_last = event.position
 
 
@@ -484,17 +510,25 @@ func _notification(what: int) -> void:
 # --- Drawing ----------------------------------------------------------------------
 
 func refresh() -> void:
-	var field := hud.fit(FIELD)
-	var by := field.size.x / FIELD.x
-	_ground.position = field.position + bud * by
-	_ground.scale = Vector2(by, by)
+	_stage.fit(hud.area(), get_viewport_rect().size)
+	_ground.transform = _stage.floor_2d(UNIT) * Transform2D(0.0, bud)
+	var open := sin(clampf(1.0 - rest / BREAK, 0.0, 1.0) * PI) if rest > 0.0 else 0.0
+	_flower.position = _on(bud)
+	_flower.pose(_leaf, open, (pos - bud).normalized(), _clock, rest > 0.0)
+	_fly_3d.position = _on(pos)
+	_fly_3d.pose(sin(_clock * 26.0), (0.85 + 0.15 * sin(_clock * 4.0)) * (0.5 if safe > 0.0 else 1.0))
+	_stage.lamp.position = _on(pos) + Vector3(0, 2.4, 0)
 	if not over or _hit < 1.0:
 		queue_redraw()
 
 
+## A place in field units, on the stage.
+func _on(at: Vector2) -> Vector3:
+	return _stage.spot(at / UNIT - Vector2(0.5, 0.5))
+
+
 func to_screen(at: Vector2) -> Vector2:
-	var field := hud.fit(FIELD)
-	return field.position + at * field.size.x / FIELD.x
+	return _stage.project(_on(at))
 
 
 func leaf_at(leaf: int) -> Vector2:
@@ -540,10 +574,7 @@ func show_how() -> Array:
 
 
 func _draw() -> void:
-	var field := hud.fit(FIELD)
-	var by := field.size.x / FIELD.x
-	draw_set_transform(field.position, 0.0, Vector2(by, by))
-	_draw_bud()
+	draw_set_transform_matrix(_stage.floor_2d(UNIT))
 	if rest <= 0.0 and not over:
 		# Light runs from the firefly to the bud, more of it when near.
 		for i in _zone:
@@ -553,7 +584,10 @@ func _draw() -> void:
 		if drop.y > 190.0:
 			Shapes.disc(self, drop, 13.0, Ui.ACCENT)
 			Shapes.disc(self, drop, 5.0, Color.WHITE)
-	_draw_firefly()
+	if shield:
+		Shapes.ring(self, pos, 46.0, 0.1, Color.WHITE)
+	elif safe > 0.0:
+		Shapes.ring(self, pos, 38.0, 0.1, Color(1, 1, 1, 0.6))
 	for spark: Array in _sparks:
 		var part: float = spark[1] / 0.35
 		Shapes.disc(self, spark[0].lerp(pos, part * part), 9.0 * (1.0 - part), Ui.ACCENT)
@@ -585,39 +619,3 @@ func _heart(at: Vector2, full: bool) -> void:
 	draw_primitive(PackedVector2Array([at + Vector2(-15.5, 0), at + Vector2(0, -6), at + Vector2(15.5, 0), at + Vector2(0, 17)]), PackedColorArray([tone, tone, tone, tone]), PackedVector2Array())
 	if not full:
 		Shapes.disc(self, at, 6.0, Color.BLACK)
-
-
-func _draw_bud() -> void:
-	var open := clampf(1.0 - rest / BREAK, 0.0, 1.0) if rest > 0.0 else 0.0
-	for i in LEAVES:
-		var way := Vector2.from_angle(-PI / 2.0 + TAU * (i + 0.5) / LEAVES)
-		var lit := i < _leaf or rest > 0.0
-		var far := 60.0 + (26.0 * sin(open * PI) if rest > 0.0 else 3.0 * sin(_clock * 2.0 + i))
-		var wide := 21.0 + (12.0 * sin(open * PI) if rest > 0.0 else 0.0)
-		if lit:
-			Shapes.disc(self, bud + way * far, wide, Ui.ACCENT)
-		else:
-			Shapes.ring(self, bud + way * far, wide, 0.2, Color(0.6, 0.6, 0.6))
-	Shapes.disc(self, bud, 48.0, Color.BLACK)
-	Shapes.disc(self, bud, 42.0, Color.WHITE)
-	# It looks at the firefly, and is glad once it is full of light.
-	var look := (pos - bud).normalized() * 6.0
-	for side: float in [-1.0, 1.0]:
-		var eye := bud + Vector2(side * 14.0, -3.0) + look
-		if rest > 0.0:
-			draw_arc(eye + Vector2(0, 4), 7.0, PI, TAU, 8, Color.BLACK, 4.0)
-		else:
-			Shapes.disc(self, eye, 5.5, Color.BLACK)
-	var mouth := bud + Vector2(0, 14) + look
-	draw_arc(mouth, 7.0, 0.2, PI - 0.2, 8, Color.BLACK, 4.0)
-
-
-func _draw_firefly() -> void:
-	var tone := Ui.ACCENT
-	if safe > 0.0:
-		tone = tone.lerp(Color.BLACK, 0.35)
-	Figures.firefly(self, pos, 84.0, tone, sin(_clock * 26.0), sin(_clock * 4.0))
-	if shield:
-		Shapes.ring(self, pos, 42.0, 0.1, Color.WHITE)
-	elif safe > 0.0:
-		Shapes.ring(self, pos, 34.0, 0.1, Color(1, 1, 1, 0.6))

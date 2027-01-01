@@ -165,3 +165,8 @@ func _news(t: RefCounted) -> void:
 	for number in 8:
 		hits += unhurt(t, 9, [], 8.0, 40 + number)
 	t.check(hits <= 1, "dealt pairs leave a way through, %d hits" % hits)
+
+
+## For the menu picture.
+func hero(game: Node) -> Vector2:
+	return game.to_screen(game.pos)

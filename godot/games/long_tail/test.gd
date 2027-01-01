@@ -155,3 +155,8 @@ func _news(t: RefCounted) -> void:
 			game._bite(99.0)
 			t.check(game.bites.is_empty(), "and do not stay for ever")
 		game.free()
+
+
+## For the menu picture.
+func hero(game: Node) -> Vector2:
+	return game.to_screen(game.head)

@@ -90,7 +90,7 @@ a corner turns grey, and undo takes back one push at a time.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Swipe to push the box onto the mark
-- **Uses:** `figures`, `grid_input`, `save`
+- **Uses:** `grid_input`, `save`
 - **Showing hand:** yes
 
 ## Even Odds (`even_odds`)

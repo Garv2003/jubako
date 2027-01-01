@@ -15,6 +15,8 @@ const HOLD := 0.38
 
 var cells := Vector2i.ONE
 var rect := Rect2()
+## Finds the cell under a point, for boards that are not flat. See lamp_stage.gd.
+var finder := Callable()
 ## Arrow keys swipe instead of moving the cursor.
 var arrows_swipe := false
 ## Tap on press rather than release. For quick games that never swipe.
@@ -29,6 +31,8 @@ var _down := 0.0
 
 
 func cell_at(point: Vector2) -> Vector2i:
+	if finder.is_valid():
+		return finder.call(point)
 	if not rect.has_point(point):
 		return Vector2i(-1, -1)
 	var at := Vector2i((point - rect.position) / rect.size * Vector2(cells))

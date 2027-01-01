@@ -45,6 +45,7 @@ Every game: what it is, who can play, what it uses. Made from the code.
 - [[decisions/0004-offline-no-internet]] — no ads, accounts or network; scores stay on the device
 - [[decisions/0005-black-white-one-colour]] — the look
 - [[decisions/0006-no-github-builds]] — checks and builds on the PC only
+- [[decisions/0007-lamp-stage]] — stone under one lamp, tried in Shove, and how it stays fast
 
 ## Runbooks
 - [[runbooks/run-and-check]] — play it and run the checks

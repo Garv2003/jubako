@@ -25,3 +25,6 @@ First ten games: maze, munch_maze, soft_shoes, shove, long_tail, ski_line, bus_q
 
 ## [2027-01-01] phase | 0.4.0: ten games made more fun
 See [[research/ten-games]]. Characters are drawn as one mesh each.
+
+## [2027-01-01] decision | 0.5.0: Shove in 3D under a lamp
+A trial, see [[decisions/0007-lamp-stage]].

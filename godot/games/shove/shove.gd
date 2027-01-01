@@ -6,7 +6,9 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
-const Figures := preload("res://shared/figures.gd")
+const Stage := preload("res://shared/stage/lamp_stage.gd")
+const Clay := preload("res://shared/stage/clay.gd")
+const Worker := preload("res://shared/stage/worker.gd")
 const GridInput := preload("res://shared/grid_input.gd")
 const Save := preload("res://shared/save.gd")
 
@@ -14,7 +16,6 @@ const HINT := "SWIPE TO PUSH THE BOX ONTO THE MARK"
 const HINT_TAP := "TAP A FREE SPOT TO WALK THERE"
 const BAR := 96.0
 const SPEED := 13.0  # tiles a second
-const WALL := Color(0.24, 0.24, 0.24)
 const WAYS := {"U": Vector2i.UP, "D": Vector2i.DOWN, "L": Vector2i.LEFT, "R": Vector2i.RIGHT}
 
 var level := 1
@@ -45,9 +46,15 @@ var _push := 0.0  # above 0 while leaning into a box
 var _walked := 0.0
 var _held := 0.0  # seconds undo has been held
 var _moving := true
-var _seen_board := Rect2()
 var _input := GridInput.new()
-var _box := StyleBoxFlat.new()
+var _stage := Stage.new()
+var _worker := Worker.new()
+var _crates: Array[Node3D] = []
+var _rings: Array[Node3D] = []
+var _crate: ArrayMesh
+var _sign: ArrayMesh
+var _ring: ArrayMesh
+var _light: ShaderMaterial
 var _undo := _make_button("Undo", undo)
 var _reset := _make_button("Start over", restart)
 
@@ -58,7 +65,12 @@ func _ready() -> void:
 	_input.arrows_swipe = true
 	_input.swiped.connect(move)
 	_input.tapped.connect(tap)
+	_input.finder = _stage.tile_at
 	add_child(_input)
+	add_child(_stage)
+	_stage.add_child(_worker)
+	_worker.setup(_stage, Ui.ACCENT)
+	_model()
 	deal(Save.best("shove") + 1)
 	refresh()
 
@@ -110,6 +122,7 @@ func deal(number: int) -> void:
 	_trail.clear()
 	_facing = Vector2i.DOWN
 	_settle()
+	_furnish()
 	_input.cells = size
 	hud.title.text = "LEVEL %d     GOAL: %d PUSH%s" % [level, par, "" if par == 1 else "ES"]
 	hud.show_hint(HINT if level <= 2 else HINT_TAP if level <= 4 else "", 9999.0)
@@ -310,19 +323,14 @@ func refresh() -> void:
 	_undo.size = Vector2(half, BAR)
 	_reset.size = _undo.size
 	room.size.y -= BAR + 16.0
-	# Half of the outer wall is enough to read as a wall.
-	var seen := Vector2(size) - Vector2.ONE
-	var cell := minf(minf(room.size.x / seen.x, room.size.y / seen.y), 140.0)
-	var board := Rect2(room.get_center() - Vector2(size) * cell / 2.0, Vector2(size) * cell)
-	if board != _seen_board or _moving:
-		_seen_board = board
-		_input.rect = board
+	_stage.fit(room, get_viewport_rect().size)
+	if _moving:
 		_moving = false
-		queue_redraw()
+		_show()
 
 
 func _centre(tile: Vector2) -> Vector2:
-	return _input.rect.position + (tile + Vector2(0.5, 0.5)) * _input.rect.size.x / size.x
+	return _stage.project(_stage.spot(tile))
 
 
 ## For the hand in shared/ghost.gd.
@@ -342,62 +350,74 @@ func show_how() -> Array:
 	return steps
 
 
-func _draw() -> void:
-	var cell := _input.rect.size.x / size.x
-	var inside := _input.rect.grow(-cell / 2.0)
-	for tile in walls:
-		if _by_floor(tile):
-			var rect := Rect2(_centre(tile) - Vector2(cell, cell) / 2.0, Vector2(cell, cell)).intersection(inside)
-			draw_rect(rect.grow(0.5), WALL)
-	for y in size.y:
-		for x in size.x:
-			if not walls.has(Vector2i(x, y)):
-				draw_circle(_centre(Vector2(x, y)), 3.0, Ui.DIM)
-	_box.draw_center = false
-	_box.border_color = Ui.ACCENT
-	_box.set_border_width_all(int(cell * 0.07))
-	for mark in marks:
-		_square(_centre(mark), cell * 0.5, 0.2)
-	_box.draw_center = true
-	_box.set_border_width_all(0)
-
-	for box in boxes.size():
-		var middle := _centre(_boxes_shown[box])
-		var home := boxes[box] in marks and _boxes_shown[box].distance_to(boxes[box]) < 0.3
-		var side := cell * 0.86
+func _show() -> void:
+	for i in boxes.size():
+		var node := _crates[i]
+		var home := boxes[i] in marks and _boxes_shown[i].distance_to(boxes[i]) < 0.3
+		var is_stuck := stuck(i)
+		node.position = _stage.spot(_boxes_shown[i])
+		node.scale = Vector3.ONE
 		if won and _ending > 0.0 and _ending < 0.75:
-			side *= 1.0 + 0.1 * sin((0.75 - _ending) / 0.75 * PI)
-		_box.bg_color = Color(0.5, 0.5, 0.5) if stuck(box) else Color.WHITE
-		if box == _landed and _land > 0.0:
+			node.scale *= 1.0 + 0.1 * sin((0.75 - _ending) / 0.75 * PI)
+		elif i == _landed and _land > 0.0:
 			# It gives a little as it stops, and keeps its size.
 			var give := 0.13 * sin(PI * _land / 0.14)
-			var wide := Vector2(1.0 - give, 1.0 + give) if _facing.x != 0 else Vector2(1.0 + give, 1.0 - give)
-			_box.set_corner_radius_all(int(side * 0.13))
-			draw_style_box(_box, Rect2(middle - wide * side / 2.0 + Vector2(_facing) * side * give / 2.0, wide * side))
-		else:
-			_square(middle, side, 0.13)
-		_box.bg_color = Color.BLACK
-		_square(middle, cell * (0.62 if home else 0.5), 0.2)
-		_box.bg_color = Ui.ACCENT if home else Color(0.5, 0.5, 0.5) if stuck(box) else Color.WHITE
-		_square(middle, cell * (0.48 if home else 0.38), 0.2)
-
+			node.scale = Vector3(1.0 - give, 1.0 + give, 1.0) if _facing.x != 0 else Vector3(1.0, 1.0 + give, 1.0 - give)
+		var wood: ShaderMaterial = node.get_child(0).material_override
+		wood.set_shader_parameter("tint", Color(0.30, 0.30, 0.30) if is_stuck else Color(0.80, 0.80, 0.80))
+		var sign: ShaderMaterial = node.get_child(1).material_override
+		sign.set_shader_parameter("tint", Ui.ACCENT.darkened(0.8) if home else Color(0.10, 0.10, 0.10))
+		sign.set_shader_parameter("glow", Ui.ACCENT.darkened(0.08) if home else Color.BLACK)
 	var nudge := Vector2(_facing) * 0.12 * sin(PI * _bump / 0.12)
-	var me := _centre(_shown + nudge)
-	Figures.worker(self, me, cell * 0.98, Vector2(_facing), Ui.ACCENT, maxf(sin(PI * _bump / 0.12), _push / 0.12) if _bump > 0.0 or _push > 0.0 else 0.35 * absf(sin(_walked * 22.0)) if not _path.is_empty() else 0.0)
+	_worker.position = _stage.spot(_shown + nudge)
+	var push := maxf(sin(PI * _bump / 0.12), _push / 0.12)
+	_worker.pose(Vector2(_facing), push, 0.0 if _path.is_empty() else sin(_walked * 22.0))
 
 
-func _by_floor(tile: Vector2i) -> bool:
-	for y in range(-1, 2):
-		for x in range(-1, 2):
-			var near := tile + Vector2i(x, y)
-			if Rect2i(Vector2i.ZERO, size).has_point(near) and not walls.has(near):
-				return true
-	return false
+## Crates and marks for a new level.
+func _furnish() -> void:
+	for node: Node3D in _crates + _rings:
+		node.queue_free()
+	_crates.clear()
+	_rings.clear()
+	_stage.build(size, walls)
+	for box in boxes:
+		var node := Node3D.new()
+		_stage.add_child(node)
+		_stage.put(_crate, Stage.paint(Color.WHITE, 0.16, 0.5, true), node)
+		_stage.put(_sign, Stage.paint(Color.WHITE, 0.10, 0.4, true), node)
+		_stage.contact(node, 1.3)
+		_crates.append(node)
+	for mark in marks:
+		var node := Node3D.new()
+		_stage.add_child(node)
+		node.position = _stage.spot(mark)
+		_stage.put(_ring, _light, node).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_stage.halo(node, 1.5, Ui.ACCENT)
+		_rings.append(node)
 
 
-func _square(middle: Vector2, side: float, round: float) -> void:
-	_box.set_corner_radius_all(int(side * round))
-	draw_style_box(_box, Rect2(middle - Vector2(side, side) / 2.0, Vector2(side, side)))
+func _model() -> void:
+	var white := Color.WHITE
+	var wood := Clay.new()
+	wood.box(Vector3(0, 0.40, 0), Vector3(0.74, 0.72, 0.74), 0.04, Color(0.72, 0.72, 0.72))
+	for a: float in [-1.0, 1.0]:
+		for b: float in [-1.0, 1.0]:
+			wood.box(Vector3(0.345 * a, 0.40, 0.345 * b), Vector3(0.15, 0.80, 0.15), 0.035, white)
+			wood.box(Vector3(0, 0.40 + 0.325 * a, 0.35 * b), Vector3(0.78, 0.15, 0.14), 0.035, white)
+			wood.box(Vector3(0.35 * b, 0.40 + 0.325 * a, 0), Vector3(0.14, 0.15, 0.78), 0.035, white)
+	_crate = wood.mesh()
+	# The sign lies on top of the crate.
+	var top := Clay.new()
+	top.box(Vector3(0, 0.77, 0), Vector3(0.44, 0.06, 0.44), 0.025, white)
+	_sign = top.mesh()
+	var ring := Clay.new()
+	for a: float in [-1.0, 1.0]:
+		ring.box(Vector3(0.24 * a, 0.02, 0), Vector3(0.08, 0.05, 0.56), 0.02, white)
+		ring.box(Vector3(0, 0.02, 0.24 * a), Vector3(0.56, 0.05, 0.08), 0.02, white)
+	_ring = ring.mesh()
+	_light = Stage.paint(Ui.ACCENT.darkened(0.8), 0.0, 0.9)
+	_light.set_shader_parameter("glow", Ui.ACCENT.darkened(0.08))
 
 
 func _unhandled_input(event: InputEvent) -> void:

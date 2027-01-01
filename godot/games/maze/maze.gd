@@ -5,6 +5,7 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
+const Figures := preload("res://shared/figures.gd")
 const Tilt := preload("res://shared/tilt.gd")
 const Save := preload("res://shared/save.gd")
 const Level := preload("res://games/maze/level.gd")
@@ -34,6 +35,8 @@ var _run := 0.0
 var _falls := 0
 var _last_hit := -1.0
 var _box := StyleBoxFlat.new()
+var _roll := Basis.IDENTITY  # how the marble has turned so far
+var _rolled := Vector2.ZERO  # where it was then
 
 
 func _ready() -> void:
@@ -70,6 +73,10 @@ func _process(delta: float) -> void:
 
 
 func refresh() -> void:
+	var by := marble.pos - _rolled
+	_rolled = marble.pos
+	if by.length() > 0.0001 and by.length() < 1.0:
+		_roll = (Basis(Vector3(-by.y, by.x, 0).normalized(), by.length() / Marble.RADIUS) * _roll).orthonormalized()
 	queue_redraw()
 
 
@@ -121,6 +128,14 @@ static func stars(seconds: float, falls: int, par: float) -> int:
 	return 2 if seconds <= par * 1.5 else 1
 
 
+## For the hand in shared/ghost.gd.
+func show_how() -> Array:
+	if _tilt.has_sensor():
+		return ["tilt"]
+	var at := hud.area().get_center() + Vector2(0, hud.area().size.y * 0.25)
+	return [PackedVector2Array([at, at + Vector2(130, 0), at + Vector2(130, 120)])]
+
+
 func _draw() -> void:
 	# The outer ring of cells is the frame, so only the inside is drawn.
 	var inner := Vector2(_level.size - Vector2i(2, 2))
@@ -133,7 +148,11 @@ func _draw() -> void:
 
 	_rounded(area.grow(FRAME), cell * 0.5, 2, false)
 	for hole in _level.holes:
-		draw_circle(origin + hole * cell + sink, Level.HOLE_RADIUS * cell, Color.WHITE, false, 3.0, true)
+		# The far rim is lower and smaller, so a pit looks deep.
+		var rim := origin + hole * cell
+		draw_circle(rim, Level.HOLE_RADIUS * cell, Color(0.3, 0.3, 0.3), true, -1.0, true)
+		draw_circle(rim + sink * 0.5, Level.HOLE_RADIUS * cell * 0.8, Color.BLACK, true, -1.0, true)
+		draw_circle(rim, Level.HOLE_RADIUS * cell, Color.WHITE, false, 3.0, true)
 	var goal := origin + _level.goal * cell
 	var pulse := 0.41 + 0.11 * sin(Time.get_ticks_msec() / 480.0)
 	draw_circle(goal, Level.GOAL_RADIUS * cell, Ui.ACCENT, false, 5.0, true)
@@ -159,7 +178,13 @@ func _draw() -> void:
 		var at := origin + marble.pos * cell
 		draw_circle(at, Marble.RADIUS * cell + 3.0, Color.BLACK, true, -1.0, true)
 		draw_circle(at, Marble.RADIUS * cell, Color.WHITE, true, -1.0, true)
-		draw_circle(at, Marble.RADIUS * cell * 0.62, Color.BLACK, false, 3.0, true)
+		# Three spots on the ball, so you see it roll.
+		for spot: Vector3 in [Vector3(0, 0, 1), Vector3(0.94, 0, -0.34), Vector3(-0.47, 0.82, -0.34), Vector3(-0.47, -0.82, -0.34)]:
+			var on := _roll * spot
+			if on.z > 0.05:
+				var place := Transform2D(Vector2(on.x, on.y).angle(), Vector2(maxf(on.z, 0.15), 1.0), 0.0, at + Vector2(on.x, on.y) * Marble.RADIUS * cell * 0.86)
+				Figures.oval(self, place, Vector2.ZERO, Vector2.ONE * Marble.RADIUS * cell * 0.3, Color.BLACK)
+		draw_circle(at - Vector2(0.3, 0.4) * Marble.RADIUS * cell, Marble.RADIUS * cell * 0.13, Color.WHITE, true, -1.0, true)
 
 
 func _rounded(rect: Rect2, radius: float, border: int, filled: bool) -> void:

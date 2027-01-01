@@ -7,6 +7,7 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
+const Figures := preload("res://shared/figures.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Save := preload("res://shared/save.gd")
 const GridInput := preload("res://shared/grid_input.gd")
@@ -329,21 +330,26 @@ func _draw_crowd() -> void:
 		else:
 			if cell == _no:
 				at.x += sin(_no_for * 60.0) * 6.0
-			list.append([at, cells[cell], Color.WHITE if cell in _free else Color(0.5, 0.5, 0.5)])
+			list.append([at, cells[cell], Color.WHITE if cell in _free else Color(0.5, 0.5, 0.5), cell * 7 + level])
 	_people(_crowd, list, side)
 
 
 ## Bodies, heads and then sign by sign, which takes few draw calls.
 func _people(canvas: CanvasItem, list: Array, side: float) -> void:
 	for one in list:
-		Shapes.tile(canvas, one[0] + Vector2(0, side * 0.13), side * 0.7, 0.26, one[2])
-	for one in list:
-		Shapes.disc(canvas, one[0] - Vector2(0, side * 0.29), side * 0.2, Color.BLACK)
-		Shapes.disc(canvas, one[0] - Vector2(0, side * 0.31), side * 0.165, one[2])
+		Figures.passenger(canvas, one[0], side * 0.98, one[2], one[3])
 	for sign in Signs.COUNT:
 		for one in list:
 			if one[1] == sign:
-				Signs.draw(canvas, sign, one[0] + Vector2(0, side * 0.15), side * 0.24, Color.BLACK)
+				Signs.draw(canvas, sign, one[0] + Vector2(0, side * 0.21), side * 0.2, Color.BLACK)
+
+
+## For the hand in shared/ghost.gd.
+func show_how() -> Array:
+	var steps: Array = []
+	for i in range(_good, mini(_good + 2, answer.size())):
+		steps.append(_grid.cell_rect(Vector2i(answer[i] % size.x, answer[i] / size.x)).get_center())
+	return steps
 
 
 func _draw() -> void:
@@ -374,11 +380,11 @@ func _draw() -> void:
 		var at := _seat_at(seat)
 		draw_rect(Rect2(at.x - 46.0, at.y + 46.0, 92.0, 8.0), Color.WHITE if not stuck else Ui.ACCENT)
 		if bench[seat] >= 0 and not coming.has(seat):
-			sitting.append([at, bench[seat], Color.WHITE])
+			sitting.append([at, bench[seat], Color.WHITE, seat])
 		elif bench[seat] < 0:
 			Shapes.ring(self, at + Vector2(0, 10), 26.0, 0.1, Ui.DIM)
 	for walker in _walkers:
-		sitting.append([walker.at, walker.sign, Ui.ACCENT if walker.bus >= 0 else Color.WHITE])
+		sitting.append([walker.at, walker.sign, Ui.ACCENT if walker.bus >= 0 else Color.WHITE, walker.get("seat", 0)])
 	_people(self, sitting, 96.0)
 	_grid.draw_cursor(self)
 

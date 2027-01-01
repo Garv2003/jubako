@@ -147,6 +147,8 @@ static func _style() -> void:
 
 ## Text centred on a point; `squeeze` makes it narrower.
 static func text_at(canvas: CanvasItem, at: Vector2, text: String, size: int, color: Color, squeeze := 1.0) -> void:
+	if size < 1:
+		return  # a card that has just begun to grow
 	var font := ThemeDB.fallback_font
 	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	if squeeze != 1.0:

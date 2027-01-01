@@ -7,6 +7,7 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
+const Figures := preload("res://shared/figures.gd")
 const Save := preload("res://shared/save.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Kit := preload("res://shared/level_kit.gd")
@@ -630,6 +631,13 @@ func _draw_way() -> void:
 	Shapes.ring(self, from, 16.0, 0.3, Color.WHITE)
 
 
+## For the hand in shared/ghost.gd.
+func show_how() -> Array:
+	var field := hud.fit(FIELD)
+	var at := field.position + pos * field.size.x / FIELD.x
+	return [PackedVector2Array([at + Vector2(0, -60), at + Vector2(0, -170)])]
+
+
 func _draw() -> void:
 	_place(self)
 	_draw_views()
@@ -681,27 +689,14 @@ func _draw_views() -> void:
 func _draw_guard(i: int) -> void:
 	var here := view(i)
 	var at := Vector2(here.x, here.y)
-	var ahead := Vector2.from_angle(here.z)
-	Shapes.disc(self, at, 27.0, Color.BLACK)
-	Shapes.disc(self, at, 23.0, Color.WHITE)
-	# Seen from above: two eyes in front, and a cap with its peak over them.
-	var side := ahead.orthogonal()
+	Figures.guard(self, at, 72.0, here.z, is_asleep(i))
 	if is_asleep(i):
-		# Eyes shut, and the letters everybody knows from comics.
+		# The letters everybody knows from comics.
 		for k in 3:
 			var part := fposmod(_time * 0.45 + k / 3.0, 1.0)
 			var middle := at + Vector2(24.0 + part * 20.0, -22.0 - part * 34.0)
 			Shapes.disc(self, middle, 7.0 + part * 9.0, Color.BLACK)
 			Kit.write(self, middle, "z", 18 + int(part * 3.0) * 8, Color.WHITE)
-		for turn: float in [-1.0, 1.0]:
-			draw_line(at + ahead * 15.0 + side * (turn * 8.5 - 4.0), at + ahead * 15.0 + side * (turn * 8.5 + 4.0), Color.BLACK, 3.0)
-	else:
-		for turn: float in [-1.0, 1.0]:
-			Shapes.disc(self, at + ahead * 14.0 + side * turn * 8.5, 5.0, Color.BLACK)
-	Shapes.disc(self, at - ahead * 5.0, 15.5, Color.BLACK)
-	Shapes.disc(self, at - ahead * 5.0, 11.5, Color.WHITE)
-	Kit.four(self, at + side * 13.0 - ahead * 1.0, at + side * 9.0 + ahead * 8.0, at - side * 9.0 + ahead * 8.0, at - side * 13.0 - ahead * 1.0, Color.BLACK)
-	Shapes.disc(self, at - ahead * 6.0, 3.5, Color.BLACK)
 	var over := at + Vector2(0, -46)
 	if sure[i] > 0.0 or i == _finder:
 		var full := 1.0 if i == _finder else clampf(sure[i], 0.0, 1.0)
@@ -743,11 +738,4 @@ func _draw_cakes() -> void:
 
 func _draw_me() -> void:
 	var bob := sin(_time * (22.0 if loud else 11.0)) * minf(1.0, moving / SOFT)
-	var side := _way.orthogonal()
-	for turn: float in [-1.0, 1.0]:
-		Shapes.disc(self, pos + side * turn * 9.0 + _way * turn * bob * 11.0, 9.5, Color.BLACK)
-		Shapes.disc(self, pos + side * turn * 9.0 + _way * turn * bob * 11.0, 7.0, Color.WHITE)
-	Shapes.disc(self, pos, ME + 3.0, Color.BLACK)
-	Shapes.disc(self, pos, ME, Ui.ACCENT)
-	for turn: float in [-1.0, 1.0]:
-		Shapes.disc(self, pos + _way * 7.0 + side * turn * 6.0, 3.6, Color.BLACK)
+	Figures.cat(self, pos, ME * 3.4, _way, Ui.ACCENT, bob)

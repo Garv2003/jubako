@@ -14,6 +14,7 @@ const Sfx := preload("res://shared/sfx.gd")
 const Fx := preload("res://shared/fx.gd")
 const Sheet := preload("res://shared/sheet.gd")
 const Mascot := preload("res://shared/mascot.gd")
+const Ghost := preload("res://shared/ghost.gd")
 
 const TOP := 190.0  # height kept for the title and score
 const BOTTOM := 110.0  # height kept for the hint
@@ -21,6 +22,9 @@ const BOTTOM := 110.0  # height kept for the hint
 const PANEL_DELAY := 0.35
 const LOOK_BACK := 0.45  # how long the end of a run stays in view
 const LOOK_LONGER := 1.0  # and the final board of a match
+const ANSWER := 0.35  # a tap with no reply in this time did nothing
+const UNANSWERED := 2  # such taps in a row before the game shows how it goes
+const LOST := 2  # runs lost in a row before it does so too
 
 var id := ""
 var title := Ui.label("", 28, 0.75)
@@ -39,6 +43,14 @@ var _paused := false  # the open panel is only a pause
 var _hint_left := 0.0
 var _inset := Rect2()  # kept, because asking a phone for it is slow
 var _title_seen := ""
+var _ghost := Ghost.new()
+var _game: Node
+var _calm := false  # waits for the player, so every tap should do something
+var _tap_at := Vector2.INF
+var _asked := 0.0  # seconds left for the game to answer a tap
+var _ignored := 0
+var _show_in := 0.0
+static var _losses := {}  # id -> runs without a record, one after another
 
 
 ## `game` needs exit_requested and restart(). Call once from _ready().
@@ -47,8 +59,14 @@ func setup(game: Node, game_id: String, game_title: String, hint_text := "") -> 
 	title.text = game_title
 	back.connect(func() -> void: game.exit_requested.emit())
 	retry.connect(game.restart)
+	_game = game
 	game.add_child(self)
 	show_hint(hint_text)
+	_ignored = 0
+	if Ghost.wanted:
+		_calm = load("res://games/registry.gd").calm(game_id)
+		if game.has_method("show_how") and Ghost.first_time(game_id):
+			_show_in = Ghost.WAIT
 
 
 func _init() -> void:
@@ -89,6 +107,7 @@ func _init() -> void:
 	_fps.offset_right = -24
 	_fps.offset_top = 44
 	_root.add_child(_fps)
+	add_child(_ghost)
 
 
 func _ready() -> void:
@@ -123,6 +142,7 @@ func fit(proportions: Vector2) -> Rect2:
 
 ## Shows the score with a small jump.
 func score(value: Variant) -> void:
+	_asked = 0.0
 	message.text = str(value)
 	message.pivot_offset = message.size / 2.0
 	message.scale = Vector2(1.18, 1.18)
@@ -130,6 +150,7 @@ func score(value: Variant) -> void:
 
 
 func show_hint(text: String, seconds := 8.0) -> void:
+	_asked = 0.0
 	hint.text = Ui.sentence(text)
 	if _how == "":
 		_how = hint.text
@@ -137,6 +158,8 @@ func show_hint(text: String, seconds := 8.0) -> void:
 
 
 func play(cue: String, pitch := 1.0) -> void:
+	_asked = 0.0
+	_ignored = 0
 	_sfx.play(cue, pitch)
 
 
@@ -171,6 +194,7 @@ func finish(value: int, headline := "") -> void:
 	var before := Save.best(id)
 	var top := Save.submit(id, value)
 	var record := value > before
+	_lost(not record)
 	play("win" if record else "bad")
 	buzz(60)
 	if headline == "":
@@ -186,6 +210,7 @@ func finish(value: int, headline := "") -> void:
 ## Ends a match with no score, such as two players on one phone. Pass `lost`
 ## when the player lost to the computer.
 func finish_match(headline: String, detail := "", lost := false) -> void:
+	_lost(lost)
 	play("bad" if lost else "win")
 	buzz(60)
 	_open_panel(headline, "", detail, [["PLAY AGAIN", retry.emit]], LOOK_LONGER, Mascot.Mood.HAPPY if lost else Mascot.Mood.BEAMING)
@@ -198,6 +223,30 @@ func cleared(level: int, headline := "CLEARED", detail := "") -> void:
 	play("win")
 	buzz(30)
 	_open_panel(headline, "", detail, [["NEXT", next.emit], ["AGAIN", retry.emit]], LOOK_BACK, Mascot.Mood.BEAMING)
+
+
+func _lost(lost: bool) -> void:
+	_losses[id] = _losses.get(id, 0) + 1 if lost else 0
+
+
+## The hand, if this game has one: at the start, and for somebody who is stuck.
+func show_how() -> void:
+	if Ghost.wanted and _panel == null and _game != null and _game.has_method("show_how"):
+		_ghost.start(_game.show_how())
+
+
+## A tap that changed nothing makes a game look broken, so after two of them it
+## says again what can be done.
+func _watch_taps(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed or event is InputEventKey and event.pressed:
+		_ghost.stop()
+		_show_in = 0.0
+	if not _calm or _panel != null or not event is InputEventScreenTouch:
+		return
+	if event.pressed:
+		_tap_at = event.position
+	elif event.position.distance_to(_tap_at) < 24.0:
+		_asked = ANSWER
 
 
 func pause() -> void:
@@ -247,6 +296,9 @@ func _choose(action: Callable) -> void:
 	_close_panel(true)
 	if action.is_valid():
 		action.call()
+	if _losses.get(id, 0) >= LOST and not action == back.emit:
+		_losses[id] = 0
+		_show_in = Ghost.WAIT
 
 
 func _close_panel(reset_fx: bool) -> void:
@@ -260,6 +312,7 @@ func _close_panel(reset_fx: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	_watch_taps(event)
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		go_back()
@@ -291,5 +344,19 @@ func _process(delta: float) -> void:
 	if _hint_left > 0.0 and _panel == null:
 		_hint_left -= delta
 		hint.modulate.a = clampf(_hint_left * 2.0, 0.0, 1.0)
+	if _asked > 0.0 and _panel == null:
+		_asked -= delta
+		if _asked <= 0.0:
+			_ignored += 1
+			if _ignored >= UNANSWERED:
+				_ignored = 0
+				_sfx.play("tick", 0.8)
+				if _how != "":
+					show_hint(_how)
+				show_how()
+	if _show_in > 0.0 and _panel == null:
+		_show_in -= delta
+		if _show_in <= 0.0:
+			show_how()
 	if _fps.visible:
 		_fps.text = "%d FPS" % Engine.get_frames_per_second()

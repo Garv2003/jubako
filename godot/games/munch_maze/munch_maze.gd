@@ -6,6 +6,7 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
+const Figures := preload("res://shared/figures.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Maze := preload("res://games/munch_maze/maze.gd")
 
@@ -462,6 +463,15 @@ func _screen(at: Vector2) -> Vector2:
 	return _box.position + (at + Vector2(0.5, 0.5)) * _box.size.x / Maze.SIZE.x
 
 
+## For the hand in shared/ghost.gd.
+func show_how() -> Array:
+	var at := _screen(mouse.at())
+	for way: Vector2i in [Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN]:
+		if maze.is_open(Vector2i(mouse.at().round()), way):
+			return [PackedVector2Array([at, at + Vector2(way) * 190.0])]
+	return []
+
+
 func _draw() -> void:
 	var cell := _box.size.x / Maze.SIZE.x
 	var ink := Color(0.5, 0.5, 0.5)
@@ -525,16 +535,7 @@ func _draw_life() -> void:
 
 ## Seen from above: a pointed body, two ears and a tail that swings.
 func _mouse_shape(canvas: CanvasItem, at: Vector2, angle: float, cell: float, ink: Color, swing: float) -> void:
-	var ahead := Vector2.from_angle(angle) * cell
-	var side := ahead.orthogonal()
-	var tail := PackedVector2Array([at - ahead * 0.2, at - ahead * 0.36 + side * 0.06 * swing, at - ahead * 0.52 - side * 0.09 * swing])
-	canvas.draw_polyline(tail, ink, cell * 0.06)
-	Shapes.disc(canvas, at - ahead * 0.06, cell * 0.25, ink)
-	canvas.draw_colored_polygon(PackedVector2Array([at + ahead * 0.42, at + side * 0.23, at - side * 0.23]), ink)
-	for way in [side, -side]:
-		Shapes.disc(canvas, at + way * 0.21 + ahead * 0.03, cell * 0.13, ink)
-		Shapes.disc(canvas, at + way * 0.21 + ahead * 0.03, cell * 0.06, Color.BLACK)
-		Shapes.disc(canvas, at + way * 0.07 + ahead * 0.22, cell * 0.035, Color.BLACK)
+	Figures.mouse(canvas, Figures.place(at, angle, cell * 1.12), ink, swing)
 
 
 ## A round cleaner with brushes in front. The sign on top tells what it does.

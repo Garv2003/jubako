@@ -7,6 +7,7 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
+const Figures := preload("res://shared/figures.gd")
 
 const FIELD := Vector2(9.0, 12.4)
 const WIDTH := 0.46
@@ -20,6 +21,8 @@ const REACH := 0.62  # how close the head must come to eat
 const LOOP := TAU * 0.92
 const LOOP_WORTH := 5
 const DOT_EDGE := 1.7  # dots stay this far from walls, so all can be circled
+
+const SCALE: PackedVector2Array = [Vector2(0.3, 0), Vector2(0, -0.26), Vector2(-0.3, 0), Vector2(0, 0.26)]  # a mark on the back
 
 var rng := RandomNumberGenerator.new()
 var head := Vector2.ZERO
@@ -214,6 +217,11 @@ func to_screen(at: Vector2) -> Vector2:
 	return board.position + at * board.size.x / FIELD.x
 
 
+## For the hand in shared/ghost.gd.
+func show_how() -> Array:
+	return [PackedVector2Array([to_screen(head + Vector2.from_angle(angle)), to_screen(dot)])]
+
+
 func _draw() -> void:
 	var board := hud.fit(FIELD)
 	var unit := board.size.x / FIELD.x
@@ -223,10 +231,19 @@ func _draw() -> void:
 	var line := tail.duplicate()
 	line.append(head)
 	line = Transform2D(Vector2(unit, 0), Vector2(0, unit), board.position) * line
-	draw_circle(line[0], WIDTH * unit / 2.0, Color.WHITE, true, -1.0, true)
-	draw_polyline(line, Color.WHITE, WIDTH * unit, true)
-	# A darker spine keeps crossings and coils easy to read.
-	draw_polyline(line, Color(0.62, 0.62, 0.62), WIDTH * unit * 0.2, true)
+	# Thin at the tip, and patterned along the back.
+	var long := line.size()
+	var thin := mini(long - 1, 14)
+	for i in thin:
+		draw_circle(line[i], WIDTH * unit * lerpf(0.12, 0.5, float(i) / thin), Color.WHITE, true, -1.0, true)
+	if long - thin >= 2:
+		draw_polyline(line.slice(thin), Color.WHITE, WIDTH * unit, true)
+	var gone := 0.0
+	for i in range(long - 2, thin, -1):
+		gone += line[i].distance_to(line[i + 1])
+		if gone > WIDTH * unit * 0.95:
+			gone = 0.0
+			Figures.blob(self, Figures.place(line[i], (line[i + 1] - line[i]).angle(), WIDTH * unit), SCALE, Color.BLACK)
 	# The dot and the head get a black edge, as their colour is weak on white.
 	var at := board.position + dot * unit
 	if looped:
@@ -244,7 +261,4 @@ func _draw() -> void:
 
 	var nose := line[-1]
 	var ahead := Vector2.from_angle(angle) * unit
-	draw_circle(nose, WIDTH * unit * 0.7 + 6.0, Color.BLACK, true, -1.0, true)
-	draw_circle(nose, WIDTH * unit * 0.7, Ui.ACCENT, true, -1.0, true)
-	for side in [-1.0, 1.0]:
-		draw_circle(nose + ahead * 0.1 + ahead.orthogonal() * side * 0.14, unit * 0.06, Color.BLACK, true, -1.0, true)
+	Figures.snake_head(self, Figures.place(nose, ahead.angle(), WIDTH * unit * 1.05), Ui.ACCENT, clampf(sin(_time * 3.0) * 3.0 - 1.8, 0.0, 1.0))

@@ -19,6 +19,7 @@ func check(ok: bool, what: String) -> void:
 ## A running game that only moves when the test calls it.
 func open(id: String, number := 1) -> Node:
 	Sheet.hurry = true
+	load("res://shared/ghost.gd").wanted = false
 	var game: Node = load(Registry.script_path(id)).new()
 	if "rng" in game:
 		game.rng.seed = number

@@ -377,6 +377,11 @@ func _draw_cart(canvas: CanvasItem, at: Vector2, side: float, cart: Array, color
 	canvas.draw_string(_font, at + Vector2(-side / 2.0, side * 0.4), str(cart[1]), HORIZONTAL_ALIGNMENT_CENTER, side, size, Color.BLACK)
 
 
+## For the hand in shared/ghost.gd.
+func show_how() -> Array:
+	return [_spot(0).get_center(), _spot(1).get_center()]
+
+
 func _draw() -> void:
 	var tile := _box.size.x / SIDE
 	for pop in _pops:

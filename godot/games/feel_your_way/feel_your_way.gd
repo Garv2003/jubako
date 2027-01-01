@@ -7,6 +7,7 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
+const Figures := preload("res://shared/figures.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Stick := preload("res://shared/walk_stick.gd")
 const Cave := preload("res://games/feel_your_way/cave.gd")
@@ -367,6 +368,12 @@ func to_screen(at: Vector2) -> Vector2:
 
 # --- Drawing --------------------------------------------------------------------
 
+## For the hand in shared/ghost.gd.
+func show_how() -> Array:
+	var at := to_screen(pos)
+	return [at, PackedVector2Array([at, at + Vector2(0, -150)])]
+
+
 func _draw() -> void:
 	var field := hud.fit(ROOM)
 	var by := field.size.x / FIELD.x
@@ -476,7 +483,4 @@ func _draw_me() -> void:
 
 
 func _figure(at: Vector2, wide: float, way: Vector2) -> void:
-	Shapes.disc(self, at, wide + 4.0, Color.BLACK)
-	Shapes.disc(self, at, wide, Ui.ACCENT)
-	for turn: float in [-1.0, 1.0]:
-		Shapes.disc(self, at + way * wide * 0.35 + Vector2(turn * wide * 0.36, -wide * 0.12), wide * 0.17, Color.BLACK)
+	Figures.explorer(self, at, wide * 2.9, way, Ui.ACCENT, sin(time * 13.0) * minf(1.0, way.length()))

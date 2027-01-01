@@ -7,6 +7,7 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
+const Figures := preload("res://shared/figures.gd")
 const Shapes := preload("res://shared/shapes.gd")
 
 enum { RINGS, SPIRAL, FAN, CURTAIN, PETALS, BENDS, BREATH, LATTICE }
@@ -443,6 +444,12 @@ func _draw_ground() -> void:
 		_ground.draw_string(ThemeDB.fallback_font, Vector2(-30, ZONES[i] - 9.0), "x%d" % (5 - i), HORIZONTAL_ALIGNMENT_CENTER, 60, 28, Color(0.8, 0.8, 0.8) if bright else Color(0.45, 0.45, 0.45))
 
 
+## For the hand in shared/ghost.gd.
+func show_how() -> Array:
+	var near := to_screen(pos.lerp(bud, 0.45))
+	return [PackedVector2Array([to_screen(pos), near, near + Vector2(110, 30)])]
+
+
 func _draw() -> void:
 	var field := hud.fit(FIELD)
 	var by := field.size.x / FIELD.x
@@ -513,10 +520,7 @@ func _draw_firefly() -> void:
 	var tone := Ui.ACCENT
 	if safe > 0.0:
 		tone = tone.lerp(Color.BLACK, 0.35)
-	var flap := sin(_clock * 16.0) * 5.0
-	for side: float in [-1.0, 1.0]:
-		Shapes.disc(self, pos + Vector2(side * (21.0 + flap * 0.3), -5.0 + flap * 0.4), 12.0, tone)
-	Shapes.disc(self, pos, 18.0, tone)
+	Figures.firefly(self, pos, 84.0, tone, sin(_clock * 26.0), sin(_clock * 4.0))
 	if shield:
 		Shapes.ring(self, pos, 42.0, 0.1, Color.WHITE)
 	elif safe > 0.0:

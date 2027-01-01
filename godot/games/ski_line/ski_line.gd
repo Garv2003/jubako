@@ -238,6 +238,14 @@ func _end(why: String) -> void:
 	hud.finish(score, why)
 
 
+## For the hand in shared/ghost.gd.
+func show_how() -> Array:
+	if _tilt.has_sensor():
+		return ["tilt"]
+	var at := hud.area().get_center() + Vector2(0, hud.area().size.y * 0.25)
+	return [PackedVector2Array([at, at + Vector2(140, 0), at + Vector2(-140, 0)])]
+
+
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.033)
 	_smooth += (_tilt.value.x - _smooth) * minf(1.0, dt * 14.0)
@@ -396,11 +404,58 @@ static func _flat_mesh(wide: float, long: float, apart: float) -> ArrayMesh:
 static func _skier_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side in [-1.0, 1.0]:
-		_box(tool, Vector3(side * 0.2, 0.05, -0.15), Vector3(0.16, 0.07, 2.0), Color.WHITE)
-		_box(tool, Vector3(side * 0.2, 0.4, 0.0), Vector3(0.2, 0.65, 0.26), Ui.ACCENT.darkened(0.2))
-		_box(tool, Vector3(side * 0.48, 1.0, -0.05), Vector3(0.16, 0.55, 0.2), Ui.ACCENT)
-		_box(tool, Vector3(side * 0.66, 0.6, 0.35), Vector3(0.05, 0.05, 1.1), Color.WHITE)
-	_box(tool, Vector3(0, 1.05, 0.0), Vector3(0.75, 0.75, 0.4), Ui.ACCENT)
-	_box(tool, Vector3(0, 1.65, 0.0), Vector3(0.36, 0.36, 0.36), Color.WHITE)
+	var suit := Ui.ACCENT
+	var dark := Ui.ACCENT.darkened(0.3)
+	for side: float in [-1.0, 1.0]:
+		# Skis with tips that turn up.
+		_box(tool, Vector3(side * 0.2, 0.05, -0.05), Vector3(0.15, 0.06, 1.8), Color.WHITE)
+		_limb(tool, Vector3(side * 0.2, 0.06, -0.92), Vector3(side * 0.2, 0.26, -1.18), 0.07, 0.04, Color.WHITE)
+		_limb(tool, Vector3(side * 0.2, 0.16, 0.05), Vector3(side * 0.2, 0.18, -0.14), 0.13, 0.12, Color(0.3, 0.3, 0.3))
+		# Bent knees, as on a real slope.
+		_limb(tool, Vector3(side * 0.2, 0.22, 0.05), Vector3(side * 0.24, 0.55, -0.16), 0.12, 0.14, dark)
+		_limb(tool, Vector3(side * 0.24, 0.55, -0.16), Vector3(side * 0.15, 0.80, 0.16), 0.14, 0.17, dark)
+		_limb(tool, Vector3(side * 0.30, 1.30, 0.0), Vector3(side * 0.52, 1.00, 0.10), 0.13, 0.11, suit)
+		_limb(tool, Vector3(side * 0.52, 1.00, 0.10), Vector3(side * 0.56, 0.95, -0.24), 0.11, 0.10, suit)
+		_limb(tool, Vector3(side * 0.56, 0.95, -0.26), Vector3(side * 0.56, 0.95, -0.30), 0.12, 0.12, Color.WHITE)
+		_limb(tool, Vector3(side * 0.56, 1.06, -0.32), Vector3(side * 0.68, 0.34, 0.75), 0.025, 0.02, Color(0.8, 0.8, 0.8))
+	_limb(tool, Vector3(0, 0.84, 0.14), Vector3(0, 1.26, -0.02), 0.25, 0.30, suit)
+	_limb(tool, Vector3(0, 0.98, 0.34), Vector3(0, 1.22, 0.28), 0.15, 0.15, Color.WHITE)
+	_limb(tool, Vector3(-0.1, 1.47, 0.0), Vector3(0.1, 1.47, 0.0), 0.13, 0.13, Color.WHITE)
+	_limb(tool, Vector3(0.05, 1.46, 0.12), Vector3(0.20, 1.42, 0.55), 0.09, 0.05, Color.WHITE)
+	_limb(tool, Vector3(0, 1.68, -0.02), Vector3(0, 1.74, 0.0), 0.23, 0.23, suit)
+	_limb(tool, Vector3(-0.2, 1.68, 0.03), Vector3(0.2, 1.68, 0.03), 0.09, 0.09, Color(0.15, 0.15, 0.15))
+	_limb(tool, Vector3(0, 1.97, 0.0), Vector3(0, 2.0, 0.0), 0.08, 0.08, Color.WHITE)
 	return tool.commit()
+
+
+## A round limb from `a` to `b` with ball ends, and a black shell round it.
+static func _limb(tool: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, color: Color) -> void:
+	_pill(tool, a, b, ra + 0.045, rb + 0.045, Color.BLACK, true)
+	_pill(tool, a, b, ra, rb, color, false)
+
+
+static func _pill(tool: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, color: Color, inside: bool) -> void:
+	const ROUND := 10
+	var up := (b - a).normalized()
+	var u := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.BACK).normalized()
+	var v := up.cross(u)
+	var rows: Array[PackedVector3Array] = []
+	for i in 8:
+		var low := i < 4
+		var turn := -PI / 2.0 + (i if low else i - 1) * PI / 6.0
+		var middle := a if low else b
+		var r := ra if low else rb
+		var row := PackedVector3Array()
+		for k in ROUND + 1:
+			var round := TAU * k / ROUND
+			row.append(middle + up * sin(turn) * r + (u * cos(round) + v * sin(round)) * cos(turn) * r)
+		rows.append(row)
+	for i in 7:
+		for k in ROUND:
+			for three: Array in [[rows[i][k], rows[i + 1][k], rows[i + 1][k + 1]], [rows[i][k], rows[i + 1][k + 1], rows[i][k + 1]]]:
+				if (three[1] - three[0]).cross(three[2] - three[0]).length_squared() < 1e-12:
+					continue
+				if inside:
+					_face(tool, three[0], three[2], three[1], color)
+				else:
+					_face(tool, three[0], three[1], three[2], color)

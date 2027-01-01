@@ -6,6 +6,7 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
+const Figures := preload("res://shared/figures.gd")
 const GridInput := preload("res://shared/grid_input.gd")
 const Save := preload("res://shared/save.gd")
 
@@ -291,6 +292,23 @@ func _centre(tile: Vector2) -> Vector2:
 	return _input.rect.position + (tile + Vector2(0.5, 0.5)) * _input.rect.size.x / size.x
 
 
+## For the hand in shared/ghost.gd.
+func show_how() -> Array:
+	if answer.is_empty():
+		return []
+	# Swipes that walk round to the far side of the first box, then the push.
+	var push: Vector2i = answer[0][1]
+	var behind: Vector2i = answer[0][0] - push
+	var steps: Array = []
+	var from := at
+	for to: Vector2i in [Vector2i(behind.x, at.y), behind]:
+		if to != from and not walls.has(to) and not to in boxes:
+			steps.append(PackedVector2Array([_centre(Vector2(from)), _centre(Vector2(to))]))
+			from = to
+	steps.append(PackedVector2Array([_centre(Vector2(behind)), _centre(Vector2(behind + push))]))
+	return steps
+
+
 func _draw() -> void:
 	var cell := _input.rect.size.x / size.x
 	var inside := _input.rect.grow(-cell / 2.0)
@@ -325,12 +343,7 @@ func _draw() -> void:
 
 	var nudge := Vector2(_facing) * 0.12 * sin(PI * _bump / 0.12)
 	var me := _centre(_shown + nudge)
-	draw_circle(me, cell * 0.36, Ui.ACCENT, true, -1.0, true)
-	# Two eyes look the way you last went.
-	var look := Vector2(_facing) * cell * 0.13
-	var across := Vector2(1, 0) if _facing.x == 0 else Vector2(0, 1)
-	for sign in [-1.0, 1.0]:
-		draw_circle(me + look + across * sign * cell * 0.12, cell * 0.06, Color.BLACK)
+	Figures.worker(self, me, cell * 0.98, Vector2(_facing), Ui.ACCENT, sin(PI * _bump / 0.12))
 
 
 func _by_floor(tile: Vector2i) -> bool:

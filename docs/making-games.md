@@ -68,6 +68,13 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
   `topics.gd`: words and topics. `tests/guest.gd` plays them. See `held_high`.
 - `picks.gd`: real buttons laid over what a game draws itself. `closing.gd`: stop
   here or go on, and who won. See `line_up`.
+- `figures.gd`: characters with a real outline: mouse, cat, guard, worker, snake,
+  passenger, explorer, firefly. Draw a character there, not as a disc with two dots.
+- `ghost.gd`: a hand that shows how a game goes. Give the game `show_how()`, which
+  returns taps and drags on the board as it is. Check with `tests/help.gd`. In quiet
+  games the hud also repeats the hint after two taps that did nothing, so answer
+  every useful touch with a sound.
+- `tests/fingers.gd` plays games through the app with touches only.
 - `mascot.gd`: the smiling box, with moods. Pop-ups show it by themselves.
 - `crew.gd`: on top of `seats.gd`, for people on the same side: shared lives and
   score, or two against two. `crossroads` is the example.

@@ -16,6 +16,7 @@ updated: 2027-01-01
 
 ## Traps in the code
 
+- A character of many parts, drawn part by part, cost 5 to 10 times the time of the whole game. `figures.gd` now makes each pose once into a mesh with `pen.gd`. Draw characters through it, and check with `tests/speed.gd`.
 - A node starts to process by itself when it is ready, so `set_process(false)` belongs in `_ready()`, not in `_init()`.
 - Half-clear drawings made of several parts show their seams. Shrink the drawing instead of fading it.
 - Use a list of triangles for a tail or ribbon; a long polygon fails to split into triangles when it bends sharply.

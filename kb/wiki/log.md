@@ -22,3 +22,6 @@ First ten games: maze, munch_maze, soft_shoes, shove, long_tail, ski_line, bus_q
 
 ## [2027-01-01] knowledge base | Rules, games, design and research
 `CLAUDE.md` tells AI helpers how to read and keep these pages. Game pages are made by `tests/wiki.gd`. Added [[design/feel]], [[research/what-we-lack]], and decisions 5 and 6.
+
+## [2027-01-01] phase | 0.4.0: ten games made more fun
+See [[research/ten-games]]. Characters are drawn as one mesh each.

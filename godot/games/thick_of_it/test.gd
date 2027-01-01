@@ -101,6 +101,7 @@ func unhurt(t: RefCounted, wave: int, kinds: Array, seconds: float, number: int)
 
 
 func run(t: RefCounted) -> void:
+	_news(t)
 	for kind in 8:
 		var hits := unhurt(t, 12, [kind], 9.0, kind)
 		t.check(hits == 0, "pattern %d has a way through, %d hits" % [kind, hits])
@@ -126,3 +127,41 @@ func run(t: RefCounted) -> void:
 	game = t.play("thick_of_it", 3, 40.0)
 	t.check(game.wave >= 3 and not game.over, "the bot gets to wave 3, got %d" % game.wave)
 	game.free()
+
+
+## Gems, treats and other extras.
+func _news(t: RefCounted) -> void:
+	var game: Node = t.open("thick_of_it", 8)
+	var dealt := {}
+	var last := -1
+	for i in Game.ORDER.size() * 3:
+		game.voices.assign([{"kind": last}])
+		var kind: int = game._deal()
+		t.check(kind != last, "no pattern twice running")
+		dealt[kind] = true
+		last = kind
+	t.check(dealt.size() == Game.ORDER.size(), "every pattern gets its turn")
+	game.voices.clear()
+	game.count = 0
+	game._sow(game.pos + Vector2(25, 0), Vector2.ZERO)
+	var light: float = game.light
+	game._fly(t.DT)
+	t.check(game.light > light, "a near miss gives light")
+	light = game.light
+	game._fly(t.DT)
+	t.check(game.light == light, "once for every seed")
+	game.wave = Game.GIFT
+	game._bloom()
+	t.check(game.drops.size() > 10, "light rains after every third bloom")
+	game.drops[0] = game.pos
+	var points: float = game._points
+	game._gather(t.DT)
+	t.check(game._points > points, "and pays when caught")
+	game.restart()
+	t.check(game.rest <= 0.0 and game.drops.is_empty() and game.wave == 1, "a new run has no leftovers")
+	game.free()
+	# Random pairs must leave a way through as well.
+	var hits := 0
+	for number in 8:
+		hits += unhurt(t, 9, [], 8.0, 40 + number)
+	t.check(hits <= 1, "dealt pairs leave a way through, %d hits" % hits)

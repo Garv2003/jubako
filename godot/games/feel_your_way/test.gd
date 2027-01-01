@@ -153,6 +153,7 @@ func pose(game: Node) -> void:
 
 
 func run(t: RefCounted) -> void:
+	_news(t)
 	var rng := RandomNumberGenerator.new()
 	var fewest := 99
 	var slow := 0
@@ -215,4 +216,21 @@ func run(t: RefCounted) -> void:
 		if at.x < 0.0 or at.y < 0.0 or at.x > game.cave.size.x * game.side or at.y > game.cave.size.y * game.side:
 			t.check(false, "nobody leaves through a wall")
 			break
+	game.free()
+
+
+## Gems, treats and other extras.
+func _news(t: RefCounted) -> void:
+	var game: Node = t.open("feel_your_way", 6)
+	game._next_room(false, 0.5)
+	game.safe = 0.0
+	var thing: Dictionary = game.things[0]
+	thing.state = Game.LOOKING
+	thing.wait = 9.0
+	for turn in 2:
+		game.pos = game.spot(thing) + Vector2(game.side * 0.6, 0)
+		game._passed(thing)
+		game.pos = game.spot(thing) + Vector2(game.side * 3.0, 0)
+		game._passed(thing)
+	t.check(game.score == 1, "a narrow escape pays, once for each sleeper")
 	game.free()

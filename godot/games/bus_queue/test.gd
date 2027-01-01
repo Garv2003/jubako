@@ -68,6 +68,7 @@ func whole(level: int, rng: RandomNumberGenerator, plan: bool) -> bool:
 
 
 func run(t: RefCounted) -> void:
+	_news(t)
 	var game: Node = t.open("bus_queue")
 	var times: Array[int] = []
 	var need := 0
@@ -157,3 +158,17 @@ func run(t: RefCounted) -> void:
 			if part[0] <= 6:
 				t.check(won >= (18 if part[0] == 1 else 12), "levels %d to %d are no wall" % part)
 		print("      bus_queue: first tries won, %s:%s" % ["with a plan" if plan else "without looking ahead", said])
+
+
+## Gems, treats and other extras.
+func _news(t: RefCounted) -> void:
+	var game: Node = t.open("bus_queue")
+	game.deal(13)
+	t.check(not game._shy.is_empty(), "some hide their sign")
+	for cell in game._free:
+		t.check(not game._shy.has(cell), "but nobody who can walk out")
+	for cell in game.answer:
+		t.check(not game._shy.has(cell), "a sign shows before its turn")
+		game.tap(cell)
+	t.check(game.won and game._shy.is_empty(), "in the end all signs were seen")
+	game.free()

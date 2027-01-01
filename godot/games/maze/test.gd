@@ -27,6 +27,7 @@ func step(game: Node) -> void:
 ## Every level must be finished inside par, without a fall or the marble sinking
 ## into a wall.
 func run(t: RefCounted) -> void:
+	_news(t)
 	var sources := Level.load_all()
 	t.check(sources.size() == 100, "100 levels")
 	for source in sources:
@@ -81,3 +82,28 @@ func _route(level: Level) -> Array[Vector2]:
 			route.push_front(Vector2(at) + Vector2(0.5, 0.5))
 			at = came[at]
 	return route
+
+
+## Gems, treats and other extras.
+func _news(t: RefCounted) -> void:
+	var gems := 0
+	for source in Level.load_all():
+		var level := Level.new(source)
+		var gem := Maze.gem_spot(level)
+		if gem == Vector2.INF:
+			continue
+		gems += 1
+		t.check(level.grid[int(gem.y)][int(gem.x)] not in ["#", "O", "S", "G"], "%s: the gem lies on free floor" % level.id)
+	t.check(gems > 90, "nearly every level has a gem, %d" % gems)
+	var game: Node = t.open("maze", 1)
+	game.start_level(24)
+	game.phase = Maze.Phase.PLAYING
+	game._run = 9.0
+	game.marble.pos = game.gem
+	game.advance(t.DT, Vector2.ZERO)
+	t.check(game.gem == Vector2.INF and game._run < 7.1, "a gem takes two seconds off")
+	game.marble.pos = game._level.goal
+	for frame in 60:
+		game.advance(t.DT, Vector2.ZERO)
+	t.check(game.phase == Maze.Phase.WON and game.hud.is_open(), "the level ends after the marble has rolled in")
+	game.free()

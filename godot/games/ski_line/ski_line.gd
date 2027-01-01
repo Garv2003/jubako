@@ -1,6 +1,7 @@
 extends Node3D
 ## Ski Line: downhill through the gates. Turning hard costs speed. Passing under
 ## the flag, right beside a pole, gives speed, and a gate is worth your speed.
+## Three fast lanes in a row forgive the next miss.
 ##
 ## x is across the slope, `at` is how far down the slope the skier is.
 
@@ -21,6 +22,9 @@ const MOST_TURN := 0.85  # radians from straight down
 const FLAG := 1.0  # width of the fast lane beside each pole
 const TRUNK := 0.5
 const MISSES := 3
+const STREAK := 3  # fast lanes in a row for a free miss
+const RUN := 8  # gates of one kind in a row
+const MARK := 10  # gates between two bonuses
 const STEP := 5.0  # between the lines across the slope
 
 var rng := RandomNumberGenerator.new()
@@ -33,6 +37,7 @@ var score := 0
 var missed := 0
 var chain := 0
 var over := false
+var saved := false  # the next miss is free
 ## Nearest first: {x, at, half, left, right, line, paint}
 var gates: Array[Dictionary] = []
 var trees: Array[Vector2] = []  # x and at
@@ -55,6 +60,8 @@ var _fleck_mesh := MultiMesh.new()
 var _mark_mesh := MultiMesh.new()
 var _flecks: Array[Vector2] = []
 var _shown_speed := -1
+var _kind := 0  # of the gates being set now
+var _halo := MeshInstance3D.new()
 
 
 func _ready() -> void:
@@ -90,6 +97,16 @@ func _ready() -> void:
 	_skier.mesh = _skier_mesh()
 	_skier.material_override = _paint()
 	add_child(_skier)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.95
+	ring.outer_radius = 1.12
+	ring.rings = 24
+	ring.ring_segments = 4
+	_halo.mesh = ring
+	_halo.material_override = Ui.paint(Ui.ACCENT)
+	_halo.position.y = 0.1
+	_halo.hide()
+	_skier.add_child(_halo)
 	restart()
 
 
@@ -103,6 +120,8 @@ func restart() -> void:
 	missed = 0
 	chain = 0
 	over = false
+	saved = false
+	_kind = 0
 	_made = 0
 	_from = Vector2.ZERO
 	_smooth = 0.0
@@ -149,6 +168,16 @@ func _place(gate: Dictionary, before: Vector2) -> void:
 	var by := rng.randf_range(0.45, 1.0) * most * (1.0 if _made % 2 == 0 else -1.0)
 	if rng.randf() < 0.25:
 		by = -by
+	# After the first gates the course comes in stretches, so runs differ.
+	if _made >= RUN and _made % RUN == 0:
+		_kind = (_kind + rng.randi_range(1, 3)) % 4
+	match _kind:
+		1:  # quick left and right
+			by = rng.randf_range(0.8, 1.0) * most * (1.0 if _made % 2 == 0 else -1.0)
+		2:  # one long bend
+			by = absf(by) * (1.0 if _made / 4 % 2 == 0 else -1.0)
+		3:  # nearly straight: time to gain speed
+			by *= 0.35
 	if absf(before.x + by) > EDGE:
 		by = -by
 	gate.x = before.x + by
@@ -198,8 +227,14 @@ func advance(delta: float, steer: float) -> void:
 func _pass(gate: Dictionary) -> void:
 	var room: float = gate.half - absf(x - gate.x)
 	if room < -0.35:  # brushing a pole still counts
-		missed += 1
 		chain = 0
+		if saved:
+			saved = false
+			hud.play("whoosh", 0.8)
+			hud.shake(5)
+			hud.show_hint("Missed, but that one was free", 2.0)
+			return
+		missed += 1
 		speed *= 0.8
 		_lost.text = "Missed %d of %d" % [missed, MISSES]
 		hud.play("bad")
@@ -219,11 +254,23 @@ func _pass(gate: Dictionary) -> void:
 		chain = 0
 		hud.play("tick", 1.0)
 		hud.burst(point, Color.WHITE, 4)
+	if chain == STREAK and not saved:
+		saved = true
+		hud.play("great", 1.1)
 	# Worth a tenth of the speed shown, twice that in the fast lane.
 	var worth := roundi(kmh() / 10.0) * (2 if chain > 0 else 1)
 	score += worth
 	hud.score(score)
-	hud.show_hint(("FAST LANE  +%d" if chain > 0 else "+%d") % worth, 1.2)
+	if passed % MARK == 0:
+		score += MARK
+		hud.score(score)
+		hud.play("great", 1.0 + minf(passed * 0.005, 0.4))
+		hud.burst(point, Ui.ACCENT, 22)
+		hud.show_hint("%d gates: +%d" % [passed, MARK], 1.6)
+	elif chain == STREAK:
+		hud.show_hint("Three fast lanes: the next miss is free", 2.4)
+	else:
+		hud.show_hint(("FAST LANE  +%d" if chain > 0 else "+%d") % worth, 1.2)
 
 
 func kmh() -> int:
@@ -258,6 +305,9 @@ func refresh() -> void:
 	_steps.position = Vector3(x, 0, fmod(at, STEP))
 	_skier.position.x = x
 	_skier.rotation = Vector3(0, -turn, -turn * 0.55)
+	_halo.visible = saved
+	# A wider view at speed makes it feel fast.
+	_camera.fov = lerpf(_camera.fov, 54.0 + 9.0 * clampf((speed - 13.0) / 34.0, 0.0, 1.0), 0.05)
 	_camera.position = Vector3(x * 0.88 + gates[0].x * 0.12, 7.6, 9.6)
 	if kmh() != _shown_speed:
 		_shown_speed = kmh()

@@ -2,7 +2,8 @@ extends Node2D
 ## Picture Belt: a picture made of small squares, with a belt round it. Send
 ## out a cart: on its trip it takes squares with its own sign that lie open,
 ## as many as its number says. Carts that come back with room wait in one of
-## five places and can be sent again.
+## five places and can be sent again. A bar under a cart says it would come back
+## full.
 
 signal exit_requested
 
@@ -20,6 +21,7 @@ const LANE := 64.0  # width of the belt
 const PACE := 30.0  # steps of the belt in a second
 const CART := 96.0
 const HIGH := 990.0
+const SHOW := 1.4  # seconds the finished picture is shown
 
 var level := 1
 var cells := PackedInt32Array()
@@ -43,6 +45,9 @@ var _park := -1  # the place it goes to
 var _pops: Array = []  # [place, sign, seconds]
 var _useful: Array = []  # whether each of the eight carts would take anything
 var _ending := -1.0
+var _whole := PackedInt32Array()  # the picture as it was
+var _took := 0  # squares on this trip
+var _time := 0.0
 var _no := -1
 var _no_for := 0.0
 var _cursor := 0
@@ -81,6 +86,7 @@ func deal(number: int) -> void:
 	level = number
 	var made := Belt.make(level)
 	cells = made.cells
+	_whole = cells.duplicate()
 	lines = made.lines
 	answer = made.answer
 	line_of = made.line_of
@@ -92,7 +98,7 @@ func deal(number: int) -> void:
 	_ending = -1.0
 	_cursor = 1
 	hud.title.text = "LEVEL %d" % level
-	hud.show_hint(HINT if level <= 2 else "CARTS WITH ROOM LEFT WAIT" if level <= 4 else "", 9999.0)
+	hud.show_hint(HINT if level <= 2 else "CARTS WITH ROOM LEFT WAIT" if level == 3 else "A BAR UNDER A CART: IT WILL BE FULL" if level <= 6 else "", 9999.0)
 	_settled()
 
 
@@ -186,6 +192,7 @@ func send(spot: int) -> bool:
 	_cart = cart.duplicate()
 	_trip = found
 	_step = -1.5
+	_took = 0
 	_park = -1
 	if found.size() < cart[1]:
 		places[place] = [cart[0], cart[1] - found.size(), cart[2]]
@@ -217,7 +224,7 @@ func _arrive() -> void:
 	_yard.queue_redraw()
 	_moving = true
 	if won:
-		_ending = 0.7
+		_ending = SHOW
 		hud.play("great", 1.2)
 		hud.burst(_box.get_center(), Ui.ACCENT, 40)
 		return
@@ -238,6 +245,9 @@ func _look_if_stuck() -> void:
 
 
 func advance(delta: float) -> void:
+	_time += delta
+	if places.count([]) == 1 and not won:
+		_moving = true  # the last place breathes
 	if _no_for > 0.0:
 		_no_for -= delta
 		if _no_for <= 0.0:
@@ -258,13 +268,15 @@ func advance(delta: float) -> void:
 			_seen_cells[cell] = -1
 			_cart[1] -= 1
 			_picture.queue_redraw()
-			hud.play("tick", 0.8 + maxf(_step, 0.0) / SIDE * 0.3)
+			_took += 1
+			hud.play("tick", 0.8 + mini(_took, 10) * 0.1)
 		if _trip.is_empty() and (_step >= SIDE * 4 + 1.0 or _cart[1] == 0):
 			if _cart[1] == 0:
 				hud.burst(_belt_at(_step), Ui.ACCENT, 14)
 			_arrive()
 	if _ending > 0.0:
 		_ending -= delta
+		_moving = true
 		if _ending <= 0.0:
 			hud.cleared(level, "SOLVED WITH HINTS" if hinted else "ALL PACKED", "%d carts sent" % _trail.size())
 
@@ -361,6 +373,9 @@ func _draw_yard() -> void:
 		if spot == _no:
 			at.x += sin(_no_for * 60.0) * 6.0
 		_draw_cart(_yard, at, CART, cart, Color.WHITE if _useful[spot] > 0 else Color(0.5, 0.5, 0.5))
+		if _useful[spot] == cart[1]:
+			Shapes.bar(_yard, Rect2(at + Vector2(-32, CART / 2.0 - 7.0), Vector2(64, 7)), 3.0, Color.BLACK)
+			Shapes.bar(_yard, Rect2(at + Vector2(-30, CART / 2.0 - 5.0), Vector2(60, 10)), 3.0, Ui.ACCENT)
 	for line in Belt.LINES:
 		var under := _spot(line).get_center() + Vector2(0, CART / 2.0 + 36.0)
 		for i in range(1, mini(lines[line].size(), 3)):
@@ -371,6 +386,9 @@ func _draw_yard() -> void:
 
 
 func _draw_cart(canvas: CanvasItem, at: Vector2, side: float, cart: Array, color: Color) -> void:
+	if side > 64.0:  # those further back in line have no room for wheels
+		for x: float in [-0.27, 0.27]:
+			Shapes.disc(canvas, at + Vector2(side * x, side * 0.45), side * 0.1, color)
 	Shapes.tile(canvas, at, side, 0.2, color)
 	Signs.draw(canvas, cart[0], at - Vector2(0, side * 0.2), side * 0.21, Color.BLACK)
 	var size := maxi(24, int(side * 0.4))
@@ -384,6 +402,16 @@ func show_how() -> Array:
 
 func _draw() -> void:
 	var tile := _box.size.x / SIDE
+	if won and _ending > 0.0:
+		# The picture comes back for a moment, from below, as a prize.
+		for i in _whole.size():
+			var part := clampf((SHOW - _ending) * 2.6 - (SIDE - i / SIDE) * 0.13, 0.0, 1.0)
+			if part > 0.0:
+				var big := tile * (part + 0.25 * sin(part * PI))
+				Shapes.tile(self, _centre(i), big - 3.0, 0.16, Ui.ACCENT if _whole[i] == _whole[0] else Signs.PAPER[_whole[i]])
+	if places.count([]) == 1 and not won:
+		var last := _spot(Belt.LINES + places.find([])).get_center()
+		Shapes.ring(self, last + Vector2(0, 14), 26.0 + 5.0 * sin(_time * 5.0), 0.2, Color.WHITE)
 	for pop in _pops:
 		var share: float = 1.0 - pop[2] / 0.16
 		Shapes.tile(self, _centre(pop[0]), tile * (0.4 + share * 0.8), 0.2, Ui.ACCENT)

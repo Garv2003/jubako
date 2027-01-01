@@ -39,6 +39,11 @@ var _boxes_shown: Array[Vector2] = []
 var _facing := Vector2i.DOWN
 var _bump := 0.0
 var _ending := -1.0
+var _landed := -1  # the box that just came to rest
+var _land := 0.0
+var _push := 0.0  # above 0 while leaning into a box
+var _walked := 0.0
+var _held := 0.0  # seconds undo has been held
 var _moving := true
 var _seen_board := Rect2()
 var _input := GridInput.new()
@@ -201,12 +206,25 @@ func route_to(goal: Vector2i) -> Array[Vector2i]:
 	return route
 
 
-## True for a box off its mark with walls on two touching sides.
+## True for a box off its mark that can never move to one.
 func stuck(box: int) -> bool:
 	var tile := boxes[box]
 	var across := walls.has(tile + Vector2i.LEFT) or walls.has(tile + Vector2i.RIGHT)
 	var along := walls.has(tile + Vector2i.UP) or walls.has(tile + Vector2i.DOWN)
-	return across and along and tile not in marks
+	if tile in marks:
+		return false
+	if across and along:
+		return true
+	# Four walls and boxes in a square never move again.
+	for x in 2:
+		for y in 2:
+			var full := true
+			for i in 4:
+				var near := tile + Vector2i(i % 2 - x, i / 2 - y)
+				full = full and (walls.has(near) or near in boxes)
+			if full:
+				return true
+	return false
 
 
 ## Goes back to just before the last push.
@@ -246,6 +264,16 @@ func advance(delta: float) -> void:
 		# A box waits until the player reaches it.
 		if gap != Vector2.ZERO and _path.size() <= 1:
 			_boxes_shown[box] = _boxes_shown[box].move_toward(boxes[box], delta * SPEED * maxf(1.0, gap.length()))
+			_push = 0.12
+			if _boxes_shown[box] == Vector2(boxes[box]):
+				_landed = box
+				_land = 0.14
+			_moving = true
+	if not _path.is_empty():
+		_walked += delta
+	for left: StringName in [&"_land", &"_push"]:
+		if get(left) > 0.0:
+			set(left, maxf(0.0, get(left) - delta))
 			_moving = true
 	if _bump > 0.0:
 		_bump = maxf(0.0, _bump - delta)
@@ -265,6 +293,11 @@ func advance(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	# Holding undo runs the whole thing backwards.
+	_held = _held + delta if _undo.button_pressed else 0.0
+	if _held > 0.45:
+		_held -= 0.09
+		undo()
 	advance(minf(delta, 0.033))
 	refresh()
 
@@ -335,7 +368,14 @@ func _draw() -> void:
 		if won and _ending > 0.0 and _ending < 0.75:
 			side *= 1.0 + 0.1 * sin((0.75 - _ending) / 0.75 * PI)
 		_box.bg_color = Color(0.5, 0.5, 0.5) if stuck(box) else Color.WHITE
-		_square(middle, side, 0.13)
+		if box == _landed and _land > 0.0:
+			# It gives a little as it stops, and keeps its size.
+			var give := 0.13 * sin(PI * _land / 0.14)
+			var wide := Vector2(1.0 - give, 1.0 + give) if _facing.x != 0 else Vector2(1.0 + give, 1.0 - give)
+			_box.set_corner_radius_all(int(side * 0.13))
+			draw_style_box(_box, Rect2(middle - wide * side / 2.0 + Vector2(_facing) * side * give / 2.0, wide * side))
+		else:
+			_square(middle, side, 0.13)
 		_box.bg_color = Color.BLACK
 		_square(middle, cell * (0.62 if home else 0.5), 0.2)
 		_box.bg_color = Ui.ACCENT if home else Color(0.5, 0.5, 0.5) if stuck(box) else Color.WHITE
@@ -343,7 +383,7 @@ func _draw() -> void:
 
 	var nudge := Vector2(_facing) * 0.12 * sin(PI * _bump / 0.12)
 	var me := _centre(_shown + nudge)
-	Figures.worker(self, me, cell * 0.98, Vector2(_facing), Ui.ACCENT, sin(PI * _bump / 0.12))
+	Figures.worker(self, me, cell * 0.98, Vector2(_facing), Ui.ACCENT, maxf(sin(PI * _bump / 0.12), _push / 0.12) if _bump > 0.0 or _push > 0.0 else 0.35 * absf(sin(_walked * 22.0)) if not _path.is_empty() else 0.0)
 
 
 func _by_floor(tile: Vector2i) -> bool:

@@ -1,6 +1,6 @@
 extends Node2D
 ## Munch Maze: a mouse clears a maze of crumbs while cleaning robots roll after
-## it. A piece of cheese makes it bold enough to tip them over for a while.
+## it, rest for a moment in their corners, and come again. A piece of cheese makes it bold enough to tip them over for a while.
 
 signal exit_requested
 
@@ -26,8 +26,12 @@ const ESCAPE := 3
 const LAST := 0.12  # share of the crumbs left when the mouse smells them
 const SWEEP := 6  # crumbs that sweep themselves up at the very end
 const HURRY := 1.3  # and how much faster it runs then
-const STEPS := 40  # crumbs between two small cheers
+const STEPS := 25  # crumbs between two small cheers
 const CHEER := 5
+const REST := 5.0  # seconds the robots go to their corners
+const HUNT := 20.0  # and then hunt
+const NERVE := 5  # most that narrow escapes multiply
+const CORNERS := [Vector2i(0, 0), Vector2i(8, 0), Vector2i(0, 12), Vector2i(8, 12)]
 const AWAY := 4.0  # seconds before a tipped robot is back
 
 ## What a robot does. Each looks different too.
@@ -67,6 +71,8 @@ var treat := 0.0  # seconds the treat in the middle is still there
 var bold := 0.0  # seconds the robots can still be tipped
 var tipped := 0  # with this cheese
 
+var nerve := 0  # narrow escapes since the last try
+var hunted := 0.0  # seconds since everyone set off
 var hud := Hud.new()
 var _wait := 0.0
 var _clock := 0.0
@@ -132,11 +138,13 @@ func _place() -> void:
 	mouse.cell = START
 	wish = Vector2i.ZERO
 	bold = 0.0
+	nerve = 0
+	hunted = 0.0
 	_scent.clear()
 	robots.clear()
 	var count := 2 if level == 1 else 3 if level < 4 else 4
 	for i in count:
-		_send((i + level - 1) % 4 as Mind, 1.0 + i * (12.0 if level == 1 else 2.5))
+		_send((i + level - 1) % 4 as Mind, 1.0 + i * (5.0 if level == 1 else 2.5))
 	phase = Phase.READY
 
 
@@ -152,7 +160,14 @@ func _send(mind: Mind, wait: float) -> void:
 func robot_pace() -> float:
 	# In the first maze they ease off after every try lost.
 	var ease_off := 0.07 * (LIVES - lives) if level == 1 else 0.0
-	return PACE * (minf(0.95, 0.5 + 0.08 * level) - ease_off)
+	# The cleaner the maze, the quicker they roll.
+	var clean := 0.1 * (1.0 - float(crumbs.size()) / maxi(1, _all))
+	return PACE * (minf(0.95, 0.59 + 0.06 * level + clean) - ease_off)
+
+
+## Robots take turns between hunting and resting in their corners.
+func resting() -> bool:
+	return fmod(hunted, REST + HUNT) < REST
 
 
 func bold_time() -> float:
@@ -256,7 +271,7 @@ func _eat(place: Vector2i) -> void:
 			hud.burst(_screen(Vector2(place) / 2.0), Ui.ACCENT, 10)
 		elif crumbs.size() % 2 == 0:
 			hud.play("tick", 0.9 + 0.5 * (1.0 - float(crumbs.size()) / _all))
-		if crumbs.size() == _all / 2:
+		if crumbs.size() in [_all * 7 / 10, _all * 3 / 10]:
 			treat = TREAT_TIME
 			hud.show_hint("A TREAT IN THE MIDDLE", 4.0)
 	elif place == cell * 2 and cheese.erase(cell):
@@ -299,6 +314,10 @@ func _turn_back(robot: Robot) -> void:
 
 func _run_robots(delta: float) -> void:
 	treat = maxf(0.0, treat - delta)
+	var before := resting()
+	hunted += delta
+	if before and not resting() and bold <= 0.0:
+		hud.play("tick", 0.6)
 	if bold > 0.0:
 		bold -= delta
 		if bold <= 0.0:
@@ -323,6 +342,9 @@ func _choose(robot: Robot) -> Vector2i:
 		free.erase(-robot.way)
 	if bold > 0.0:
 		return _best(robot, free, mouse.cell, -1)
+	if resting():
+		robot.rushing = false
+		return _best(robot, free, CORNERS[robots.find(robot) % 4], 1)
 	match robot.mind:
 		Mind.SNIFFER:
 			# Follows where the mouse has been, however winding.
@@ -387,7 +409,8 @@ func _meet() -> void:
 		var gap := robot.at().distance_to(mouse.at())
 		if bold > 0.0 and gap < TIP:
 			tipped += 1
-			_add(10 * tipped)
+			_add(10 << mini(tipped - 1, 3))
+			hud.show_hint("+%d" % (10 << mini(tipped - 1, 3)), 1.2)
 			hud.play("hit", 0.9 + tipped * 0.15)
 			hud.buzz(30)
 			hud.shake(5.0)
@@ -412,9 +435,11 @@ func _meet() -> void:
 		elif robot.near and gap > CLOSE * 1.6:
 			robot.near = false
 			if bold <= 0.0:
-				_add(ESCAPE)
-				hud.play("good", 1.2)
-				hud.show_hint("Close! +%d" % ESCAPE, 1.5)
+				nerve = mini(nerve + 1, NERVE)
+				_add(ESCAPE * nerve)
+				hud.play("good", 1.0 + nerve * 0.12)
+				hud.burst(_screen(mouse.at()), Ui.ACCENT, 4 + nerve * 2)
+				hud.show_hint("Close! +%d" % (ESCAPE * nerve), 1.5)
 
 
 func _process(delta: float) -> void:
@@ -551,6 +576,8 @@ func _robot(robot: Robot, cell: float) -> void:
 		# Blinks before it is itself again.
 		ink = Color(0.62, 0.62, 0.62) if bold > 1.6 or fmod(bold, 0.32) > 0.16 else Color.WHITE
 		at.x += sin(_clock * 40.0) * 2.0
+	elif resting():
+		ink = Color(0.6, 0.6, 0.6)
 	var ahead := Vector2(robot.way)
 	if robot.wait <= 0.0 and not weak:
 		var spin := _clock * (22.0 if robot.rushing else 11.0)

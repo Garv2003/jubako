@@ -1,5 +1,6 @@
 extends Node2D
-## Tilt Maze: roll the marble to the ring without dropping into a pit.
+## Tilt Maze: roll the marble to the ring without dropping into a pit. A gem off
+## the short way takes two seconds off the clock.
 
 signal exit_requested
 
@@ -14,7 +15,10 @@ const Marble := preload("res://games/maze/physics.gd")
 const FRAME := 14.0
 const REST := 0.2  # wall height while level, in cells
 const LEAN := 0.28  # how far the tops slide at full tilt, in cells
-const COUNTDOWN := 1.95
+const COUNTDOWN := 1.35
+const GEM := 2.0  # seconds it takes off
+const DETOUR := 8  # most cells a gem may lie out of the way
+const SINK := 0.6  # seconds the marble rolls into the ring at the end
 const DEATH_PAUSE := 0.48
 const WALL_HIT_FELT := 4.0
 const WALL_HIT_GAP := 0.16
@@ -35,6 +39,7 @@ var _run := 0.0
 var _falls := 0
 var _last_hit := -1.0
 var _box := StyleBoxFlat.new()
+var gem := Vector2.INF  # in cells; INF when there is none left
 var _roll := Basis.IDENTITY  # how the marble has turned so far
 var _rolled := Vector2.ZERO  # where it was then
 
@@ -53,6 +58,7 @@ func restart() -> void:
 func start_level(index: int) -> void:
 	level_index = index
 	_level = Level.new(_levels[index])
+	gem = gem_spot(_level)
 	hud.title.text = "%d  %s" % [index + 1, _level.name.to_upper()]
 	_run = 0.0
 	_falls = 0
@@ -93,6 +99,13 @@ func advance(delta: float, tilt: Vector2) -> void:
 		Phase.PLAYING:
 			_run += delta
 			_play(delta)
+		Phase.WON:
+			if _timer > 0.0:
+				_timer -= delta
+				marble.pos = marble.pos.lerp(_level.goal, 1.0 - exp(-delta * 14.0))
+				if _timer <= 0.0:
+					var earned := stars(_run, _falls, _level.par)
+					hud.cleared(level_index + 1, ["", "CLEARED", "GREAT", "PERFECT"][earned], "%.1f SECONDS   %d OF 3 STARS" % [_run, earned])
 		Phase.DEAD:
 			_run += delta
 			_timer -= delta
@@ -108,6 +121,14 @@ func _play(dt: float) -> void:
 		_last_hit = _run
 		hud.play("hit", 1.4)
 		hud.buzz()
+	if gem != Vector2.INF and marble.pos.distance_to(gem) < 0.62:
+		hud.burst(_seen_at(gem), Ui.ACCENT, 14)
+		gem = Vector2.INF
+		_run = maxf(0.0, _run - GEM)
+		_last_hit = -1.0
+		hud.play("good", 1.3)
+		hud.buzz(15)
+		hud.show_hint("A gem: 2 seconds off", 2.0)
 	if _level.fell(marble.pos):
 		_falls += 1
 		_timer = DEATH_PAUSE
@@ -117,8 +138,58 @@ func _play(dt: float) -> void:
 		hud.buzz(60)
 	elif _level.won(marble.pos):
 		phase = Phase.WON
-		var earned := stars(_run, _falls, _level.par)
-		hud.cleared(level_index + 1, ["", "CLEARED", "GREAT", "PERFECT"][earned], "%.1f SECONDS   %d OF 3 STARS" % [_run, earned])
+		_timer = SINK
+		hud.message.text = "%.1f" % _run
+		hud.play("great")
+		hud.buzz(30)
+		hud.burst(_seen_at(_level.goal), Ui.ACCENT, 22)
+
+
+## The floor cell farthest off the short way, yet not too far. Beside a pit is
+## better still, as it takes some nerve.
+static func gem_spot(level: Level) -> Vector2:
+	var from := _steps(level, Vector2i(level.start))
+	var to := _steps(level, Vector2i(level.goal))
+	var short: int = from.get(Vector2i(level.goal), 0)
+	var best := Vector2.INF
+	var top := 2.0
+	for cell: Vector2i in from:
+		if not to.has(cell) or from[cell] < 2 or to[cell] < 2:
+			continue
+		var extra: int = from[cell] + to[cell] - short
+		if extra < 2 or extra > DETOUR:
+			continue
+		var value := extra + 0.0
+		for hole in level.holes:
+			if hole.distance_to(Vector2(cell) + Vector2(0.5, 0.5)) < 1.5:
+				value += 1.5
+				break
+		if value > top:
+			top = value
+			best = Vector2(cell) + Vector2(0.5, 0.5)
+	return best
+
+
+static func _steps(level: Level, from: Vector2i) -> Dictionary:
+	var far := {from: 0}
+	var queue: Array[Vector2i] = [from]
+	var i := 0
+	while i < queue.size():
+		var at := queue[i]
+		i += 1
+		for way: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var to := at + way
+			if not far.has(to) and level.grid[to.y][to.x] not in ["#", "O"]:
+				far[to] = far[at] + 1
+				queue.append(to)
+	return far
+
+
+func _seen_at(place: Vector2) -> Vector2:
+	var inner := Vector2(_level.size - Vector2i(2, 2))
+	var board := hud.fit(inner).grow(-FRAME - 6.0)
+	var cell := minf(board.size.x / inner.x, board.size.y / inner.y)
+	return board.get_center() - inner * cell / 2.0 + (place - Vector2.ONE) * cell
 
 
 ## Three stars: inside par with no falls. Two: within half as long again.
@@ -157,6 +228,11 @@ func _draw() -> void:
 	var pulse := 0.41 + 0.11 * sin(Time.get_ticks_msec() / 480.0)
 	draw_circle(goal, Level.GOAL_RADIUS * cell, Ui.ACCENT, false, 5.0, true)
 	draw_circle(goal, Level.GOAL_RADIUS * cell * pulse, Ui.ACCENT, true, -1.0, true)
+	if gem != Vector2.INF:
+		var at := origin + gem * cell
+		var wide := cell * (0.2 + 0.02 * sin(Time.get_ticks_msec() / 260.0))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -wide * 1.25), at + Vector2(wide, 0), at + Vector2(0, wide * 1.25), at + Vector2(-wide, 0)]), Ui.ACCENT)
+		draw_polyline(PackedVector2Array([at + Vector2(-wide, 0), at + Vector2(wide, 0)]), Color.BLACK, 3.0)
 
 	var tops: Array[Rect2] = []
 	for wall in _level.walls:
@@ -174,17 +250,23 @@ func _draw() -> void:
 
 	# Last, so a raised wall never hides the marble. The black edge keeps it
 	# readable against white.
-	if phase != Phase.DEAD:
+	var big := 1.0
+	if phase == Phase.DEAD:
+		big = clampf(_timer / DEATH_PAUSE * 1.6 - 0.6, 0.0, 1.0)  # it drops out of sight
+	elif phase == Phase.WON:
+		big = lerpf(0.55, 1.0, clampf(_timer / SINK, 0.0, 1.0))
+	if big > 0.0:
 		var at := origin + marble.pos * cell
-		draw_circle(at, Marble.RADIUS * cell + 3.0, Color.BLACK, true, -1.0, true)
-		draw_circle(at, Marble.RADIUS * cell, Color.WHITE, true, -1.0, true)
+		var unit := cell * big
+		draw_circle(at, Marble.RADIUS * unit + 3.0, Color.BLACK, true, -1.0, true)
+		draw_circle(at, Marble.RADIUS * unit, Color.WHITE, true, -1.0, true)
 		# Three spots on the ball, so you see it roll.
 		for spot: Vector3 in [Vector3(0, 0, 1), Vector3(0.94, 0, -0.34), Vector3(-0.47, 0.82, -0.34), Vector3(-0.47, -0.82, -0.34)]:
 			var on := _roll * spot
 			if on.z > 0.05:
-				var place := Transform2D(Vector2(on.x, on.y).angle(), Vector2(maxf(on.z, 0.15), 1.0), 0.0, at + Vector2(on.x, on.y) * Marble.RADIUS * cell * 0.86)
-				Figures.oval(self, place, Vector2.ZERO, Vector2.ONE * Marble.RADIUS * cell * 0.3, Color.BLACK)
-		draw_circle(at - Vector2(0.3, 0.4) * Marble.RADIUS * cell, Marble.RADIUS * cell * 0.13, Color.WHITE, true, -1.0, true)
+				var place := Transform2D(Vector2(on.x, on.y).angle(), Vector2(maxf(on.z, 0.15), 1.0), 0.0, at + Vector2(on.x, on.y) * Marble.RADIUS * unit * 0.86)
+				Figures.spot(self, place.scaled_local(Vector2.ONE * Marble.RADIUS * unit * 0.3), Color.BLACK)
+		draw_circle(at - Vector2(0.3, 0.4) * Marble.RADIUS * unit, Marble.RADIUS * unit * 0.13, Color.WHITE, true, -1.0, true)
 
 
 func _rounded(rect: Rect2, radius: float, border: int, filled: bool) -> void:

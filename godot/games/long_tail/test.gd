@@ -83,6 +83,7 @@ func _hits(body: Dictionary, at: Vector2, gone: float) -> bool:
 
 
 func run(t: RefCounted) -> void:
+	_news(t)
 	var plain := _scores(t, false)
 	t.check(plain[1] >= 18, "a careful bot eats well, scores %s" % [plain])
 	t.check(plain[0] >= 8, "no careful run ends early, scores %s" % [plain])
@@ -131,3 +132,26 @@ func _scores(t: RefCounted, bold: bool) -> Array[int]:
 		game.free()
 	scores.sort()
 	return scores
+
+
+## Gems, treats and other extras.
+func _news(t: RefCounted) -> void:
+	for circled: bool in [false, true]:
+		var game: Node = t.open("long_tail", 6)
+		game.eaten = LongTail.CUTS - 1
+		for i in 60:
+			game.tail.insert(0, game.tail[0] + Vector2(0, 0.02))
+		game.looped = circled
+		var before: int = game.tail.size()
+		t.check(game.cuts(), "the eighth dot cuts")
+		game._eat()
+		t.check(game.tail.size() <= before * 2 / 3 + 1, "and the tail is a third shorter")
+		t.check(game.bites.is_empty() != circled, "only a circled one leaves bites")
+		if circled:
+			var score: int = game.score
+			game.head = game.bites[0]
+			game._bite(t.DT)
+			t.check(game.score > score, "bites pay")
+			game._bite(99.0)
+			t.check(game.bites.is_empty(), "and do not stay for ever")
+		game.free()

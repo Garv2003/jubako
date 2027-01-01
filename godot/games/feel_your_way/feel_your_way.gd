@@ -1,7 +1,8 @@
 extends Node2D
 ## Feel Your Way: a dark room and a lit door. A tap sends out a ring that shows
 ## the walls it passes, and wakes the sleepers it passes. They walk to where the
-## ring was made, so do not stay there.
+## ring was made, so do not stay there. Slipping past one that is awake pays, and
+## the gem lights up the whole room.
 
 signal exit_requested
 
@@ -48,6 +49,7 @@ var has_gem := false
 var safe := 0.0
 var time := 0.0
 
+var steps: Array = []  # [place, age]: where sleepers that walk set their feet
 var hud := Hud.new()
 
 var _stick := Stick.new()
@@ -108,8 +110,9 @@ func _next_room(from_top: bool, column: float) -> void:
 		_points[i * 2 + 1] = origin + (b + longer) * side
 	_near_cell = Vector2i(-1, -1)
 	things.clear()
+	steps.clear()
 	for home in cave.homes:
-		things.append({"home": home, "cell": home, "to": home, "part": 0.0, "state": ASLEEP, "wait": 0.0, "goal": home, "far": PackedInt32Array(), "lit": -99.0})
+		things.append({"home": home, "cell": home, "to": home, "part": 0.0, "state": ASLEEP, "wait": 0.0, "goal": home, "far": PackedInt32Array(), "lit": -99.0, "near": false, "paid": false, "foot": 0.0})
 	has_gem = cave.gem.x >= 0
 	_gem_lit = -99.0
 	safe = 0.6
@@ -169,6 +172,10 @@ func advance(delta: float, steer: Vector2) -> void:
 	if over:
 		return
 	_since += delta
+	for i in range(steps.size() - 1, -1, -1):
+		steps[i][1] += delta
+		if steps[i][1] > 0.7:
+			steps.remove_at(i)
 	_enter += delta
 	_bump = maxf(0.0, _bump - delta)
 	safe = maxf(0.0, safe - delta)
@@ -178,6 +185,12 @@ func advance(delta: float, steer: Vector2) -> void:
 	_spread(delta)
 	for thing in things:
 		_walk(thing, delta)
+		_passed(thing)
+		if thing.state in [WALKING, HOMING]:
+			thing.foot -= delta
+			if thing.foot <= 0.0:
+				thing.foot = 0.34
+				steps.append([spot(thing), 0.0])
 		if _close(thing):
 			_caught(thing)
 			if over:
@@ -188,7 +201,9 @@ func advance(delta: float, steer: Vector2) -> void:
 		hud.score(score)
 		hud.play("good", 1.3)
 		hud.burst(to_screen(pos), Ui.ACCENT, 10)
-		hud.show_hint("A gem: +%d" % GEM, 2.0)
+		hud.show_hint("A gem: +%d, and light" % GEM, 2.0)
+		lit.fill(time + 1.5)
+		known.fill(1)
 	if pos.distance_to(centre(cave.door)) < side * 0.36:
 		_leave()
 
@@ -310,6 +325,23 @@ func _close(thing: Dictionary) -> bool:
 	return safe <= 0.0 and thing.state not in [ASLEEP, WAKING] and spot(thing).distance_to(pos) < TOUCH * side
 
 
+## Once in a room, each of them pays for a narrow escape.
+func _passed(thing: Dictionary) -> void:
+	if thing.paid or thing.state in [ASLEEP, WAKING]:
+		thing.near = false
+		return
+	var far := spot(thing).distance_to(pos)
+	if far < side * 0.95 and safe <= 0.0:
+		thing.near = true
+	elif thing.near and far > side * 1.5:
+		thing.paid = true
+		score += 1
+		hud.score(score)
+		hud.play("good", 1.3)
+		hud.burst(to_screen(pos), Ui.ACCENT, 8)
+		hud.show_hint("Close! +1", 1.5)
+
+
 func _caught(_thing: Dictionary) -> void:
 	_hit = 0.0
 	hud.shake(8)
@@ -381,6 +413,9 @@ func _draw() -> void:
 	for one in rings:
 		var left: float = 1.0 - one.wide / REACH
 		draw_arc(one.at, maxf(4.0, one.wide), 0.0, TAU, 56, Color(1, 1, 1, 0.25 + 0.6 * left), 5.0)
+	# Footsteps can be seen in the dark, so nobody needs the sound.
+	for foot: Array in steps:
+		draw_arc(foot[0], side * (0.12 + foot[1] * 0.45), 0.0, TAU, 24, Color(1, 1, 1, 0.7 * (1.0 - foot[1] / 0.7)), 3.0)
 	_draw_door()
 	_draw_walls()
 	if has_gem:

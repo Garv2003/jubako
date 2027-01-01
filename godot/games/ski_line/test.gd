@@ -36,6 +36,7 @@ func _lane(way: float, half: float) -> float:
 
 
 func run(t: RefCounted) -> void:
+	_news(t)
 	var safe: Array[int] = []
 	var bold: Array[int] = []
 	for number in 20:
@@ -71,3 +72,15 @@ func run(t: RefCounted) -> void:
 	t.check(game.speed < 20.0, "a hard turn costs speed")
 	game.free()
 
+
+## Gems, treats and other extras.
+func _news(t: RefCounted) -> void:
+	var game: Node = t.open("ski_line", 5)
+	for i in Game.STREAK:
+		game._pass({"half": 2.0, "x": game.x + 1.8})
+	t.check(game.saved, "three fast lanes in a row give a free miss")
+	game._pass({"half": 2.0, "x": game.x + 9.0})
+	t.check(game.missed == 0 and not game.saved, "which is used up by the next")
+	game._pass({"half": 2.0, "x": game.x + 9.0})
+	t.check(game.missed == 1, "and the one after counts")
+	game.free()

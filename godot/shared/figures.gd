@@ -2,11 +2,112 @@ extends RefCounted
 ## Characters drawn in black, white and the accent. Each is made of smooth
 ## outlines in a small space of its own: 1.0 is its size, x is ahead, y is to its
 ## right. They never touch the canvas' transform, so games can use their own.
+##
+## Every pose is drawn once into a mesh and kept, so a figure costs one draw call.
+## Poses go in small steps, which keeps their number low.
+
+const Pen := preload("res://shared/pen.gd")
+const MANY := 300  # meshes kept
 
 const INK := Color.BLACK
 const GREY := Color(0.62, 0.62, 0.62)
 
 static var _smooth := {}
+static var _kept := {}
+static var _older := {}  # may still be on a canvas that has not been drawn since
+
+
+## Shows the mesh kept under `key`, made by `draw` (pen, size) when it is new.
+static func _stamp(canvas: CanvasItem, where: Transform2D, key: Array, draw: Callable) -> void:
+	var size := snappedf(where.get_scale().x, 0.5)
+	key.append(size)
+	var mesh: ArrayMesh = _kept.get(key)
+	if mesh == null:
+		mesh = _older.get(key)
+		if mesh == null:
+			var pen := Pen.new()
+			draw.call(pen, size)
+			mesh = pen.mesh()
+		if _kept.size() >= MANY:
+			_older = _kept
+			_kept = {}
+		_kept[key] = mesh
+	canvas.draw_mesh(mesh, null, Transform2D(where.get_rotation(), where.origin))
+
+
+static func _steps(value: float, many: int) -> float:
+	return roundf(value * many) / many
+
+
+static func _turn(angle: float, many: int) -> float:
+	return posmod(roundi(angle / TAU * many), many) * TAU / many
+
+
+## One outline that is drawn often.
+static func mark(canvas: CanvasItem, where: Transform2D, points: PackedVector2Array, color: Color) -> void:
+	_stamp(canvas, where, ["mark", points, color], func(pen: Pen, size: float) -> void:
+		blob(pen, place(Vector2.ZERO, 0.0, size), points, color))
+
+
+## A disc that `where` may squash, for spots on a ball.
+static func spot(canvas: CanvasItem, where: Transform2D, color: Color) -> void:
+	var key := ["spot", color]
+	if not _kept.has(key):
+		var pen := Pen.new()
+		pen.draw_circle(Vector2.ZERO, 16.0, color)
+		_kept[key] = pen.mesh()
+	canvas.draw_mesh(_kept[key], null, where * Transform2D(0.0, Vector2.ONE / 16.0, 0.0, Vector2.ZERO))
+
+
+static func mouse(canvas: CanvasItem, where: Transform2D, ink: Color, step := 0.0) -> void:
+	step = _steps(step, 4)
+	_stamp(canvas, where, ["mouse", ink, step], func(pen: Pen, size: float) -> void:
+		_mouse(pen, place(Vector2.ZERO, 0.0, size), ink, step))
+
+
+static func snake_head(canvas: CanvasItem, where: Transform2D, ink: Color, tongue := 0.0) -> void:
+	tongue = _steps(tongue, 4)
+	_stamp(canvas, where, ["snake", ink, tongue], func(pen: Pen, size: float) -> void:
+		_snake_head(pen, place(Vector2.ZERO, 0.0, size), ink, tongue))
+
+
+static func guard(canvas: CanvasItem, at: Vector2, size: float, angle: float, asleep: bool) -> void:
+	angle = 0.0 if asleep else _turn(angle, 32)
+	_stamp(canvas, place(at, 0.0, size), ["guard", angle, asleep], func(pen: Pen, big: float) -> void:
+		_guard(pen, Vector2.ZERO, big, angle, asleep))
+
+
+static func cat(canvas: CanvasItem, at: Vector2, size: float, look: Vector2, ink: Color, step := 0.0) -> void:
+	look = Vector2.from_angle(_turn(look.angle(), 12)) if look != Vector2.ZERO else look
+	step = _steps(step, 4)
+	_stamp(canvas, place(at, 0.0, size), ["cat", look, ink, step], func(pen: Pen, big: float) -> void:
+		_cat(pen, Vector2.ZERO, big, look, ink, step))
+
+
+static func worker(canvas: CanvasItem, at: Vector2, size: float, look: Vector2, ink: Color, push := 0.0) -> void:
+	push = _steps(push, 5)
+	_stamp(canvas, place(at, 0.0, size), ["worker", look, ink, push], func(pen: Pen, big: float) -> void:
+		_worker(pen, Vector2.ZERO, big, look, ink, push))
+
+
+static func passenger(canvas: CanvasItem, at: Vector2, size: float, ink: Color, kind: int) -> void:
+	kind %= 4
+	_stamp(canvas, place(at, 0.0, size), ["passenger", ink, kind], func(pen: Pen, big: float) -> void:
+		_passenger(pen, Vector2.ZERO, big, ink, kind))
+
+
+static func explorer(canvas: CanvasItem, at: Vector2, size: float, look: Vector2, ink: Color, step := 0.0) -> void:
+	look = Vector2(_steps(look.x, 3), _steps(look.y, 3))
+	step = _steps(step, 3)
+	_stamp(canvas, place(at, 0.0, size), ["explorer", look, ink, step], func(pen: Pen, big: float) -> void:
+		_explorer(pen, Vector2.ZERO, big, look, ink, step))
+
+
+static func firefly(canvas: CanvasItem, at: Vector2, size: float, ink: Color, flap: float, glow: float) -> void:
+	flap = _steps(flap, 4)
+	glow = _steps(glow, 2)
+	_stamp(canvas, place(at, 0.0, size), ["firefly", ink, flap, glow], func(pen: Pen, big: float) -> void:
+		_firefly(pen, Vector2.ZERO, big, ink, flap, glow))
 
 
 ## Where a figure stands, which way it looks and how big it is.
@@ -15,7 +116,7 @@ static func place(at: Vector2, angle: float, size: float) -> Transform2D:
 
 
 ## A filled outline through the given points, rounded between them.
-static func blob(canvas: CanvasItem, where: Transform2D, points: PackedVector2Array, color: Color, edge := 0.0, edge_color := INK) -> void:
+static func blob(canvas: Object, where: Transform2D, points: PackedVector2Array, color: Color, edge := 0.0, edge_color := INK) -> void:
 	var line: PackedVector2Array = where * _round(points)
 	if edge > 0.0:
 		canvas.draw_polyline(line, edge_color, edge * 2.0, true)
@@ -23,7 +124,7 @@ static func blob(canvas: CanvasItem, where: Transform2D, points: PackedVector2Ar
 	canvas.draw_polyline(line, color, 1.0, true)
 
 
-static func oval(canvas: CanvasItem, where: Transform2D, at: Vector2, half: Vector2, color: Color, edge := 0.0, edge_color := INK) -> void:
+static func oval(canvas: Object, where: Transform2D, at: Vector2, half: Vector2, color: Color, edge := 0.0, edge_color := INK) -> void:
 	var points := PackedVector2Array()
 	for i in 8:
 		points.append(at + Vector2.from_angle(TAU * i / 8.0) * half)
@@ -31,7 +132,7 @@ static func oval(canvas: CanvasItem, where: Transform2D, at: Vector2, half: Vect
 
 
 ## A soft line, thick at its start and thin at its end.
-static func tail(canvas: CanvasItem, where: Transform2D, points: PackedVector2Array, thick: float, color: Color, edge := 0.0) -> void:
+static func tail(canvas: Pen, where: Transform2D, points: PackedVector2Array, thick: float, color: Color, edge := 0.0) -> void:
 	var line := where * _open(points)
 	var size := where.get_scale().x
 	var left := PackedVector2Array()
@@ -53,12 +154,12 @@ static func tail(canvas: CanvasItem, where: Transform2D, points: PackedVector2Ar
 	var last := line.size() * 2 - 1
 	for i in line.size() - 1:
 		order.append_array([i, i + 1, last - i, i + 1, last - i - 1, last - i])
-	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), order, left, PackedColorArray([color]))
+	canvas.draw_triangles(order, left, color)
 	canvas.draw_polyline(left, color, 1.0, true)
 	canvas.draw_circle(line[-1], end, color, true, -1.0, true)
 
 ## An eye that looks along `look`, from 0 (shut) to 1 (wide open).
-static func eye(canvas: CanvasItem, where: Transform2D, at: Vector2, r: float, look: Vector2, open := 1.0) -> void:
+static func eye(canvas: Pen, where: Transform2D, at: Vector2, r: float, look: Vector2, open := 1.0) -> void:
 	if open <= 0.15:
 		canvas.draw_line(where * (at - Vector2(0, r)), where * (at + Vector2(0, r)), INK, r * 0.6 * where.get_scale().x, true)
 		return
@@ -67,7 +168,7 @@ static func eye(canvas: CanvasItem, where: Transform2D, at: Vector2, r: float, l
 
 
 ## Seen from above. `step` swings from -1 to 1 while it runs.
-static func mouse(canvas: CanvasItem, where: Transform2D, ink: Color, step := 0.0) -> void:
+static func _mouse(canvas: Pen, where: Transform2D, ink: Color, step := 0.0) -> void:
 	tail(canvas, where, [Vector2(-0.28, 0), Vector2(-0.42, 0.09 * step), Vector2(-0.56, -0.11 * step), Vector2(-0.70, 0.08 * step)], 0.09, ink)
 	for side: float in [-1.0, 1.0]:
 		oval(canvas, where, Vector2(0.10 + 0.07 * step * side, 0.20 * side), Vector2(0.09, 0.05), ink)
@@ -83,7 +184,7 @@ static func mouse(canvas: CanvasItem, where: Transform2D, ink: Color, step := 0.
 
 
 ## A night guard from the front, with a lamp held out towards `angle`.
-static func guard(canvas: CanvasItem, at: Vector2, size: float, angle: float, asleep: bool) -> void:
+static func _guard(canvas: Pen, at: Vector2, size: float, angle: float, asleep: bool) -> void:
 	var where := place(at, 0.0, size)
 	var line := 0.05 * size
 	var look := Vector2.from_angle(angle)
@@ -114,7 +215,7 @@ static func guard(canvas: CanvasItem, at: Vector2, size: float, angle: float, as
 
 
 ## A cat on tiptoe, from the front. `step` swings from -1 to 1 while it walks.
-static func cat(canvas: CanvasItem, at: Vector2, size: float, look: Vector2, ink: Color, step := 0.0) -> void:
+static func _cat(canvas: Pen, at: Vector2, size: float, look: Vector2, ink: Color, step := 0.0) -> void:
 	var where := place(at + Vector2(0, -absf(step) * size * 0.05), step * 0.10, size)
 	var line := 0.05 * size
 	var side := -1.0 if look.x > 0.0 else 1.0
@@ -142,7 +243,7 @@ static func cat(canvas: CanvasItem, at: Vector2, size: float, look: Vector2, ink
 
 
 ## Somebody in a hard hat, from the front, who leans the way they push.
-static func worker(canvas: CanvasItem, at: Vector2, size: float, look: Vector2, ink: Color, push := 0.0) -> void:
+static func _worker(canvas: Pen, at: Vector2, size: float, look: Vector2, ink: Color, push := 0.0) -> void:
 	var where := place(at, look.x * push * 0.16, size)
 	var line := 0.045 * size
 	for side: float in [-1.0, 1.0]:
@@ -169,7 +270,7 @@ static func worker(canvas: CanvasItem, at: Vector2, size: float, look: Vector2, 
 
 ## Somebody waiting, from the front, 1.0 tall, with room for a sign on the
 ## chest. `kind` picks the hair or hat, so a crowd is made of people.
-static func passenger(canvas: CanvasItem, at: Vector2, size: float, ink: Color, kind: int) -> void:
+static func _passenger(canvas: Pen, at: Vector2, size: float, ink: Color, kind: int) -> void:
 	var where := place(at, 0.0, size)
 	var line := 0.035 * size
 	blob(canvas, where, [Vector2(-0.20, -0.06), Vector2(-0.35, 0.04), Vector2(-0.38, 0.38), Vector2(-0.30, 0.47), Vector2(0.30, 0.47), Vector2(0.38, 0.38), Vector2(0.35, 0.04), Vector2(0.20, -0.06)], ink, line)
@@ -195,7 +296,7 @@ static func passenger(canvas: CanvasItem, at: Vector2, size: float, ink: Color, 
 
 
 ## Somebody with a lamp on the helmet, from the front.
-static func explorer(canvas: CanvasItem, at: Vector2, size: float, look: Vector2, ink: Color, step := 0.0) -> void:
+static func _explorer(canvas: Pen, at: Vector2, size: float, look: Vector2, ink: Color, step := 0.0) -> void:
 	var where := place(at + Vector2(0, -absf(step) * size * 0.05), step * 0.08, size)
 	var line := 0.05 * size
 	for side: float in [-1.0, 1.0]:
@@ -214,7 +315,7 @@ static func explorer(canvas: CanvasItem, at: Vector2, size: float, look: Vector2
 
 
 ## A firefly from above, its head up. `flap` swings from -1 to 1.
-static func firefly(canvas: CanvasItem, at: Vector2, size: float, ink: Color, flap: float, glow: float) -> void:
+static func _firefly(canvas: Pen, at: Vector2, size: float, ink: Color, flap: float, glow: float) -> void:
 	var where := place(at, 0.0, size)
 	var line := 0.05 * size
 	for side: float in [-1.0, 1.0]:
@@ -231,7 +332,7 @@ static func firefly(canvas: CanvasItem, at: Vector2, size: float, ink: Color, fl
 
 
 ## The head of a snake, and its tongue when it is out (0 to 1).
-static func snake_head(canvas: CanvasItem, where: Transform2D, ink: Color, tongue := 0.0) -> void:
+static func _snake_head(canvas: Pen, where: Transform2D, ink: Color, tongue := 0.0) -> void:
 	var line := 0.12 * where.get_scale().x
 	if tongue > 0.0:
 		var tip := 0.95 + 0.45 * tongue

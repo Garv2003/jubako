@@ -1,7 +1,7 @@
 extends Node2D
 ## Soft Shoes: slip past the night guards, take the cakes and leave by the door.
-## Small steps are silent, big ones are heard. Whoever is seen starts the room
-## again, and nothing else is lost.
+## Small steps are silent, big ones are heard, and a meow draws guards near by.
+## Whoever is seen goes back to the start and drops the last cake.
 
 signal exit_requested
 
@@ -24,7 +24,9 @@ const HEARD := 200.0  # how far a loud step carries
 const STEP := 0.27  # seconds between loud steps
 const NOTICE := 0.5  # seconds in view until a guard is sure
 const LISTEN := 2.4  # how long a guard looks where a noise was
-const BACK := 1.1  # seconds before the room starts again
+const MEOW := 1.2  # seconds between two
+const CLOSE := 0.4  # nearly seen this much, getting away is cheered
+const BACK := 0.8  # seconds before the room starts again
 const RAYS := 13
 const HELP := 4  # from this try on the game offers to show a way,
 const PASS := 6  # and from this one to go on to the next room
@@ -51,7 +53,11 @@ var spent := 0.0  # seconds in this room, all tries together
 var helped := false  # the way is being shown
 var lead := PackedInt32Array()  # squares to walk now; empty means wait
 
+var last_cake := -1
 var hud := Hud.new()
+var _peak := PackedFloat32Array()  # how nearly each guard had seen you
+var _since := 9.0  # the last meow
+var _word := "Yum"
 
 var _stick := Stick.new()
 var _floor := Node2D.new()
@@ -100,6 +106,7 @@ func _ready() -> void:
 	add_child(_cakes)
 	get_viewport().size_changed.connect(_cakes.queue_redraw)
 	add_child(_stick)
+	_stick.tapped.connect(meow)
 	get_viewport().size_changed.connect(_floor.queue_redraw)
 	get_viewport().size_changed.connect(_buttons, CONNECT_DEFERRED)
 	hud.setup(self, "soft_shoes", "SOFT SHOES", "Drag a little to walk softly")
@@ -137,6 +144,8 @@ func place() -> int:
 func _first_words() -> String:
 	if level <= 3:
 		return ["Drag a little to walk softly", "A long pull runs, and guards hear it", "The cakes are optional. All three: 3 stars"][level - 1]
+	if level in [4, 7]:
+		return "Tap to meow. Guards near you look there"
 	# What is new in the first dozen rooms where it turns up.
 	if level <= 40:
 		if Room.CREAK in room.marks and level > 20:
@@ -200,14 +209,19 @@ func _say(text: String, seconds: float) -> void:
 		hud.show_hint(text, seconds)
 
 
-func _begin() -> void:
+## `kept` cakes stay yours after being seen.
+func _begin(kept: Array[bool] = [false, false, false]) -> void:
 	pos = Room.middle(room.start)
 	moving = 0.0
 	loud = false
 	done = false
 	back = 0.0
-	taken = [false, false, false]
+	taken = kept
+	last_cake = -1
+	_since = 9.0
 	var many := room.guards.size()
+	_peak.resize(many)
+	_peak.fill(0.0)
 	for row in [clocks, heard, sure, turned, noise]:
 		row.resize(many)
 		row.fill(Vector2.ZERO if row is PackedVector2Array else 0.0)
@@ -239,7 +253,7 @@ func _begin() -> void:
 	_hid = false
 	_guide_for = []
 	lead.clear()
-	hud.message.text = "0 of 3 cakes"
+	hud.message.text = "%d of 3 cakes" % cakes()
 	_buttons()
 	_floor.queue_redraw()
 	_cakes.queue_redraw()
@@ -259,6 +273,7 @@ func view(guard: int) -> Vector3:
 func advance(delta: float, steer: Vector2) -> void:
 	_time += delta
 	_pop += delta
+	_since += delta
 	for i in range(_ripples.size() - 1, -1, -1):
 		_ripples[i].age += delta
 		if _ripples[i].age > 0.5:
@@ -273,8 +288,12 @@ func advance(delta: float, steer: Vector2) -> void:
 		back -= delta
 		if back <= 0.0:
 			tries += 1
-			_begin()
-			_say("Take your time. You may wait as long as you like", 4.0)
+			var kept := taken.duplicate()
+			if last_cake >= 0:
+				kept[last_cake] = false
+			var lost := last_cake >= 0
+			_begin(kept)
+			_say("You dropped one cake. The others are safe" if lost and cakes() > 0 else "Take your time. You may wait as long as you like", 4.0)
 		return
 	_move(delta, steer)
 	if helped:
@@ -286,6 +305,8 @@ func advance(delta: float, steer: Vector2) -> void:
 	for i in room.cakes.size():
 		if not taken[i] and pos.distance_to(Room.middle(room.cakes[i])) < 36.0:
 			taken[i] = true
+			last_cake = i
+			_word = "Yum"
 			_pop = 0.0
 			_pop_at = Room.middle(room.cakes[i])
 			hud.score("%d of 3 cakes" % cakes())
@@ -301,7 +322,7 @@ func advance(delta: float, steer: Vector2) -> void:
 			done = true
 			_buttons()
 			hud.burst(to_screen(pos), Ui.ACCENT, 20)
-			hud.cleared(level, "%d star%s" % [cakes(), "" if cakes() == 1 else "s"], "All three cakes, and nobody saw" if cakes() == 3 else "%d of 3 cakes. More of them, more stars" % cakes())
+			hud.cleared(level, "%d star%s" % [cakes(), "" if cakes() == 1 else "s"], ("All three cakes, and nobody saw" if tries == 1 else "All three cakes") if cakes() == 3 else "%d of 3 cakes. More of them, more stars" % cakes())
 		elif hud.hint.modulate.a < 0.1:
 			_say("One cake opens the door", 2.0)
 
@@ -348,6 +369,19 @@ func _move(delta: float, steer: Vector2) -> void:
 			_sound()
 		else:
 			_ripples.append({"at": pos, "age": 0.0, "loud": false})
+
+
+## Draws the eyes of the guards near by to this very spot.
+func meow() -> void:
+	if done or back > 0.0 or _since < MEOW or hud.is_open():
+		return
+	_since = 0.0
+	_pop = 0.0
+	_pop_at = pos
+	_word = "Meow"
+	hud.play("whoosh", 1.6)
+	hud.buzz(10)
+	_sound()
 
 
 ## A noise where the player is: guards near by look there, and sleepers wake.
@@ -433,16 +467,26 @@ func _guard(i: int, delta: float) -> void:
 	elif not _hid and not is_asleep(i) and room.sees(here, pos):
 		if sure[i] <= 0.0:
 			hud.play("tick", 1.5)
-		sure[i] += delta / NOTICE * (1.6 if far < 110.0 else 1.0)
+		# Near eyes are quick, far ones take their time.
+		sure[i] += delta / NOTICE * lerpf(1.7, 0.6, clampf((far - 60.0) / (Room.RANGE - 60.0), 0.0, 1.0))
+		_peak[i] = maxf(_peak[i], sure[i])
 	else:
 		sure[i] = maxf(0.0, sure[i] - delta * 1.2)
+		if sure[i] <= 0.0:
+			if _peak[i] > CLOSE:
+				_pop = 0.0
+				_pop_at = pos
+				_word = "Phew"
+				hud.play("good", 1.3)
+				hud.burst(to_screen(pos), Ui.ACCENT, 6)
+			_peak[i] = 0.0
 	if sure[i] >= 1.0:
 		_finder = i
 		back = BACK
 		hud.play("bad")
 		hud.buzz(40)
 		hud.shake(6)
-		_say("Seen! The room starts again", 3.0)
+		_say("Seen! Back to the start", 3.0)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -457,9 +501,9 @@ func _process(delta: float) -> void:
 	delta = minf(delta, 0.033)
 	_stick.read(delta)
 	var steer := _stick.value
-	# Keys walk softly; Shift or Space runs.
+	# Keys walk softly; Shift runs and Space meows.
 	if not _stick.held:
-		steer = steer.limit_length(1.0) * (1.0 if Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("ui_accept") else 0.5)
+		steer = steer.limit_length(1.0) * (1.0 if Input.is_key_pressed(KEY_SHIFT) else 0.5)
 	advance(delta, steer)
 	refresh()
 
@@ -653,7 +697,7 @@ func _draw() -> void:
 		_draw_guard(i)
 	_draw_me()
 	if _pop < 0.7:
-		Kit.write(self, _pop_at + Vector2(0, -34.0 - _pop * 40.0), "Yum", 32, Color.WHITE)
+		Kit.write(self, _pop_at + Vector2(0, -34.0 - _pop * 40.0), _word, 32, Color.WHITE)
 	if _stick.held:
 		draw_set_transform(Vector2.ZERO)
 		var tone := Color(1, 1, 1, 0.5)

@@ -162,7 +162,8 @@ by the door with its own sign, and only where the gap is wide enough.
 Picture Belt: a picture made of small squares, with a belt round it. Send
 out a cart: on its trip it takes squares with its own sign that lie open,
 as many as its number says. Carts that come back with room wait in one of
-five places and can be sent again.
+five places and can be sent again. A bar under a cart says it would come back
+full.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Send a cart to take its sign
@@ -173,7 +174,8 @@ five places and can be sent again.
 
 Bus Queue: tap somebody who can walk out of the crowd. They board when their
 sign is on the bus that waits, otherwise they sit on the bench until their
-own bus comes. The bench has five seats.
+own bus comes. The bench has five seats. In some levels a few people hide their
+sign until they can walk out.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Fill the bus with its own sign

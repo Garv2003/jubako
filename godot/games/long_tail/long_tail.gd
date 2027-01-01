@@ -1,7 +1,8 @@
 extends Node2D
 ## Long Tail: a smooth ribbon that never stops and grows with every dot. Circle
 ## a dot before eating it and it pays five times as much, but the circle is
-## made of your own tail.
+## made of your own tail. Every eighth dot cuts the tail short. When it was
+## circled first, the piece falls apart into small bites.
 
 signal exit_requested
 
@@ -20,6 +21,9 @@ const START_LENGTH := 2.0
 const REACH := 0.62  # how close the head must come to eat
 const LOOP := TAU * 0.92
 const LOOP_WORTH := 5
+const CUTS := 8  # every so many dots, one cuts the tail
+const BITE_TIME := 7.0  # seconds the bites stay
+const TIP := 0.1  # share of the tail, at its end, that does no harm
 const DOT_EDGE := 1.7  # dots stay this far from walls, so all can be circled
 
 const SCALE: PackedVector2Array = [Vector2(0.3, 0), Vector2(0, -0.26), Vector2(-0.3, 0), Vector2(0, 0.26)]  # a mark on the back
@@ -39,6 +43,9 @@ var over := false
 
 var hud := Hud.new()
 
+var bites := PackedVector2Array()
+var bite_time := 0.0
+var _bitten := 0
 var _grow := 0.0
 var _danger := 0.0
 var _finger := -1
@@ -64,6 +71,8 @@ func restart() -> void:
 	for i in range(int(START_LENGTH / GAP), -1, -1):
 		tail.append(head + Vector2(0, i * GAP))
 	_grow = 0.0
+	bites.clear()
+	bite_time = 0.0
 	eaten = 0
 	loops = 0
 	score = 0
@@ -83,6 +92,11 @@ func speed() -> float:
 ## away in time saves it. Long at first, so newcomers get to know the turning.
 func grace() -> float:
 	return 2.0 if eaten < 3 else maxf(0.8 - (eaten - 3) * 0.05, 0.2)
+
+
+## True when the dot on the field cuts the tail.
+func cuts() -> bool:
+	return eaten % CUTS == CUTS - 1
 
 
 ## Worth of the dot right now.
@@ -119,7 +133,7 @@ func touches(at: Vector2, last: int) -> bool:
 	if at.x < edge or at.y < edge or at.x > FIELD.x - edge or at.y > FIELD.y - edge:
 		return true
 	var near := WIDTH * 0.7
-	for i in last:
+	for i in range(int(tail.size() * TIP), last):
 		if tail[i].distance_squared_to(at) < near * near:
 			return true
 	return false
@@ -155,6 +169,7 @@ func advance(delta: float, turn: float) -> void:
 		while tail.size() * GAP > length:
 			tail.remove_at(0)
 
+	_bite(delta)
 	turned += angle_difference(before, (head - dot).angle())
 	if not looped and absf(turned) >= LOOP:
 		looped = true
@@ -166,7 +181,42 @@ func advance(delta: float, turn: float) -> void:
 		_eat()
 
 
+func _bite(delta: float) -> void:
+	if bites.is_empty():
+		return
+	bite_time -= delta
+	if bite_time <= 0.0:
+		bites.clear()
+		return
+	for i in range(bites.size() - 1, -1, -1):
+		if head.distance_to(bites[i]) < REACH:
+			hud.burst(to_screen(bites[i]), Ui.ACCENT, 5)
+			bites.remove_at(i)
+			_bitten += 1
+			score += 1
+			hud.score(score)
+			hud.play("tick", 1.0 + minf(_bitten * 0.08, 0.9))
+
+
+## The oldest third of the tail comes off and turns into bites if the dot was circled.
+func _cut(feast: bool) -> void:
+	var off := tail.size() / 3
+	bites.clear()
+	_bitten = 0
+	bite_time = BITE_TIME
+	for i in range(2, off, 9):
+		if feast:
+			bites.append(tail[i])
+		hud.burst(to_screen(tail[i]), Color.WHITE, 3)
+	tail = tail.slice(off)
+	length = tail.size() * GAP
+	hud.play("whoosh")
+	hud.show_hint("Snip! Eat the pieces" if feast else "Snip! Circle it first, and you can eat the pieces", 3.0)
+
+
 func _eat() -> void:
+	var cut := cuts()
+	var was_looped := looped
 	score += worth()
 	eaten += 1
 	loops += int(looped)
@@ -175,7 +225,9 @@ func _eat() -> void:
 	hud.play("great" if looped else "good", 1.0 + minf(eaten * 0.02, 0.8))
 	hud.burst(to_screen(dot), Ui.ACCENT, 20 if looped else 8)
 	hud.buzz()
-	if eaten in [2, 6, 11] and loops == 0:
+	if cut:
+		_cut(was_looped)
+	elif eaten in [2, 6, 11] and loops == 0:
 		hud.show_hint("CIRCLE A DOT FIRST FOR 5 POINTS", 5.0)
 	_place_dot()
 
@@ -243,7 +295,11 @@ func _draw() -> void:
 		gone += line[i].distance_to(line[i + 1])
 		if gone > WIDTH * unit * 0.95:
 			gone = 0.0
-			Figures.blob(self, Figures.place(line[i], (line[i + 1] - line[i]).angle(), WIDTH * unit), SCALE, Color.BLACK)
+			Figures.mark(self, Figures.place(line[i], (line[i + 1] - line[i]).angle(), WIDTH * unit), SCALE, Color.BLACK)
+	var left := clampf(bite_time, 0.0, 1.0)
+	for bite in bites:
+		draw_circle(board.position + bite * unit, unit * 0.2 * left + 5.0, Color.BLACK, true, -1.0, true)
+		draw_circle(board.position + bite * unit, unit * 0.2 * left, Ui.ACCENT, true, -1.0, true)
 	# The dot and the head get a black edge, as their colour is weak on white.
 	var at := board.position + dot * unit
 	if looped:
@@ -258,6 +314,11 @@ func _draw() -> void:
 			# The part of the circle already made.
 			draw_arc(at, unit * 0.62, _loop_from, _loop_from + turned, 40, Color.BLACK, unit * 0.1 + 12.0, true)
 			draw_arc(at, unit * 0.62, _loop_from, _loop_from + turned, 40, Ui.ACCENT, unit * 0.1, true)
+
+	if cuts():
+		# A bite taken out of it tells it from the others.
+		draw_line(at - Vector2(unit, unit) * 0.3, at + Vector2(unit, unit) * 0.3, Color.BLACK, unit * 0.12, true)
+		draw_line(at - Vector2(unit, -unit) * 0.3, at + Vector2(unit, -unit) * 0.3, Color.BLACK, unit * 0.12, true)
 
 	var nose := line[-1]
 	var ahead := Vector2.from_angle(angle) * unit

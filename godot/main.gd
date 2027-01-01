@@ -23,6 +23,7 @@ var _quality := Quality.new()
 var _game: Node
 var _curtain := CanvasLayer.new()
 var _sheet := ColorRect.new()
+var _list: Array[String] = []  # games still to open by themselves
 
 
 func _ready() -> void:
@@ -47,6 +48,15 @@ func _ready() -> void:
 		var splash := Splash.new()
 		add_child(splash)
 		splash.fly.call_deferred(_menu.mark)
+	# For showing some games to people: `jubako.exe -- --games=maze,shove` opens
+	# them one after another.
+	for word in OS.get_cmdline_user_args():
+		if word.begins_with("--games="):
+			for id in word.trim_prefix("--games=").split(",", false):
+				if id in Registry.ids():
+					_list.append(id)
+	if not _list.is_empty():
+		get_tree().create_timer(1.4).timeout.connect(_next_of_list)
 
 
 ## WASD works wherever the arrow keys do.
@@ -67,6 +77,11 @@ func _fit_window() -> void:
 		Window.CONTENT_SCALE_ASPECT_KEEP if wide and _game != null
 		else Window.CONTENT_SCALE_ASPECT_EXPAND
 	)
+
+
+func _next_of_list() -> void:
+	if not _list.is_empty() and _game == null and _night == null:
+		open_game(_list.pop_front())
 
 
 func open_game(id: String) -> void:
@@ -114,6 +129,8 @@ func close_game() -> void:
 		_night.back_from_game()
 	else:
 		_rest_menu(false)
+		if not _list.is_empty():
+			get_tree().create_timer(0.5).timeout.connect(_next_of_list)
 
 
 func _rest_menu(away: bool) -> void:

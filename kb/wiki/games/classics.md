@@ -52,7 +52,7 @@ decides who begins.
 ## Munch Maze (`munch_maze`)
 
 Munch Maze: a mouse clears a maze of crumbs while cleaning robots roll after
-it. A piece of cheese makes it bold enough to tip them over for a while.
+it, rest for a moment in their corners, and come again. A piece of cheese makes it bold enough to tip them over for a while.
 
 - **Players:** 1. **One go:** ten minutes or so.
 - **Hint:** Swipe to eat every crumb

@@ -1,7 +1,7 @@
 extends Node2D
 ## The Thick of It: a firefly lights up a big shy bud, which scatters seeds in
 ## slow patterns. The nearer the firefly, the more light the bud gets. Only the
-## white heart of the firefly can be hit.
+## white heart of the firefly can be hit, and seeds that only brush it give light.
 
 signal exit_requested
 
@@ -29,7 +29,10 @@ const HEARTS := 2
 const CALM := 1.7  # seconds nothing can hit after a hit
 const BREAK := 1.7  # between two waves
 const LEAVES := 8  # of the bud
-const ALONE := 5  # waves with a single pattern
+const ALONE := 3  # waves with a single pattern
+const BRUSH := 36.0  # a seed passing this near pays once
+const GIFT := 3  # every so many blooms light rains down
+const GIFT_TIME := 5.2
 const ORDER := [RINGS, FAN, SPIRAL, PETALS, CURTAIN, BENDS, BREATH, LATTICE]
 
 var rng := RandomNumberGenerator.new()
@@ -51,7 +54,15 @@ var ways := PackedVector2Array()  # speed of each seed
 var turns := PackedFloat32Array()  # how much it bends, radians a second
 var ages := PackedFloat32Array()  # -1 for seeds that do not breathe
 
+var eased := 0.0  # waves taken back after a heart is lost
+var drops := PackedVector2Array()  # of light, after some blooms
 var hud := Hud.new()
+var _deck: Array = []
+var _brushed := PackedByteArray()  # seeds that have paid
+var _brushes := 0  # one after another
+var _since := 9.0  # the last one
+var _sparks: Array = []  # [place, age]
+var _caught := 0
 
 var _clock := 0.0
 var _points := 0.0
@@ -75,6 +86,7 @@ func _ready() -> void:
 	ways.resize(MOST)
 	turns.resize(MOST)
 	ages.resize(MOST)
+	_brushed.resize(MOST)
 	_prepare_seeds()
 	_ground.show_behind_parent = true
 	_ground.draw.connect(_draw_ground)
@@ -87,7 +99,13 @@ func restart() -> void:
 	score = 0
 	_points = 0.0
 	wave = 0
+	eased = 0.0
+	drops.clear()
+	_deck.clear()
+	_sparks.clear()
+	_brushes = 0
 	over = false
+	rest = 0.0
 	hearts = HEARTS
 	pos = Vector2(330, 800)
 	safe = 0.0
@@ -108,11 +126,11 @@ func restart() -> void:
 
 ## How dense the patterns are, from 0 towards 1.
 func thick() -> float:
-	return 1.0 - exp(-(wave - 1) / 4.0)
+	return 1.0 - exp(-maxf(0.0, wave - 1 - eased) / 2.8)
 
 
 func _quick() -> float:
-	return (96.0 + 104.0 * thick()) * (1.0 + 0.025 * clampf(wave - 8, 0.0, 20.0))
+	return (96.0 + 114.0 * thick()) * (1.0 + 0.035 * clampf(wave - 6 - eased, 0.0, 16.0))
 
 
 func _next_wave() -> void:
@@ -121,13 +139,30 @@ func _next_wave() -> void:
 	need = minf(130.0 + 45.0 * wave, 760.0)
 	shield = true
 	_leaf = 0
-	start_patterns([ORDER[(wave - 1) % ORDER.size()]])
+	start_patterns([ORDER[wave - 1] if wave < 3 else _deal()])
 	if wave > ALONE:
 		# Two together, each with fewer seeds. Which two changes all the time.
 		var one: int = voices[0].kind
-		start_patterns([one, ORDER[(ORDER.find(one) + 1 + wave * 3 % (ORDER.size() - 1)) % ORDER.size()]])
+		var other: int = _deal()
+		start_patterns([one, other])
 	if wave > 1:
 		hud.show_hint({2: "Only its white heart can be hit", 3: "A new shield every wave", 4: "Closer is quicker, and pays more"}.get(wave, "Wave %d" % wave), 2.5)
+
+
+## Patterns come from a shuffled deck, so no two runs are alike and none comes
+## twice running.
+func _deal() -> int:
+	if _deck.is_empty():
+		var last: int = voices[-1].kind if not voices.is_empty() else -1
+		_deck = ORDER.duplicate()
+		for i in range(_deck.size() - 1, 0, -1):
+			var k := rng.randi_range(0, i)
+			var kept: int = _deck[i]
+			_deck[i] = _deck[k]
+			_deck[k] = kept
+		if _deck[-1] == last:
+			_deck.push_front(_deck.pop_back())
+	return _deck.pop_back()
 
 
 func start_patterns(kinds: Array) -> void:
@@ -145,6 +180,7 @@ func _sow(from: Vector2, way: Vector2, bend := 0.0, breath := -1.0) -> void:
 	ways[count] = way
 	turns[count] = bend
 	ages[count] = breath
+	_brushed[count] = 0
 	count += 1
 
 
@@ -229,11 +265,17 @@ func advance(delta: float, move: Vector2) -> void:
 	if over:
 		return
 	_clock += delta
+	_since += delta
+	for i in range(_sparks.size() - 1, -1, -1):
+		_sparks[i][1] += delta
+		if _sparks[i][1] > 0.35:
+			_sparks.remove_at(i)
 	safe = maxf(0.0, safe - delta)
 	pos = (pos + move.limit_length(FASTEST * delta)).clamp(Vector2(EDGE, TOP), FIELD - Vector2(EDGE, EDGE))
 	bud.x = BUD.x + sin(_clock * 0.45) * SWAY
 	if rest > 0.0:
 		rest -= delta
+		_gather(delta)
 		if rest <= 0.0:
 			_next_wave()
 		return
@@ -270,12 +312,53 @@ func _fly(delta: float) -> bool:
 			ways[i] = ways[count]
 			turns[i] = turns[count]
 			ages[i] = ages[count]
+			_brushed[i] = _brushed[count]
 			continue
 		seeds[i] = at
 		if absf(at.x - pos.x) < TOUCH and absf(at.y - pos.y) < TOUCH and at.distance_to(pos) < TOUCH:
 			touched = true
+		elif _brushed[i] == 0 and safe <= 0.0 and at.distance_squared_to(pos) < BRUSH * BRUSH:
+			_brushed[i] = 1
+			_brush(at)
 		i += 1
 	return touched
+
+
+## A seed that only just misses gives light, more of it one after another.
+func _brush(at: Vector2) -> void:
+	_brushes = mini(_brushes + 1, 10) if _since < 1.5 else 1
+	if _since > 0.06:
+		hud.play("tick", 1.1 + _brushes * 0.07)
+	_since = 0.0
+	light += 1.0 + _brushes * 0.2
+	_points += 1.0 + _brushes * 0.2
+	if _sparks.size() < 12:
+		_sparks.append([at, 0.0])
+
+
+## Light rains from the bud for a while, and nothing can hit.
+func _rain() -> void:
+	_caught = 0
+	drops.clear()
+	var x := rng.randf_range(160.0, 500.0)
+	for i in 16:
+		x = clampf(x + rng.randf_range(-90.0, 90.0), 70.0, 590.0)
+		drops.append(Vector2(x, 200.0 - i * 62.0))
+
+
+func _gather(delta: float) -> void:
+	for i in range(drops.size() - 1, -1, -1):
+		drops[i].y += 290.0 * delta
+		if drops[i].y > 190.0 and drops[i].distance_to(pos) < 58.0:
+			_caught += 1
+			_points += 4.0
+			score = int(_points)
+			hud.message.text = str(score)
+			hud.play("tick" if _caught < 16 else "great", 0.9 + _caught * 0.06)
+			hud.burst(to_screen(drops[i]), Ui.ACCENT, 4)
+			drops.remove_at(i)
+		elif drops[i].y > 990.0:
+			drops.remove_at(i)
 
 
 ## Breathing seeds go fast, nearly stop, and go on.
@@ -320,6 +403,10 @@ func _bloom() -> void:
 	hud.show_hint(note, 2.0)
 	_melt(5000.0)
 	rest = BREAK
+	if wave % GIFT == 0:
+		rest = GIFT_TIME
+		_rain()
+		hud.show_hint("Catch the light", 3.0)
 
 
 ## Seeds near the firefly turn to light and are gone.
@@ -335,6 +422,7 @@ func _melt(reach: float) -> void:
 			ways[i] = ways[count]
 			turns[i] = turns[count]
 			ages[i] = ages[count]
+			_brushed[i] = _brushed[count]
 		else:
 			i += 1
 
@@ -350,6 +438,7 @@ func _struck() -> void:
 		hud.show_hint("The shield is gone until the next wave", 2.5)
 	else:
 		hearts -= 1
+		eased = minf(eased + 1.5, 4.0)
 		if hearts <= 0:
 			over = true
 			hud.finish(score)
@@ -460,7 +549,14 @@ func _draw() -> void:
 		for i in _zone:
 			var part := fposmod(_clock * 1.7 + float(i) / _zone, 1.0)
 			Shapes.disc(self, pos.lerp(bud, part), 4.0 + _zone * 0.6, Ui.ACCENT)
+	for drop in drops:
+		if drop.y > 190.0:
+			Shapes.disc(self, drop, 13.0, Ui.ACCENT)
+			Shapes.disc(self, drop, 5.0, Color.WHITE)
 	_draw_firefly()
+	for spark: Array in _sparks:
+		var part: float = spark[1] / 0.35
+		Shapes.disc(self, spark[0].lerp(pos, part * part), 9.0 * (1.0 - part), Ui.ACCENT)
 	if count > 0:
 		for i in count:
 			var at := seeds[i]
@@ -492,7 +588,7 @@ func _heart(at: Vector2, full: bool) -> void:
 
 
 func _draw_bud() -> void:
-	var open := 1.0 - rest / BREAK if rest > 0.0 else 0.0
+	var open := clampf(1.0 - rest / BREAK, 0.0, 1.0) if rest > 0.0 else 0.0
 	for i in LEAVES:
 		var way := Vector2.from_angle(-PI / 2.0 + TAU * (i + 0.5) / LEAVES)
 		var lit := i < _leaf or rest > 0.0

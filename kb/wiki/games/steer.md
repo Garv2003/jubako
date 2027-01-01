@@ -10,7 +10,8 @@ change the comment at the top of the game and run the tool again.
 
 ## Tilt Maze (`maze`)
 
-Tilt Maze: roll the marble to the ring without dropping into a pit.
+Tilt Maze: roll the marble to the ring without dropping into a pit. A gem off
+the short way takes two seconds off the clock.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Roll to the ring, avoid the pits
@@ -49,6 +50,7 @@ over an orange edge builds a chain.
 
 Ski Line: downhill through the gates. Turning hard costs speed. Passing under
 the flag, right beside a pole, gives speed, and a gate is worth your speed.
+Three fast lanes in a row forgive the next miss.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Ski through the gates
@@ -88,7 +90,8 @@ heavier and pay more.
 
 Long Tail: a smooth ribbon that never stops and grows with every dot. Circle
 a dot before eating it and it pays five times as much, but the circle is
-made of your own tail.
+made of your own tail. Every eighth dot cuts the tail short. When it was
+circled first, the piece falls apart into small bites.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Hold where the ribbon should go
@@ -128,7 +131,7 @@ where the trailer would go.
 
 The Thick of It: a firefly lights up a big shy bud, which scatters seeds in
 slow patterns. The nearer the firefly, the more light the bud gets. Only the
-white heart of the firefly can be hit.
+white heart of the firefly can be hit, and seeds that only brush it give light.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Drag the firefly near the bud
@@ -139,7 +142,8 @@ white heart of the firefly can be hit.
 
 Feel Your Way: a dark room and a lit door. A tap sends out a ring that shows
 the walls it passes, and wakes the sleepers it passes. They walk to where the
-ring was made, so do not stay there.
+ring was made, so do not stay there. Slipping past one that is awake pays, and
+the gem lights up the whole room.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Tap to light up the walls
@@ -149,8 +153,8 @@ ring was made, so do not stay there.
 ## Soft Shoes (`soft_shoes`)
 
 Soft Shoes: slip past the night guards, take the cakes and leave by the door.
-Small steps are silent, big ones are heard. Whoever is seen starts the room
-again, and nothing else is lost.
+Small steps are silent, big ones are heard, and a meow draws guards near by.
+Whoever is seen goes back to the start and drops the last cake.
 
 - **Players:** 1. **One go:** ten minutes or so.
 - **Hint:** Drag a little to walk softly

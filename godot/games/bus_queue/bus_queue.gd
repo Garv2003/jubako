@@ -1,7 +1,8 @@
 extends Node2D
 ## Bus Queue: tap somebody who can walk out of the crowd. They board when their
 ## sign is on the bus that waits, otherwise they sit on the bench until their
-## own bus comes. The bench has five seats.
+## own bus comes. The bench has five seats. In some levels a few people hide their
+## sign until they can walk out.
 
 signal exit_requested
 
@@ -17,7 +18,9 @@ const Crowd := preload("res://games/bus_queue/crowd.gd")
 const HINT := "FILL THE BUS WITH ITS OWN SIGN"
 const BAR := 96.0
 const WALK := 1500.0  # units a second
-const DRIVE := 0.34
+const DRIVE := 0.4
+const DIP := 0.16  # seconds the bus gives under somebody who boards
+const SHY := 10  # from this level on, every third one has hidden signs
 
 var level := 1
 var size := Vector2i.ONE
@@ -43,6 +46,9 @@ var _drive := 0.0  # above 0 while one bus leaves and the next comes
 var _no := -1  # who shakes their head
 var _no_for := 0.0
 var _ending := -1.0
+var _dip := 0.0
+var _time := 0.0
+var _shy := {}  # cells whose sign is not shown yet
 var _seen := []
 var _moving := true
 var _crowd := Node2D.new()
@@ -90,7 +96,14 @@ func deal(number: int) -> void:
 	_grid.cells = size
 	_grid.cursor = Vector2i(size.x / 2, 0)
 	hud.title.text = "LEVEL %d" % level
-	hud.show_hint(HINT if level <= 2 else "OTHERS WAIT ON THE BENCH" if level <= 4 else "", 9999.0)
+	_shy.clear()
+	if level >= SHY and (level - SHY) % 3 == 0:
+		var hide := RandomNumberGenerator.new()
+		hide.seed = hash("shy %d" % level)
+		for cell in cells.size():
+			if cells[cell] >= 0 and hide.randf() < 0.3:
+				_shy[cell] = true
+	hud.show_hint(HINT if level <= 2 else "OTHERS WAIT ON THE BENCH" if level <= 4 else "Who shows a ? shows a sign once free to go" if not _shy.is_empty() and level < SHY + 7 else "", 9999.0)
 	_settled()
 
 
@@ -106,6 +119,8 @@ func _settled() -> void:
 
 func _changed() -> void:
 	_free = Crowd.reachable(cells, size)
+	for cell in _free:
+		_shy.erase(cell)
 	var left := buses.size() - bus
 	hud.message.text = "%d bus%s" % [left, "" if left == 1 else "es"]
 	_crowd.queue_redraw()
@@ -165,7 +180,7 @@ func tap(cell: int) -> bool:
 	cells[cell] = Crowd.EMPTY
 	if sign == buses[bus]:
 		_board(walker)
-		hud.play("tap", 0.9 + aboard * 0.2)
+		hud.play("tick", 1.0)
 	else:
 		bench[seat] = sign
 		walker.seat = seat
@@ -219,6 +234,12 @@ func _look_if_stuck() -> void:
 
 
 func advance(delta: float) -> void:
+	_time += delta
+	if _dip > 0.0:
+		_dip = maxf(0.0, _dip - delta)
+		_moving = true
+	if bench.count(-1) <= 1 and not won:
+		_moving = true  # the last seat breathes
 	if _no_for > 0.0:
 		_no_for -= delta
 		if _no_for <= 0.0:
@@ -252,6 +273,8 @@ func advance(delta: float) -> void:
 			continue
 		_walkers.remove_at(i)
 		_seated += 1
+		_dip = DIP
+		hud.play("tap", 0.9 + _seated * 0.25)
 		if _seated == Crowd.SEATS:
 			_leave()
 	if _ending > 0.0:
@@ -331,6 +354,8 @@ func _draw_crowd() -> void:
 			if cell == _no:
 				at.x += sin(_no_for * 60.0) * 6.0
 			list.append([at, cells[cell], Color.WHITE if cell in _free else Color(0.5, 0.5, 0.5), cell * 7 + level])
+			if _shy.has(cell):
+				list[-1][1] = -1
 	_people(_crowd, list, side)
 
 
@@ -338,6 +363,9 @@ func _draw_crowd() -> void:
 func _people(canvas: CanvasItem, list: Array, side: float) -> void:
 	for one in list:
 		Figures.passenger(canvas, one[0], side * 0.98, one[2], one[3])
+	for one in list:
+		if one[1] < 0:
+			canvas.draw_string(_font, one[0] + Vector2(-side * 0.3, side * 0.38), "?", HORIZONTAL_ALIGNMENT_CENTER, side * 0.6, int(side * 0.46), Color.BLACK)
 	for sign in Signs.COUNT:
 		for one in list:
 			if one[1] == sign:
@@ -357,11 +385,13 @@ func _draw() -> void:
 	var box := _bus_box()
 	var slide := 0.0
 	if _drive > DRIVE / 2.0:
-		slide = -(1.0 - (_drive - DRIVE / 2.0) / (DRIVE / 2.0)) * 700.0
+		# It leans back a little before it goes.
+		var part := 1.0 - (_drive - DRIVE / 2.0) / (DRIVE / 2.0)
+		slide = 22.0 * sin(part / 0.35 * PI) if part < 0.35 else -pow((part - 0.35) / 0.65, 2.0) * 720.0
 	elif _drive > 0.0:
-		slide = _drive / (DRIVE / 2.0) * 700.0
+		slide = pow(_drive / (DRIVE / 2.0), 2.0) * 720.0
 	if _shown < buses.size() and not (_ending > 0.0 and _drive <= 0.0):
-		_draw_bus(Rect2(box.position + Vector2(slide, 0), box.size), buses[_shown], _seated)
+		_draw_bus(Rect2(box.position + Vector2(slide, 7.0 * sin(PI * _dip / DIP)), box.size), buses[_shown], _seated)
 	# The next bus, small.
 	var corner := Vector2(room.get_center().x + 130.0, room.position.y)
 	draw_string(_font, corner + Vector2(0, 26), "Next", HORIZONTAL_ALIGNMENT_CENTER, 170, 28, Color(0.7, 0.7, 0.7))
@@ -376,15 +406,21 @@ func _draw() -> void:
 		if walker.seat >= 0:
 			coming[walker.seat] = true
 	var sitting: Array = []
+	var few := bench.count(-1) == 1
 	for seat in bench.size():
 		var at := _seat_at(seat)
 		draw_rect(Rect2(at.x - 46.0, at.y + 46.0, 92.0, 8.0), Color.WHITE if not stuck else Ui.ACCENT)
 		if bench[seat] >= 0 and not coming.has(seat):
 			sitting.append([at, bench[seat], Color.WHITE, seat])
 		elif bench[seat] < 0:
-			Shapes.ring(self, at + Vector2(0, 10), 26.0, 0.1, Ui.DIM)
+			if few:
+				Shapes.ring(self, at + Vector2(0, 10), 28.0 + 5.0 * sin(_time * 5.0), 0.2, Color.WHITE)
+			else:
+				Shapes.ring(self, at + Vector2(0, 10), 26.0, 0.1, Ui.DIM)
 	for walker in _walkers:
-		sitting.append([walker.at, walker.sign, Ui.ACCENT if walker.bus >= 0 else Color.WHITE, walker.get("seat", 0)])
+		# Small hops, so they walk and do not slide.
+		var hop := 6.0 * absf(sin((walker.at.x + walker.at.y) / 26.0)) if not walker.path.is_empty() else 0.0
+		sitting.append([walker.at - Vector2(0, hop), walker.sign, Ui.ACCENT if walker.bus >= 0 else Color.WHITE, walker.get("seat", 0)])
 	_people(self, sitting, 96.0)
 	_grid.draw_cursor(self)
 

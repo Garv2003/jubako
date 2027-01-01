@@ -19,6 +19,7 @@ func step(game: Node) -> void:
 
 
 func run(t: RefCounted) -> void:
+	_news(t)
 	var game: Node = t.open("shove")
 	var levels: Array = game._levels
 	t.check(levels.size() >= 60, "enough levels")
@@ -72,3 +73,25 @@ func _solve(game: Node) -> bool:
 			return false
 		game.move(next[1])
 	return game.won
+
+
+## Gems, treats and other extras.
+func _news(t: RefCounted) -> void:
+	var game: Node = t.open("shove")
+	game.deal(1)
+	game.walls.clear()
+	game.marks.assign([Vector2i(9, 9)])
+	game.boxes.assign([Vector2i(3, 3), Vector2i(4, 3), Vector2i(3, 4), Vector2i(4, 4)])
+	t.check(game.stuck(0), "four boxes in a square are stuck")
+	game.boxes[3] = Vector2i(6, 6)
+	t.check(not game.stuck(0), "three are not")
+	# No level may call its own answer stuck.
+	for i in game._levels.size():
+		game.deal(i + 1)
+		for next: Array in game.answer.duplicate():
+			game.tap(next[0] - next[1])
+			game.move(next[1])
+			for box in game.boxes.size():
+				if game.stuck(box):
+					t.check(false, "level %d: a box of the answer is called stuck" % (i + 1))
+	game.free()

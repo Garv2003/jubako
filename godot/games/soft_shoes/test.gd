@@ -266,6 +266,7 @@ func clean(t: RefCounted, level: int, cakes := 7) -> bool:
 
 
 func run(t: RefCounted) -> void:
+	_news(t)
 	var many := Game.list().size()
 	t.check(many >= 60, "there are 60 rooms or more, got %d" % many)
 	for level in range(1, many + 1):
@@ -368,3 +369,19 @@ func _help(t: RefCounted, game: Node) -> void:
 	t.check(game._skip.visible, "the sixth try offers the next room")
 	game.skip()
 	t.check(game.level == 201 and Save.best("soft_shoes") == 200 and game.tries == 1, "and that opens it")
+
+
+## Gems, treats and other extras.
+func _news(t: RefCounted) -> void:
+	var game: Node = t.open("soft_shoes", 1)
+	game.deal(7)
+	var here: Vector3 = game.view(0)
+	game.pos = Vector2(here.x, here.y) + Vector2(0, 150)
+	game.meow()
+	t.check(game.heard[0] > 0.0 and game.noise[0] == game.pos, "a meow draws a guard's eyes")
+	game.taken.assign([true, false, true])
+	game.last_cake = 2
+	game.back = 0.01
+	game.advance(t.DT, Vector2.ZERO)
+	t.check(game.taken == [true, false, false] and game.tries == 2, "being seen costs only the last cake")
+	game.free()

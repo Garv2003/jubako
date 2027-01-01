@@ -35,6 +35,7 @@ Every game: what it is, who can play, what it uses. Made from the code.
 - [[design/feel]] — what makes a game feel right, and traps met so far
 
 ## Research
+- [[research/ten-games]] — what was changed in the first ten games, and why
 - [[research/what-we-lack]] — what to improve next, in order, with sources
 
 ## Decisions

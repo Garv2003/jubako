@@ -69,7 +69,7 @@ Good examples: `sinkhole` (2D arcade), `downdraft` (3D arcade), `all_white`
 - `picks.gd`: real buttons laid over what a game draws itself. `closing.gd`: stop
   here or go on, and who won. See `line_up`.
 - `figures.gd`: characters with a real outline: mouse, cat, guard, worker, snake,
-  passenger, explorer, firefly. Draw a character there, not as a disc with two dots.
+  passenger, explorer, firefly. Draw a character there, not as a disc with two dots. Each pose becomes one mesh.
 - `ghost.gd`: a hand that shows how a game goes. Give the game `show_how()`, which
   returns taps and drags on the board as it is. Check with `tests/help.gd`. In quiet
   games the hud also repeats the hint after two taps that did nothing, so answer

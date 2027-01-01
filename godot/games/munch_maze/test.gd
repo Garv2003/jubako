@@ -84,6 +84,7 @@ func pose(game: Node) -> void:
 
 
 func run(t: RefCounted) -> void:
+	_news(t)
 	for number in 30:
 		var maze := Maze.new(number)
 		for y in Maze.SIZE.y:
@@ -158,4 +159,25 @@ func run(t: RefCounted) -> void:
 	for frame in 60 * 60:
 		game.advance(t.DT)
 	t.check(game.lives < 3, "standing about gets you caught")
+	game.free()
+
+
+## Gems, treats and other extras.
+func _news(t: RefCounted) -> void:
+	var game: Node = t.open("munch_maze", 7)
+	t.check(game.resting(), "robots start with a rest")
+	game.hunted = Munch.REST + 1.0
+	t.check(not game.resting(), "and then hunt")
+	game.phase = Munch.Phase.PLAY
+	var paid: Array[int] = []
+	for i in 3:
+		var robot: RefCounted = game.robots[0]
+		robot.wait = 0.0
+		robot.near = true
+		robot.cell = Vector2i(0, 0) if game.mouse.cell.y > 6 else Vector2i(8, 12)
+		robot.part = 0.0
+		var before: int = game.score
+		game._meet()
+		paid.append(game.score - before)
+	t.check(paid == [3, 6, 9], "narrow escapes pay more each time, %s" % [paid])
 	game.free()

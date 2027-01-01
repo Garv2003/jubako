@@ -17,4 +17,6 @@ updated: 2026-12-30
 A game is a scene script in `games/<id>/`; the shell knows games only through
 [[modules/games-registry]]. Games talk back with `signal exit_requested`.
 
+Start the app with `-- --games=maze,shove` to open those games one after another, for showing them to people.
+
 Related: [[modules/shared-kit]], [[modules/tests]] (`ui.gd`, `drag.gd`, `screens.gd`, `night.gd` check this shell).

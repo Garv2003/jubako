@@ -1,16 +1,24 @@
 ---
-title: A real look under one lamp, tried in Shove first
-status: trial
+title: A real look under one lamp
+status: accepted
 date: 2027-01-01
 ---
 
-# 0007 A real look under one lamp, tried in Shove first
+# 0007 A real look under one lamp
 
 **Context.** The owner asked again for a more real look, after turning down wood and felt ([[decisions/0005-black-white-one-colour]]). Four looks of one Shove level were compared: flat, soft, daylight, and a lamp at night.
 
-**Decision.** Stone in 3D under one lamp, still black, white and the one accent. Shove has it first. Other games with a place and a character follow only if the owner likes it. Boards, cards, numbers and menus stay flat.
+**Decision.** Stone in 3D under one lamp, still black, white and the one accent. Shove had it first, and the owner liked it. Other games with a place and a character follow. Boards, cards, numbers and menus stay flat.
 
-**Consequences.** `godot/shared/stage/` holds the lamp stage. The game keeps its rules in tiles and asks the stage where things are on the screen. Decision 5 still holds for every other game.
+**Consequences.** `godot/shared/stage/` holds the lamp stage. The game keeps its rules in tiles and asks the stage where things are on the screen. Decision 5 still holds for the colours, and for every flat game.
+
+**Has it now:** shove, maze, munch_maze, feel_your_way, soft_shoes.
+
+## Parts
+
+- `lamp_stage.gd`: floor, walls, lamp, camera. `flat` looks without perspective, and `floor_2d` lets `_draw` paint rings on the floor. `rails` are thin walls, `many` is one thing in many places.
+- `clay.gd`: shapes joined into one mesh. `things.gd`: door and gem. `worker.gd`, `mouse.gd`: characters.
+- `surface.gdshader` stone and cloth, `steel.gdshader` metal, `pit.gdshader` holes, `beam.gdshader` torch light on the floor.
 
 ## How it stays fast
 
@@ -28,4 +36,8 @@ On a PC with built-in graphics the first sample needed 9 to 16 ms a frame for th
 
 - A spot light's shadow makes stripes on big boards unless its bias grows with the board.
 - The camera's lens is shifted, not the camera, so that the board keeps its shape. `tile_at` and `project` use the same numbers.
+- A figure seen from above shows only its hat. Lean it back (see `people.gd` in soft_shoes), and lean doors too.
+- Small boxes do not need round edges: 12 triangles in place of 108 took Soft Shoes from 410,000 to under 190,000 a frame.
+- In the dark cave a wall shines by its own colour, set each frame from the game's rules. The lamp adds light only round the player.
+- What a guard sees is drawn from the same rays as the rules, with sharp edges.
 - Filmic tone mapping turned the accent white. The stage uses none.

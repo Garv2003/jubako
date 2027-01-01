@@ -7,7 +7,10 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
-const Figures := preload("res://shared/figures.gd")
+const Stage := preload("res://shared/stage/lamp_stage.gd")
+const Things := preload("res://shared/stage/things.gd")
+const People := preload("res://games/soft_shoes/people.gd")
+const House := preload("res://games/soft_shoes/house.gd")
 const Save := preload("res://shared/save.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Kit := preload("res://shared/level_kit.gd")
@@ -60,8 +63,17 @@ var _since := 9.0  # the last meow
 var _word := "Yum"
 
 var _stick := Stick.new()
-var _floor := Node2D.new()
-var _cakes := Node2D.new()  # above the light of the guards, drawn only when one is taken
+var _stage := Stage.new()
+var _me := People.Cat.new()
+var _guards: Array[People.Guard] = []
+var _door: Node3D
+var _cakes: Array[MeshInstance3D] = []
+var _eyes: MeshInstance3D  # all that is seen of a cat in a bush
+var _bushes: MultiMeshInstance3D
+var _things: Array[Node3D] = []  # of this room
+var _beams := MeshInstance3D.new()
+var _beam := ArrayMesh.new()
+var _star := Node2D.new()
 var _step := 0.0
 var _ripples: Array[Dictionary] = []
 var _time := 0.0
@@ -69,11 +81,10 @@ var _way := Vector2.UP
 var _pop := 1.0
 var _pop_at := Vector2.ZERO
 var _finder := -1
-var _corners := PackedVector2Array()
+var _corners := PackedVector3Array()
 var _inks := PackedColorArray()
 var _order := PackedInt32Array()
 var _cell := Vector2i(-1, -1)
-var _crack := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _hid := false
 var _looks: Array = []  # [guard] -> what it watches, beat by beat
 var _guide := PackedInt32Array()
@@ -97,17 +108,32 @@ static func room_for(number: int) -> Room:
 
 func _ready() -> void:
 	Shapes.prepare(self)
-	Shapes.prepare(_floor)
-	_floor.show_behind_parent = true
-	_floor.draw.connect(_draw_floor)
-	add_child(_floor)
-	Shapes.prepare(_cakes)
-	_cakes.draw.connect(_draw_cakes)
-	add_child(_cakes)
-	get_viewport().size_changed.connect(_cakes.queue_redraw)
+	_stage.flat = true
+	_stage.trim = -0.06
+	_stage.lit = 0.62
+	add_child(_stage)
+	_stage.add_child(_me)
+	_me.setup(_stage, Ui.ACCENT)
+	_me.scale = Vector3.ONE * 0.92
+	_door = Things.door(_stage)
+	var light := ShaderMaterial.new()
+	light.shader = preload("res://shared/stage/beam.gdshader")
+	light.set_shader_parameter("relief", Stage.RELIEF)
+	_beams.mesh = _beam
+	_beams.material_override = light
+	_beams.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beams.position.y = 0.02
+	_stage.add_child(_beams)
+	var peep := preload("res://shared/stage/clay.gd").new()
+	for side: float in [-1.0, 1.0]:
+		peep.ball(Vector3(0.10 * side, 0.56, 0.20), Vector3(0.06, 0.06, 0.05), Color.WHITE)
+	_eyes = _stage.put(peep.mesh(), Stage.light(Ui.ACCENT))
+	Shapes.prepare(_star)
+	_star.draw.connect(func() -> void: Stars.row(_star, Stars.corner(self, hud), cakes()))
+	add_child(_star)
+	get_viewport().size_changed.connect(_star.queue_redraw)
 	add_child(_stick)
 	_stick.tapped.connect(meow)
-	get_viewport().size_changed.connect(_floor.queue_redraw)
 	get_viewport().size_changed.connect(_buttons, CONNECT_DEFERRED)
 	hud.setup(self, "soft_shoes", "SOFT SHOES", "Drag a little to walk softly")
 	for one: Array in [[_show_way, show_way], [_skip, skip]]:
@@ -131,6 +157,7 @@ func deal(number: int) -> void:
 	spent = 0.0
 	helped = false
 	_looks.clear()
+	_furnish()
 	hud.title.text = "Room %d, %s" % [level, PLACES[place()].to_lower()]
 	hud.show_hint(_first_words(), 9.0)
 	_begin()
@@ -255,8 +282,7 @@ func _begin(kept: Array[bool] = [false, false, false]) -> void:
 	lead.clear()
 	hud.message.text = "%d of 3 cakes" % cakes()
 	_buttons()
-	_floor.queue_redraw()
-	_cakes.queue_redraw()
+	_star.queue_redraw()
 
 
 func cakes() -> int:
@@ -313,8 +339,7 @@ func advance(delta: float, steer: Vector2) -> void:
 			hud.play("good", 0.9 + cakes() * 0.15)
 			hud.buzz(15)
 			hud.burst(to_screen(_pop_at), Ui.ACCENT, 10)
-			_floor.queue_redraw()
-			_cakes.queue_redraw()
+			_star.queue_redraw()
 			if cakes() == 1:
 				_say("The door is open. Or go for more", 4.0)
 	if pos.distance_to(Room.middle(room.door)) < 34.0:
@@ -360,7 +385,6 @@ func _move(delta: float, steer: Vector2) -> void:
 	if (under == Room.BUSH) != _hid:
 		_hid = not _hid
 		hud.play("tick", 0.6)
-		_cakes.queue_redraw()
 	_step -= delta * (1.0 if loud else 0.55)
 	if _step <= 0.0:
 		_step = STEP
@@ -509,149 +533,118 @@ func _process(delta: float) -> void:
 
 
 func refresh() -> void:
+	_show()
 	if not done:
 		queue_redraw()
 
 
 func to_screen(at: Vector2) -> Vector2:
-	var field := hud.fit(FIELD)
-	return field.position + at * field.size.x / FIELD.x
+	return _stage.project(_on(at))
 
 
 # --- Drawing --------------------------------------------------------------------
 
-func _place(canvas: Node2D) -> void:
-	var field := hud.fit(FIELD)
-	var by := field.size.x / FIELD.x
-	canvas.draw_set_transform(field.position, 0.0, Vector2(by, by))
+## A place in field units, on the stage.
+func _on(at: Vector2) -> Vector3:
+	return _stage.spot(at / Room.SIDE - Vector2(0.5, 0.5))
 
 
-func _draw_floor() -> void:
-	Stars.row(_floor, Stars.corner(self, hud), cakes())
-	_place(_floor)
-	_floor.draw_rect(Rect2(Vector2.ZERO, FIELD).grow(5.0), Color(0.6, 0.6, 0.6), false, 5.0)
-	_draw_ground()
-	# Walls: each place builds them of something else, always with a light edge
-	# wherever the floor begins.
+## What stands in a new room: each part of the house has walls and a floor of its own.
+func _furnish() -> void:
+	for node in _things:
+		node.queue_free()
+	_things.clear()
+	_cakes.clear()
+	var walls := {}
 	for i in room.walls.size():
 		if room.walls[i]:
-			var cell := Vector2i(i % Room.SIZE.x, i / Room.SIZE.x)
-			_draw_wall(cell, Vector2(cell) * Room.SIDE)
-			for way: Vector2i in Room.WAYS:
-				var beside := cell + way
-				if not (Rect2i(Vector2i.ZERO, Room.SIZE).has_point(beside) and room.is_wall(beside)):
-					var middle := Room.middle(cell) + Vector2(way) * 28.0
-					var along := Vector2(way.y, way.x).abs() * 30.0
-					_floor.draw_line(middle - along, middle + along, Color(0.78, 0.78, 0.78), 4.0)
-	# The door: shut with a bar until there is a cake.
-	var at := Room.middle(room.door)
-	var open := cakes() > 0
-	Shapes.bar(_floor, Rect2(at - Vector2(23, 27), Vector2(46, 54)), 14.0, Ui.ACCENT if open else Color(0.6, 0.6, 0.6))
-	Shapes.bar(_floor, Rect2(at - Vector2(16, 20), Vector2(32, 47)), 9.0, Color.BLACK)
-	if open:
-		Kit.three(_floor, at + Vector2(-9, 3), at + Vector2(9, 3), at + Vector2(0, -10), Ui.ACCENT)
-		Shapes.bar(_floor, Rect2(at + Vector2(-3, 2), Vector2(6, 12)), 2.0, Ui.ACCENT)
-	else:
-		Shapes.bar(_floor, Rect2(at + Vector2(-20, -3), Vector2(40, 8)), 3.0, Color(0.6, 0.6, 0.6))
+			walls[Vector2i(i % Room.SIZE.x, i / Room.SIZE.x)] = true
+	_stage.build(Room.SIZE, walls, Stage.ROUND, false)
+	var ground := _stage.floor_paint
+	ground.set_shader_parameter("joints", [0.0, 1.0, 1.0, 1.0, 1.0][place()])
+	ground.set_shader_parameter("slabs", [Vector2.ONE, Vector2.ONE, Vector2(4.0, 0.34), Vector2.ONE, Vector2(1.5, 2.0)][place()])
+	ground.set_shader_parameter("chess", 0.45 if place() == 3 else 0.0)
+	ground.set_shader_parameter("spots", [1.0, 0.5, 0.6, 0.35, 0.8][place()])
+	var shapes := House.blocks(place())
+	var paint := Stage.paint(Color.WHITE, [0.5, 0.35, 0.15, 0.1, 0.4][place()], 0.75, true)
+	paint.set_shader_parameter("spots", 0.45)
+	for kind in shapes.size():
+		var here: Array = walls.keys().filter(func(cell: Vector2i) -> bool: return (cell.x * 7 + cell.y * 13) % 5 % shapes.size() == kind)
+		_things.append(_stage.many(shapes[kind], paint, here, place() == 0))
+	_bushes = null
+	for one: Array in [[Room.BUSH, House.bush], [Room.RUG, House.rug], [Room.CREAK, House.creak]]:
+		var here := []
+		for i in room.marks.size():
+			if room.marks[i] == one[0]:
+				here.append(Vector2i(i % Room.SIZE.x, i / Room.SIZE.x))
+		if not here.is_empty():
+			_things.append(_stage.many(one[1].call(), paint, here))
+			if one[0] == Room.BUSH:
+				_bushes = _things[-1]
+	_door.position = _stage.spot(room.door)
+	var cream := Stage.paint(Color(0.9, 0.9, 0.9), 0.05, 0.6, true)
+	cream.set_shader_parameter("shine", 0.25)
+	cream.set_shader_parameter("spots", 0.0)
+	var red := Stage.paint(Ui.ACCENT, 0.0, 0.25, true)
+	red.set_shader_parameter("glow", Ui.ACCENT.darkened(0.6))
+	for cell in room.cakes:
+		var node := _stage.put(House.cake(), cream)
+		_stage.put(House.cherry(), red, node)
+		_stage.contact(node, 1.0)
+		_stage.halo(node, 1.5, Ui.ACCENT.darkened(0.3))
+		node.position = _stage.spot(cell)
+		_cakes.append(node)
+	_things.append_array(_cakes)
+	while _guards.size() < room.guards.size():
+		_guards.append(People.Guard.new())
+		_stage.add_child(_guards[-1])
+		_guards[-1].setup(_stage)
+		_guards[-1].scale = Vector3.ONE * 0.95
+	for i in _guards.size():
+		_guards[i].visible = i < room.guards.size()
 
 
-## Faint enough to stay behind everything that matters.
-func _draw_ground() -> void:
-	var ink := Color(0.1, 0.1, 0.1)
-	match place():
-		0:  # tufts of grass
-			for i in 60:
-				var at := Vector2(20 + (i * 397) % 620, 20 + (i * i * 37 + i * 211) % 920)
-				for lean: float in [-5.0, 0.0, 5.0]:
-					_floor.draw_line(at, at + Vector2(lean, -11.0 if lean == 0.0 else -8.0), Color(0.2, 0.2, 0.2), 2.0)
-		1:  # large tiles set on edge
-			for c in range(-840, 660, 120):
-				var low := minf(FIELD.y, FIELD.x - c)
-				_floor.draw_line(Vector2(maxf(0.0, c), maxf(0.0, -c)), Vector2(c + low, low), ink, 3.0)
-			for c in range(120, 1620, 120):
-				var high := maxf(0.0, c - FIELD.x)
-				_floor.draw_line(Vector2(c - high, high), Vector2(maxf(0.0, c - FIELD.y), minf(FIELD.y, c)), ink, 3.0)
-		2:  # long boards
-			for x in range(1, 22):
-				_floor.draw_line(Vector2(x * 30.0, 0), Vector2(x * 30.0, FIELD.y), ink, 2.0)
-				_floor.draw_line(Vector2(x * 30.0, (x * 367) % 900), Vector2(x * 30.0 + 30.0, (x * 367) % 900), ink, 2.0)
-		3:  # small squares, light and dark
-			for y in 16:
-				for x in 11:
-					if (x + y) % 2:
-						_floor.draw_rect(Rect2(x * 60.0, y * 60.0, 60.0, 60.0), Color(0.075, 0.075, 0.075))
-		4:  # rows of stones
-			for y in 24:
-				_floor.draw_line(Vector2(0, y * 40.0), Vector2(FIELD.x, y * 40.0), ink, 2.0)
-				for x in 9:
-					var at := Vector2(x * 80.0 + (40.0 if y % 2 else 5.0), y * 40.0)
-					_floor.draw_line(at, at + Vector2(0, 40), ink, 2.0)
+func _show() -> void:
+	_stage.fit(hud.area(), get_viewport_rect().size)
+	_me.visible = not _hid
+	_me.position = _on(pos)
+	_me.pose(_way, sin(_time * (22.0 if loud else 11.0)) * minf(1.0, moving / SOFT), _time)
+	_eyes.visible = _hid
+	_eyes.position = _stage.spot(_cell)
+	Things.open_door(_door, cakes() > 0, Ui.ACCENT)
+	for i in _cakes.size():
+		_cakes[i].visible = not taken[i]
+		_cakes[i].rotation.y = _time * 0.5
+	for i in clocks.size():
+		var here := view(i)
+		_guards[i].position = _on(Vector2(here.x, here.y))
+		var walks: bool = heard[i] <= 0.0 and room.guards[i].size() == 3
+		_guards[i].pose(here.z, is_asleep(i), sin(_time * 8.0 + i) if walks else 0.0, _time)
+	_show_beams()
 
 
-func _draw_wall(cell: Vector2i, corner: Vector2) -> void:
-	var whole := Rect2(corner, Vector2(Room.SIDE, Room.SIDE))
-	var odd := (cell.x * 7 + cell.y * 13) % 5
-	match place():
-		0:  # hedges with leaves
-			_floor.draw_rect(whole, Color(0.13, 0.13, 0.13))
-			for i in 5:
-				Shapes.disc(_floor, corner + Vector2(12 + (i * 23 + odd * 9) % 38, 12 + (i * 31 + odd * 5) % 38), 5.5, Color(0.3, 0.3, 0.3))
-		1:  # white blocks with a picture or a bowl on each
-			_floor.draw_rect(whole, Color(0.24, 0.24, 0.24))
-			if odd % 2:
-				_floor.draw_rect(whole.grow(-14.0), Color(0.62, 0.62, 0.62))
-				_floor.draw_rect(whole.grow(-19.0), Color(0.1, 0.1, 0.1))
-				Kit.three(_floor, corner + Vector2(21, 40), corner + Vector2(39, 40), corner + Vector2(31, 25), Color(0.5, 0.5, 0.5))
-			else:
-				Shapes.disc(_floor, whole.get_center(), 14.0, Color(0.55, 0.55, 0.55))
-				Shapes.disc(_floor, whole.get_center(), 9.0, Color(0.16, 0.16, 0.16))
-		2:  # shelves of books
-			_floor.draw_rect(whole, Color(0.1, 0.1, 0.1))
-			for row in 2:
-				for i in 6:
-					var high := 17.0 + (i * 5 + odd * 3 + row * 2) % 7
-					var tone := 0.24 + 0.1 * ((i * 3 + odd + row) % 4)
-					_floor.draw_rect(Rect2(corner + Vector2(4 + i * 9, 28 + row * 28 - high), Vector2(7, high)), Color(tone, tone, tone))
-		3:  # worktops with a stove, a sink or a board
-			_floor.draw_rect(whole, Color(0.4, 0.4, 0.4))
-			if odd < 2:
-				Shapes.disc(_floor, whole.get_center(), 17.0, Color(0.08, 0.08, 0.08))
-				Shapes.disc(_floor, whole.get_center(), 11.0, Color(0.4, 0.4, 0.4))
-				Shapes.disc(_floor, whole.get_center(), 6.0, Color(0.08, 0.08, 0.08))
-			elif odd == 2:
-				Shapes.bar(_floor, whole.grow(-12.0), 8.0, Color(0.14, 0.14, 0.14))
-				Shapes.disc(_floor, whole.get_center(), 4.0, Color(0.6, 0.6, 0.6))
-		4:  # barrels from above
-			_floor.draw_rect(whole, Color(0.08, 0.08, 0.08))
-			Shapes.disc(_floor, whole.get_center(), 24.0, Color(0.46, 0.46, 0.46))
-			Shapes.disc(_floor, whole.get_center(), 19.0, Color(0.2, 0.2, 0.2))
-			for i in 3:
-				_floor.draw_line(whole.get_center() + Vector2(-9 + i * 9, -15), whole.get_center() + Vector2(-9 + i * 9, 15), Color(0.4, 0.4, 0.4), 2.0)
-
-
-## Rugs with fringes, and boards with a crack, over the light of the guards.
-func _draw_marks() -> void:
-	for i in room.marks.size():
-		if room.marks[i] < Room.RUG:
-			continue
-		var corner := Vector2(i % Room.SIZE.x, i / Room.SIZE.x) * Room.SIDE
-		if room.marks[i] == Room.RUG:
-			draw_rect(Rect2(corner + Vector2(0, 8), Vector2(Room.SIDE, 44)), Color(0.2, 0.2, 0.2))
-			for k in 3:
-				draw_line(corner + Vector2(k * 20.0, 42), corner + Vector2(k * 20.0 + 10.0, 18), Color(0.62, 0.62, 0.62), 4.0)
-				draw_line(corner + Vector2(k * 20.0 + 10.0, 18), corner + Vector2(k * 20.0 + 20.0, 42), Color(0.62, 0.62, 0.62), 4.0)
-			for y: float in [8.0, 52.0]:
-				draw_line(corner + Vector2(0, y), corner + Vector2(Room.SIDE, y), Color(0.62, 0.62, 0.62), 3.0)
-		else:
-			draw_rect(Rect2(corner + Vector2(4, 6), Vector2(52, 48)), Color(0.1, 0.1, 0.1))
-			for y: float in [6.0, 30.0, 54.0]:
-				draw_line(corner + Vector2(4, y), corner + Vector2(56, y), Color(0.75, 0.75, 0.75), 3.0)
-			_crack[0] = corner + Vector2(14, 6)
-			_crack[1] = corner + Vector2(25, 20)
-			_crack[2] = corner + Vector2(20, 32)
-			_crack[3] = corner + Vector2(38, 42)
-			_crack[4] = corner + Vector2(34, 54)
-			draw_polyline(_crack, Color.WHITE, 5.0)
+## All views are one mesh: a fan of rays for each guard, stopped by walls.
+func _show_beams() -> void:
+	_beam.clear_surfaces()
+	if clocks.is_empty():
+		return
+	for i in clocks.size():
+		var here := view(i)
+		var from := Vector2(here.x, here.y)
+		var first := i * (RAYS + 1)
+		var bright := 0.17 + 0.25 * sure[i]
+		_corners[first] = _on(from)
+		_inks[first] = Color(bright + 0.22, bright + 0.22, bright + 0.22)
+		for k in RAYS:
+			var way := Vector2.from_angle(here.z + (float(k) / (RAYS - 1) - 0.5) * 2.0 * Room.HALF)
+			_corners[first + k + 1] = _on(from + way * (0.0 if is_asleep(i) else room.ray(from, way, Room.RANGE)))
+			_inks[first + k + 1] = Color(bright, bright, bright)
+	var parts := []
+	parts.resize(Mesh.ARRAY_MAX)
+	parts[Mesh.ARRAY_VERTEX] = _corners
+	parts[Mesh.ARRAY_COLOR] = _inks
+	parts[Mesh.ARRAY_INDEX] = _order
+	_beam.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts)
 
 
 ## Spots along the way, a ring where it ends for now, or a sign to wait.
@@ -677,15 +670,23 @@ func _draw_way() -> void:
 
 ## For the hand in shared/ghost.gd.
 func show_how() -> Array:
-	var field := hud.fit(FIELD)
-	var at := field.position + pos * field.size.x / FIELD.x
+	var at := to_screen(pos)
 	return [PackedVector2Array([at + Vector2(0, -60), at + Vector2(0, -170)])]
 
 
+## What lies flat on the floor first, then signs over heads.
 func _draw() -> void:
-	_place(self)
-	_draw_views()
-	_draw_marks()
+	draw_set_transform_matrix(_stage.floor_2d(Room.SIDE))
+	for i in clocks.size():
+		if not is_asleep(i):
+			# The edge of what a guard sees is sharp, so nobody has to guess.
+			var here := view(i)
+			var from := Vector2(here.x, here.y)
+			for side: float in [-1.0, 1.0]:
+				var way := Vector2.from_angle(here.z + side * Room.HALF)
+				var far := room.ray(from, way, Room.RANGE)
+				if far > 30.0:
+					draw_line(from + way * 30.0, from + way * far, Color(1, 1, 1, 0.45), 2.5)
 	_draw_way()
 	for ripple in _ripples:
 		var part: float = ripple.age / 0.5
@@ -693,55 +694,29 @@ func _draw() -> void:
 			draw_arc(ripple.at, 20.0 + part * (HEARD - 20.0), 0.0, TAU, 40, Color(1, 1, 1, 0.75 * (1.0 - part)), 4.0)
 		else:
 			Shapes.ring(self, ripple.at, 14.0 + part * 14.0, 0.15, Color(1, 1, 1, 0.5 * (1.0 - part)))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 	for i in clocks.size():
-		_draw_guard(i)
-	_draw_me()
+		_draw_sign(i)
 	if _pop < 0.7:
-		Kit.write(self, _pop_at + Vector2(0, -34.0 - _pop * 40.0), _word, 32, Color.WHITE)
+		Kit.write(self, to_screen(_pop_at) + Vector2(0, -50.0 - _pop * 40.0), _word, 32, Color.WHITE)
 	if _stick.held:
-		draw_set_transform(Vector2.ZERO)
 		var tone := Color(1, 1, 1, 0.5)
 		draw_arc(_stick.from, Stick.REACH * LIMIT, 0.0, TAU, 32, tone, 3.0)
 		draw_arc(_stick.from, Stick.REACH, 0.0, TAU, 36, Color(1, 1, 1, 0.25), 3.0)
 		Shapes.disc(self, _stick.from + (_stick.at - _stick.from).limit_length(Stick.REACH), 13.0, tone)
 
 
-## All views are one mesh: a fan of rays for each guard, stopped by hedges.
-func _draw_views() -> void:
-	if clocks.is_empty():
-		return
-	for i in clocks.size():
-		var here := view(i)
-		var from := Vector2(here.x, here.y)
-		var first := i * (RAYS + 1)
-		var bright := 0.36 + 0.24 * sure[i]
-		_corners[first] = from
-		_inks[first] = Color(bright + 0.16, bright + 0.16, bright + 0.16)
-		for k in RAYS:
-			var way := Vector2.from_angle(here.z + (float(k) / (RAYS - 1) - 0.5) * 2.0 * Room.HALF)
-			_corners[first + k + 1] = from + way * (0.0 if is_asleep(i) else room.ray(from, way, Room.RANGE))
-			_inks[first + k + 1] = Color(bright, bright, bright)
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _order, _corners, _inks)
-	for i in clocks.size():
-		if is_asleep(i):
-			continue
-		var first := i * (RAYS + 1)
-		draw_line(_corners[first], _corners[first + 1], Color(0.7, 0.7, 0.7), 3.0)
-		draw_line(_corners[first], _corners[first + RAYS], Color(0.7, 0.7, 0.7), 3.0)
-
-
-func _draw_guard(i: int) -> void:
+func _draw_sign(i: int) -> void:
 	var here := view(i)
-	var at := Vector2(here.x, here.y)
-	Figures.guard(self, at, 72.0, here.z, is_asleep(i))
+	var head := _stage.project(_on(Vector2(here.x, here.y)) + Vector3(0, 0.9, -0.3))
 	if is_asleep(i):
 		# The letters everybody knows from comics.
 		for k in 3:
 			var part := fposmod(_time * 0.45 + k / 3.0, 1.0)
-			var middle := at + Vector2(24.0 + part * 20.0, -22.0 - part * 34.0)
+			var middle := head + Vector2(20.0 + part * 20.0, 4.0 - part * 34.0)
 			Shapes.disc(self, middle, 7.0 + part * 9.0, Color.BLACK)
 			Kit.write(self, middle, "z", 18 + int(part * 3.0) * 8, Color.WHITE)
-	var over := at + Vector2(0, -46)
+	var over := head + Vector2(0, -22)
 	if sure[i] > 0.0 or i == _finder:
 		var full := 1.0 if i == _finder else clampf(sure[i], 0.0, 1.0)
 		Shapes.disc(self, over, 20.0, Color.BLACK)
@@ -751,35 +726,3 @@ func _draw_guard(i: int) -> void:
 	elif heard[i] > 0.0:
 		Shapes.disc(self, over, 20.0, Color.BLACK)
 		Kit.write(self, over, "?", 36, Color.WHITE)
-
-
-func _draw_cakes() -> void:
-	_place(_cakes)
-	for i in room.marks.size():
-		if room.marks[i] == Room.BUSH:
-			var at := Room.middle(Vector2i(i % Room.SIZE.x, i / Room.SIZE.x))
-			for ring: Array in [[3.0, Color.WHITE], [0.0, Color(0.2, 0.2, 0.2)]]:
-				for k in 7:
-					Shapes.disc(_cakes, at + Vector2.from_angle(TAU * k / 7.0) * 17.0, 11.0 + ring[0], ring[1])
-				Shapes.disc(_cakes, at, 18.0, ring[1])
-			for k in 6:
-				var leaf := at + Vector2.from_angle(TAU * k / 6.0 + 0.3) * 17.0
-				_cakes.draw_line(leaf, leaf + Vector2(5, -6), Color(0.55, 0.55, 0.55), 3.0)
-			if _hid and Vector2i(i % Room.SIZE.x, i / Room.SIZE.x) == _cell:
-				# Only the eyes look out.
-				Shapes.bar(_cakes, Rect2(at + Vector2(-17, -9), Vector2(34, 18)), 9.0, Color.BLACK)
-				for side: float in [-8.0, 8.0]:
-					Shapes.disc(_cakes, at + Vector2(side, 0), 6.0, Ui.ACCENT)
-	for i in room.cakes.size():
-		if not taken[i]:
-			var at := Room.middle(room.cakes[i])
-			Shapes.bar(_cakes, Rect2(at + Vector2(-23, -8), Vector2(46, 28)), 7.0, Color.BLACK)
-			Shapes.bar(_cakes, Rect2(at + Vector2(-20, -5), Vector2(40, 22)), 5.0, Color.WHITE)
-			_cakes.draw_rect(Rect2(at + Vector2(-20, 4), Vector2(40, 5)), Color.BLACK)
-			Shapes.disc(_cakes, at + Vector2(0, -11), 10.0, Color.BLACK)
-			Shapes.disc(_cakes, at + Vector2(0, -11), 7.5, Ui.ACCENT)
-
-
-func _draw_me() -> void:
-	var bob := sin(_time * (22.0 if loud else 11.0)) * minf(1.0, moving / SOFT)
-	Figures.cat(self, pos, ME * 3.4, _way, Ui.ACCENT, bob)

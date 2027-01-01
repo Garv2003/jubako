@@ -179,7 +179,8 @@ every level tried can be solved, and the rules that are easy to get wrong. The
 whole file should take under 5 seconds. A failing check means fix the game, not
 loosen the check.
 
-`pose(game)` is optional: it sets up a good moment for the menu picture, or draws
+`hero(game)` is optional: where the player is on the screen, so that the menu picture
+shows them. `pose(game)` is optional: it sets up a good moment for the menu picture, or draws
 one with `tests/doodle.gd` when the screens are mostly words.
 
 ## Commands

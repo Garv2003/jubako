@@ -385,3 +385,8 @@ func _news(t: RefCounted) -> void:
 	game.advance(t.DT, Vector2.ZERO)
 	t.check(game.taken == [true, false, false] and game.tries == 2, "being seen costs only the last cake")
 	game.free()
+
+
+## For the menu picture.
+func hero(game: Node) -> Vector2:
+	return game.to_screen(game.pos)

@@ -234,3 +234,8 @@ func _news(t: RefCounted) -> void:
 		game._passed(thing)
 	t.check(game.score == 1, "a narrow escape pays, once for each sleeper")
 	game.free()
+
+
+## For the menu picture.
+func hero(game: Node) -> Vector2:
+	return game.to_screen(game.pos)

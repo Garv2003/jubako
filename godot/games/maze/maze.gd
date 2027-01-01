@@ -6,15 +6,14 @@ signal exit_requested
 
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
-const Figures := preload("res://shared/figures.gd")
+const Stage := preload("res://shared/stage/lamp_stage.gd")
+const Clay := preload("res://shared/stage/clay.gd")
+const Things := preload("res://shared/stage/things.gd")
 const Tilt := preload("res://shared/tilt.gd")
 const Save := preload("res://shared/save.gd")
 const Level := preload("res://games/maze/level.gd")
 const Marble := preload("res://games/maze/physics.gd")
 
-const FRAME := 14.0
-const REST := 0.2  # wall height while level, in cells
-const LEAN := 0.28  # how far the tops slide at full tilt, in cells
 const COUNTDOWN := 1.35
 const GEM := 2.0  # seconds it takes off
 const DETOUR := 8  # most cells a gem may lie out of the way
@@ -38,7 +37,12 @@ var _timer := 0.0
 var _run := 0.0
 var _falls := 0
 var _last_hit := -1.0
-var _box := StyleBoxFlat.new()
+var _stage := Stage.new()
+var _ball := Node3D.new()
+var _steel := Stage.steel()
+var _ring: MeshInstance3D
+var _stone: MeshInstance3D
+var _things: Array[Node3D] = []  # of this level
 var gem := Vector2.INF  # in cells; INF when there is none left
 var _roll := Basis.IDENTITY  # how the marble has turned so far
 var _rolled := Vector2.ZERO  # where it was then
@@ -46,6 +50,16 @@ var _rolled := Vector2.ZERO  # where it was then
 
 func _ready() -> void:
 	add_child(_tilt)
+	_stage.trim = 0.75
+	add_child(_stage)
+	var round := SphereMesh.new()
+	round.radius = Marble.RADIUS
+	round.height = Marble.RADIUS * 2.0
+	round.radial_segments = 32
+	round.rings = 16
+	_stage.add_child(_ball)
+	_stage.put(round, _steel, _ball).position.y = Marble.RADIUS
+	_stage.contact(_ball, 1.15)
 	hud.setup(self, "maze", "TILT MAZE", "ROLL TO THE RING, AVOID THE PITS")
 	hud.next.connect(func() -> void: start_level((level_index + 1) % _levels.size()))
 	start_level(Save.best("maze") % _levels.size())
@@ -59,6 +73,7 @@ func start_level(index: int) -> void:
 	level_index = index
 	_level = Level.new(_levels[index])
 	gem = gem_spot(_level)
+	_furnish()
 	hud.title.text = "%d  %s" % [index + 1, _level.name.to_upper()]
 	_run = 0.0
 	_falls = 0
@@ -82,8 +97,8 @@ func refresh() -> void:
 	var by := marble.pos - _rolled
 	_rolled = marble.pos
 	if by.length() > 0.0001 and by.length() < 1.0:
-		_roll = (Basis(Vector3(-by.y, by.x, 0).normalized(), by.length() / Marble.RADIUS) * _roll).orthonormalized()
-	queue_redraw()
+		_roll = (Basis(Vector3(by.y, 0, -by.x).normalized(), by.length() / Marble.RADIUS) * _roll).orthonormalized()
+	_show()
 
 
 func advance(delta: float, tilt: Vector2) -> void:
@@ -186,10 +201,7 @@ static func _steps(level: Level, from: Vector2i) -> Dictionary:
 
 
 func _seen_at(place: Vector2) -> Vector2:
-	var inner := Vector2(_level.size - Vector2i(2, 2))
-	var board := hud.fit(inner).grow(-FRAME - 6.0)
-	var cell := minf(board.size.x / inner.x, board.size.y / inner.y)
-	return board.get_center() - inner * cell / 2.0 + (place - Vector2.ONE) * cell
+	return _stage.project(_on(place))
 
 
 ## Three stars: inside par with no falls. Two: within half as long again.
@@ -207,72 +219,50 @@ func show_how() -> Array:
 	return [PackedVector2Array([at, at + Vector2(130, 0), at + Vector2(130, 120)])]
 
 
-func _draw() -> void:
-	# The outer ring of cells is the frame, so only the inside is drawn.
-	var inner := Vector2(_level.size - Vector2i(2, 2))
-	var board := hud.fit(inner).grow(-FRAME - 6.0)
-	var cell := minf(board.size.x / inner.x, board.size.y / inner.y)
-	var origin := board.get_center() - inner * cell / 2.0 - Vector2(cell, cell)
-	var area := Rect2(origin + Vector2(cell, cell), inner * cell)
-	var lift := -Vector2(_smooth.x * LEAN, REST + _smooth.y * LEAN) * cell
-	var sink := -lift * 0.4
-
-	_rounded(area.grow(FRAME), cell * 0.5, 2, false)
+## Pits, ring and gem for a new level.
+func _furnish() -> void:
+	for node in _things:
+		node.queue_free()
+	_things.clear()
+	var walls := {}
+	for y in _level.size.y:
+		for x in _level.size.x:
+			if _level.grid[y][x] == "#":
+				walls[Vector2i(x, y)] = true
+	_stage.build(_level.size, walls)
 	for hole in _level.holes:
-		# The far rim is lower and smaller, so a pit looks deep.
-		var rim := origin + hole * cell
-		draw_circle(rim, Level.HOLE_RADIUS * cell, Color(0.3, 0.3, 0.3), true, -1.0, true)
-		draw_circle(rim + sink * 0.5, Level.HOLE_RADIUS * cell * 0.8, Color.BLACK, true, -1.0, true)
-		draw_circle(rim, Level.HOLE_RADIUS * cell, Color.WHITE, false, 3.0, true)
-	var goal := origin + _level.goal * cell
-	var pulse := 0.41 + 0.11 * sin(Time.get_ticks_msec() / 480.0)
-	draw_circle(goal, Level.GOAL_RADIUS * cell, Ui.ACCENT, false, 5.0, true)
-	draw_circle(goal, Level.GOAL_RADIUS * cell * pulse, Ui.ACCENT, true, -1.0, true)
+		_things.append(_stage.pit(_on(hole), Level.HOLE_RADIUS * 1.08))
+	var ring := Clay.new()
+	ring.hoop(Vector3(0, 0.02, 0), Level.GOAL_RADIUS, 0.045, Color.WHITE)
+	_ring = _stage.put(ring.mesh(), Stage.light(Ui.ACCENT))
+	_ring.position = _on(_level.goal)
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_stage.halo(_ring, 1.9, Ui.ACCENT)
+	_stone = Things.gem(_stage, Ui.ACCENT)
+	_things.append_array([_ring, _stone])
 	if gem != Vector2.INF:
-		var at := origin + gem * cell
-		var wide := cell * (0.2 + 0.02 * sin(Time.get_ticks_msec() / 260.0))
-		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -wide * 1.25), at + Vector2(wide, 0), at + Vector2(0, wide * 1.25), at + Vector2(-wide, 0)]), Ui.ACCENT)
-		draw_polyline(PackedVector2Array([at + Vector2(-wide, 0), at + Vector2(wide, 0)]), Color.BLACK, 3.0)
+		_stone.position = _on(gem)
 
-	var tops: Array[Rect2] = []
-	for wall in _level.walls:
-		var seen := Rect2(origin + wall.position * cell, wall.size * cell).intersection(area)
-		if seen.has_area():
-			tops.append(seen)
-			_rounded(seen, cell * 0.12, 2, false)
 
-	for top in tops:
-		top.position += lift
-		_rounded(top, cell * 0.12, 0, true)
-	var raised := area.grow(FRAME)
-	raised.position += lift
-	_rounded(raised, cell * 0.45, int(FRAME), false)
+## A place in cells, on the stage.
+func _on(place: Vector2) -> Vector3:
+	return _stage.spot(place - Vector2(0.5, 0.5))
 
-	# Last, so a raised wall never hides the marble. The black edge keeps it
-	# readable against white.
+
+func _show() -> void:
+	var time := Time.get_ticks_msec() / 1000.0
+	_stage.fit(hud.area(), get_viewport_rect().size, 110.0)
+	_stage.lean(_smooth * 0.11)
+	_ring.scale = Vector3.ONE * (1.0 + 0.05 * sin(time * 2.1))
+	_stone.visible = gem != Vector2.INF
+	_stone.rotation.y = time * 1.6
 	var big := 1.0
 	if phase == Phase.DEAD:
 		big = clampf(_timer / DEATH_PAUSE * 1.6 - 0.6, 0.0, 1.0)  # it drops out of sight
 	elif phase == Phase.WON:
 		big = lerpf(0.55, 1.0, clampf(_timer / SINK, 0.0, 1.0))
-	if big > 0.0:
-		var at := origin + marble.pos * cell
-		var unit := cell * big
-		draw_circle(at, Marble.RADIUS * unit + 3.0, Color.BLACK, true, -1.0, true)
-		draw_circle(at, Marble.RADIUS * unit, Color.WHITE, true, -1.0, true)
-		# Three spots on the ball, so you see it roll.
-		for spot: Vector3 in [Vector3(0, 0, 1), Vector3(0.94, 0, -0.34), Vector3(-0.47, 0.82, -0.34), Vector3(-0.47, -0.82, -0.34)]:
-			var on := _roll * spot
-			if on.z > 0.05:
-				var place := Transform2D(Vector2(on.x, on.y).angle(), Vector2(maxf(on.z, 0.15), 1.0), 0.0, at + Vector2(on.x, on.y) * Marble.RADIUS * unit * 0.86)
-				Figures.spot(self, place.scaled_local(Vector2.ONE * Marble.RADIUS * unit * 0.3), Color.BLACK)
-		draw_circle(at - Vector2(0.3, 0.4) * Marble.RADIUS * unit, Marble.RADIUS * unit * 0.13, Color.WHITE, true, -1.0, true)
-
-
-func _rounded(rect: Rect2, radius: float, border: int, filled: bool) -> void:
-	_box.bg_color = Color.WHITE
-	_box.border_color = Color.WHITE
-	_box.draw_center = filled
-	_box.set_border_width_all(border)
-	_box.set_corner_radius_all(int(radius))
-	draw_style_box(_box, rect)
+	_ball.visible = big > 0.0
+	_ball.position = _on(marble.pos)
+	_ball.scale = Vector3.ONE * maxf(big, 0.01)
+	_steel.set_shader_parameter("dark", 1.0 - big if phase == Phase.DEAD else 0.0)
+	_ball.get_child(0).basis = _roll

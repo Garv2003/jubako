@@ -67,7 +67,7 @@ func _strip(t: Kit, id: String, out: String, thumbs: bool) -> void:
 			strip.fill(Color.BLUE)
 		strip.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(i * (image.get_width() + 6), 0))
 		if thumbs and i <= 1 and not game.hud.is_open():
-			_save_thumb(game, image, id)
+			_save_thumb(game, image, id, bot)
 		if game.hud.is_open() or _short and i == 1:
 			break
 	# A game can pose for its menu picture when its first seconds say little.
@@ -78,19 +78,26 @@ func _strip(t: Kit, id: String, out: String, thumbs: bool) -> void:
 		game.refresh()
 		await create_timer(0.25).timeout
 		await RenderingServer.frame_post_draw
-		_save_thumb(game, root.get_texture().get_image(), id)
+		_save_thumb(game, root.get_texture().get_image(), id, bot)
 	if not _short:
 		strip.save_png(out.path_join(id + ".png"))
 	print("saved ", id, " after ", snappedf(played, 0.1), "s")
 	game.free()
 
 
-## The middle of the picture, small, into the game's folder.
-func _save_thumb(game: Node, image: Image, id: String) -> void:
+## The middle of the picture, small, into the game's folder. A game that says where
+## its hero is, with `hero(game)`, gets a closer picture with the hero in it.
+func _save_thumb(game: Node, image: Image, id: String, bot: RefCounted) -> void:
 	var room: Rect2 = game.hud.area()
 	var side := minf(room.size.x, room.size.y)
 	var scale := float(image.get_width()) / root.get_visible_rect().size.x
-	var crop := Rect2i(Rect2((room.get_center() - Vector2(side, side) / 2.0) * scale, Vector2(side, side) * scale))
+	var middle := room.get_center()
+	if bot.has_method("hero"):
+		side *= 0.72
+		var half := Vector2(side, side) / 2.0
+		var hero: Vector2 = bot.hero(game)
+		middle = hero.lerp(middle, 0.35).clamp(room.position + half, room.end - half)
+	var crop := Rect2i(Rect2((middle - Vector2(side, side) / 2.0) * scale, Vector2(side, side) * scale))
 	var thumb := image.get_region(crop)
 	thumb.convert(Image.FORMAT_RGB8)
 	thumb.resize(SIDE, SIDE, Image.INTERPOLATE_LANCZOS)

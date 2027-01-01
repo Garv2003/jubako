@@ -15,7 +15,7 @@ the short way takes two seconds off the clock.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Roll to the ring, avoid the pits
-- **Uses:** `figures`, `tilt`, `save`
+- **Uses:** `tilt`, `save`
 - **Showing hand:** yes
 
 ## Sinkhole (`sinkhole`)
@@ -158,5 +158,5 @@ Whoever is seen goes back to the start and drops the last cake.
 
 - **Players:** 1. **One go:** ten minutes or so.
 - **Hint:** Drag a little to walk softly
-- **Uses:** `figures`, `save`, `shapes`, `level_kit`, `star_row`, `walk_stick`
+- **Uses:** `save`, `shapes`, `level_kit`, `star_row`, `walk_stick`
 - **Showing hand:** yes

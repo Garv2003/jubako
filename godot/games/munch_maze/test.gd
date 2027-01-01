@@ -181,3 +181,8 @@ func _news(t: RefCounted) -> void:
 		paid.append(game.score - before)
 	t.check(paid == [3, 6, 9], "narrow escapes pay more each time, %s" % [paid])
 	game.free()
+
+
+## For the menu picture.
+func hero(game: Node) -> Vector2:
+	return game._screen(game.mouse.at())

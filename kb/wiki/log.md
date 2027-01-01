@@ -28,3 +28,6 @@ See [[research/ten-games]]. Characters are drawn as one mesh each.
 
 ## [2027-01-01] decision | 0.5.0: Shove in 3D under a lamp
 A trial, see [[decisions/0007-lamp-stage]].
+
+## [2027-01-01] phase | 0.6.0: four more games under the lamp
+maze, munch_maze, feel_your_way and soft_shoes, with new characters, cracked stone and furniture. See [[decisions/0007-lamp-stage]].

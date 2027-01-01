@@ -107,3 +107,8 @@ func _news(t: RefCounted) -> void:
 		game.advance(t.DT, Vector2.ZERO)
 	t.check(game.phase == Maze.Phase.WON and game.hud.is_open(), "the level ends after the marble has rolled in")
 	game.free()
+
+
+## For the menu picture.
+func hero(game: Node) -> Vector2:
+	return game._stage.project(game._ball.position)

@@ -364,7 +364,7 @@ func _show() -> void:
 			var give := 0.13 * sin(PI * _land / 0.14)
 			node.scale = Vector3(1.0 - give, 1.0 + give, 1.0) if _facing.x != 0 else Vector3(1.0, 1.0 + give, 1.0 - give)
 		var wood: ShaderMaterial = node.get_child(0).material_override
-		wood.set_shader_parameter("tint", Color(0.30, 0.30, 0.30) if is_stuck else Color(0.80, 0.80, 0.80))
+		wood.set_shader_parameter("tint", Color(0.30, 0.30, 0.30) if is_stuck else Color(0.66, 0.66, 0.66))
 		var sign: ShaderMaterial = node.get_child(1).material_override
 		sign.set_shader_parameter("tint", Ui.ACCENT.darkened(0.8) if home else Color(0.10, 0.10, 0.10))
 		sign.set_shader_parameter("glow", Ui.ACCENT.darkened(0.08) if home else Color.BLACK)
@@ -406,6 +406,13 @@ func _model() -> void:
 			wood.box(Vector3(0.345 * a, 0.40, 0.345 * b), Vector3(0.15, 0.80, 0.15), 0.035, white)
 			wood.box(Vector3(0, 0.40 + 0.325 * a, 0.35 * b), Vector3(0.78, 0.15, 0.14), 0.035, white)
 			wood.box(Vector3(0.35 * b, 0.40 + 0.325 * a, 0), Vector3(0.14, 0.15, 0.78), 0.035, white)
+	for turn in 4:
+		var side := Basis(Vector3.UP, turn * PI / 2.0)
+		# A plank across each side, and nails at the corners.
+		wood.add(Clay.rounded(Vector3(0.72, 0.11, 0.03), 0.01), Transform3D(side * Basis(Vector3.BACK, 0.72), side * Vector3(0, 0.40, 0.378)), Color(0.86, 0.86, 0.86))
+		for x: float in [-0.345, 0.345]:
+			for y: float in [0.10, 0.70]:
+				wood.ball(side * Vector3(x, y, 0.42), Vector3.ONE * 0.022, Color(0.25, 0.25, 0.25))
 	_crate = wood.mesh()
 	# The sign lies on top of the crate.
 	var top := Clay.new()

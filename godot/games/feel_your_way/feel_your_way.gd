@@ -10,13 +10,17 @@ const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Figures := preload("res://shared/figures.gd")
 const Shapes := preload("res://shared/shapes.gd")
+const Stage := preload("res://shared/stage/lamp_stage.gd")
+const Things := preload("res://shared/stage/things.gd")
+const Worker := preload("res://shared/stage/worker.gd")
+const Sleeper := preload("res://games/feel_your_way/sleeper.gd")
 const Stick := preload("res://shared/walk_stick.gd")
 const Cave := preload("res://games/feel_your_way/cave.gd")
 
 enum { ASLEEP, WAKING, WALKING, LOOKING, HOMING }
 
 const FIELD := Vector2(660, 960)
-const ROOM := Vector2(660, 1010)  # with the row of rings under it
+const LAMP := 1.45  # height of the helmet lamp in cells, and so how far it shines
 const SPEED := 265.0
 const RING_SPEED := 560.0
 const REACH := 440.0  # how far a ring goes
@@ -55,7 +59,12 @@ var hud := Hud.new()
 var _stick := Stick.new()
 var _since := 9.0  # last ring
 var _points := PackedVector2Array()
-var _inks := PackedColorArray()
+var _stage := Stage.new()
+var _me := Worker.new()
+var _walls_3d: MultiMeshInstance3D
+var _door: Node3D
+var _gem: MeshInstance3D
+var _sleepers: Array[Node3D] = []
 var _gem_lit := -9.0
 var _near := PackedInt32Array()  # walls round the cell the walker is in
 var _near_cell := Vector2i(-1, -1)
@@ -67,6 +76,22 @@ var _told := {}
 
 func _ready() -> void:
 	Shapes.prepare(self)
+	_stage.flat = true
+	_stage.lit = 0.0
+	_stage.trim = -0.12
+	add_child(_stage)
+	_stage.gloom(0.012)
+	_stage.lamp.light_energy = 2.4
+	_stage.lamp.spot_angle = 50.0
+	_stage.lamp.spot_angle_attenuation = 0.7
+	_stage.lamp.spot_range = 6.0
+	_stage.lamp.shadow_bias = 0.12
+	_stage.lamp.rotation.x = -PI / 2.0
+	_stage.add_child(_me)
+	_me.setup(_stage, Ui.ACCENT, true)
+	_me.scale = Vector3.ONE * 0.58
+	_door = Things.door(_stage)
+	_gem = Things.gem(_stage, Ui.ACCENT)
 	add_child(_stick)
 	_stick.tapped.connect(ring)
 	hud.setup(self, "feel_your_way", "FEEL A WAY", "Tap to light up the walls")
@@ -101,7 +126,6 @@ func _next_room(from_top: bool, column: float) -> void:
 	known.resize(many)
 	known.fill(0)
 	_points.resize(many * 2)
-	_inks.resize(many)
 	for i in many:
 		var a := cave.ends[i * 2]
 		var b := cave.ends[i * 2 + 1]
@@ -115,6 +139,7 @@ func _next_room(from_top: bool, column: float) -> void:
 		things.append({"home": home, "cell": home, "to": home, "part": 0.0, "state": ASLEEP, "wait": 0.0, "goal": home, "far": PackedInt32Array(), "lit": -99.0, "near": false, "paid": false, "foot": 0.0})
 	has_gem = cave.gem.x >= 0
 	_gem_lit = -99.0
+	_furnish()
 	safe = 0.6
 	_enter = 0.0
 	_since = 9.0
@@ -390,12 +415,12 @@ func _process(delta: float) -> void:
 
 func refresh() -> void:
 	if not over or _hit < 1.0:
+		_show()
 		queue_redraw()
 
 
 func to_screen(at: Vector2) -> Vector2:
-	var field := hud.fit(ROOM)
-	return field.position + at * field.size.x / FIELD.x
+	return _stage.project(_on(at))
 
 
 # --- Drawing --------------------------------------------------------------------
@@ -406,42 +431,56 @@ func show_how() -> Array:
 	return [at, PackedVector2Array([at, at + Vector2(0, -150)])]
 
 
-func _draw() -> void:
-	var field := hud.fit(ROOM)
-	var by := field.size.x / FIELD.x
-	draw_set_transform(field.position, 0.0, Vector2(by, by))
-	for one in rings:
-		var left: float = 1.0 - one.wide / REACH
-		draw_arc(one.at, maxf(4.0, one.wide), 0.0, TAU, 56, Color(1, 1, 1, 0.25 + 0.6 * left), 5.0)
-	# Footsteps can be seen in the dark, so nobody needs the sound.
-	for foot: Array in steps:
-		draw_arc(foot[0], side * (0.12 + foot[1] * 0.45), 0.0, TAU, 24, Color(1, 1, 1, 0.7 * (1.0 - foot[1] / 0.7)), 3.0)
-	_draw_door()
-	_draw_walls()
+## Walls and sleepers of a new room.
+func _furnish() -> void:
+	_stage.build(cave.size, {}, 0)
+	if _walls_3d != null:
+		_walls_3d.queue_free()
+	_walls_3d = _stage.rails(cave.ends, 0.13, 0.36)
+	_door.position = _stage.spot(cave.door)
+	Things.open_door(_door, true, Ui.ACCENT)
+	_gem.position = _stage.spot(cave.gem)
+	while _sleepers.size() < things.size():
+		_sleepers.append(Sleeper.new())
+		_stage.add_child(_sleepers[-1])
+		_sleepers[-1].setup(_stage)
+	for i in _sleepers.size():
+		_sleepers[i].visible = i < things.size()
+
+
+## A place in field units, on the stage.
+func _on(at: Vector2) -> Vector3:
+	return _stage.spot((at - origin) / side - Vector2(0.5, 0.5))
+
+
+func _show() -> void:
+	var area := hud.area()
+	area.size.y -= 56.0
+	_stage.fit(area, get_viewport_rect().size)
+	_show_walls()
+	_me.position = _on(pos)
+	var way := vel / SPEED
+	_me.pose(way if way.length() > 0.05 else Vector2.ZERO, 0.0, sin(time * 13.0) * minf(1.0, way.length()))
+	_me.visible = safe <= 0.0 or _enter < 0.7 or fmod(safe, 0.3) > 0.1
+	_stage.lamp.position = _me.position + Vector3(0, LAMP, 0)
+	_door.scale = Vector3.ONE * (1.0 + 0.03 * sin(time * 4.0))
+	var bright := 0.0
 	if has_gem:
-		var bright := clampf((glow() - time + _gem_lit) / glow() * 1.5, 0.0, 1.0)
+		bright = clampf((glow() - time + _gem_lit) / glow() * 1.5, 0.0, 1.0)
 		if centre(cave.gem).distance_to(pos) < side * 1.3:
 			bright = maxf(bright, 0.75)
 		elif _gem_lit > 0.0:
 			bright = maxf(bright, 0.4)
-		if bright > 0.0:
-			_gem(centre(cave.gem), side * 0.17, Color(Ui.ACCENT, bright))
-	for thing in things:
-		_draw_thing(thing)
-	_draw_me()
-	# What the room still pays: a small ring for every ring not yet made.
-	for i in QUIET:
-		var full := i < worth()
-		Shapes.ring(self, Vector2(330.0 + (i - 2) * 44.0, ROOM.y - 20.0), 15.0, 0.25 if full else 0.15, Color.WHITE if full else Ui.DIM)
-		if full:
-			Shapes.disc(self, Vector2(330.0 + (i - 2) * 44.0, ROOM.y - 20.0), 5.0, Color.WHITE)
-	if spares > 0:
-		_figure(Vector2(34, ROOM.y - 20.0), 15.0, Vector2.ZERO)
+	_gem.visible = bright > 0.0
+	_gem.rotation.y = time * 1.6
+	_gem.scale = Vector3.ONE * (0.7 + 0.3 * bright)
+	for i in things.size():
+		_show_thing(_sleepers[i], things[i])
 
 
-func _draw_walls() -> void:
+func _show_walls() -> void:
 	var long := glow()
-	var rest := 0.36 if traces() else 0.0
+	var rest := 0.30 if traces() else 0.0
 	var feel := side * 0.8
 	for i in lit.size():
 		var bright := clampf((long - time + lit[i]) / long * 1.6, 0.0, 1.0)
@@ -452,70 +491,72 @@ func _draw_walls() -> void:
 			var near := Geometry2D.get_closest_point_to_segment(pos, _points[i * 2], _points[i * 2 + 1]).distance_to(pos)
 			if near < feel:
 				bright = maxf(bright, 0.45)
-		_inks[i] = Color(bright, bright, bright)
-	draw_multiline_colors(_points, _inks, 8.0)
+		_walls_3d.multimesh.set_instance_color(i, Color(1, 1, 1, 1.0 - 0.5 * pow(bright, 1.6)))
 
 
-func _draw_door() -> void:
-	var at := centre(cave.door)
-	var beat := 1.0 + 0.05 * sin(time * 4.0)
-	var half := side * 0.27 * beat
-	Shapes.bar(self, Rect2(at - Vector2(half, half * 1.15), Vector2(half * 2.0, half * 2.3)), half * 0.6, Ui.ACCENT)
-	Shapes.bar(self, Rect2(at - Vector2(half * 0.68, half * 0.8), Vector2(half * 1.36, half * 1.95)), half * 0.42, Color.BLACK)
-	Shapes.disc(self, at + Vector2(half * 0.32, half * 0.15), half * 0.14, Ui.ACCENT)
-
-
-func _gem(at: Vector2, wide: float, tone: Color) -> void:
-	draw_primitive(PackedVector2Array([at + Vector2(0, -wide * 1.2), at + Vector2(wide, 0), at + Vector2(0, wide * 1.2), at + Vector2(-wide, 0)]), PackedColorArray([tone, tone, tone, tone]), PackedVector2Array())
-	draw_line(at + Vector2(-wide * 0.6, -wide * 0.1), at + Vector2(wide * 0.6, -wide * 0.1), Color.BLACK, 4.0)
-
-
-## Round and shaggy. Asleep it can only be seen when near or lit; awake its eyes
-## shine wherever it is.
-func _draw_thing(thing: Dictionary) -> void:
+## Asleep it can only be seen when near or lit; awake its eyes shine wherever it is.
+func _show_thing(node: Node3D, thing: Dictionary) -> void:
 	var at := spot(thing)
-	var wide := THEM * side * 1.25
-	var bright := clampf((glow() - time + thing.lit) / glow() * 1.5, 0.0, 1.0)
-	var asleep: bool = thing.state == ASLEEP
-	var close := at.distance_to(pos) < side * 1.7
-	bright = maxf(bright, 0.0 if asleep and not close else 0.55)
-	if bright <= 0.02:
+	var bright := _brightness(thing)
+	node.visible = bright > 0.02
+	if not node.visible:
 		return
-	var tone := Color(bright, bright, bright)
-	for i in 9:
-		var way := Vector2.from_angle(TAU * i / 9.0 + 0.2)
-		Shapes.disc(self, at + way * wide * 0.82, wide * 0.3, tone)
-	Shapes.disc(self, at, wide * 0.92, tone)
-	Shapes.disc(self, at, wide * 0.78, Color.BLACK)
+	node.position = _on(at)
+	node.scale = Vector3.ONE * 0.86
 	var ahead := Vector2.ZERO
 	if thing.to != thing.cell:
-		ahead = Vector2(thing.to - thing.cell) * wide * 0.2
+		ahead = Vector2(thing.to - thing.cell)
 	elif thing.state == LOOKING:
-		ahead = Vector2(sin(thing.wait * 6.0) * wide * 0.3, 0)
-	for way: float in [-1.0, 1.0]:
-		var eye := at + Vector2(way * wide * 0.34, -wide * 0.05) + ahead
-		if asleep:
-			draw_line(eye - Vector2(wide * 0.2, 0), eye + Vector2(wide * 0.2, 0), tone, 4.0)
-		else:
-			var open: float = 1.0 if thing.state != WAKING else 1.0 - thing.wait / WAKE
-			Shapes.disc(self, eye, wide * 0.27 * maxf(0.3, open), Color.WHITE)
-			Shapes.disc(self, eye + ahead * 0.4, wide * 0.11, Color.BLACK)
-	if asleep:
-		var up := fposmod(time * 0.6 + thing.home.x * 0.37, 1.0)
-		Shapes.ring(self, at + Vector2(wide * 0.8, -wide * (0.7 + up * 0.7)), 4.0 + up * 6.0, 0.3, Color(tone, 1.0 - up))
-	elif thing.state == WALKING and thing.goal == cell_of(pos):
-		# A mark over its head: it is coming to where you are standing.
-		Shapes.bar(self, Rect2(at + Vector2(-4, -wide - 34.0), Vector2(8, 19)), 4.0, Color.WHITE)
-		Shapes.disc(self, at + Vector2(0, -wide - 7.0), 4.5, Color.WHITE)
+		ahead = Vector2(sin(thing.wait * 6.0), 0)
+	var open: float = 0.0 if thing.state == ASLEEP else 1.0 if thing.state != WAKING else 1.0 - thing.wait / WAKE
+	var moves: bool = thing.state in [WALKING, HOMING]
+	node.pose(bright * 0.75, open, ahead, sin(time * 11.0 + thing.home.x) if moves else 0.35 * sin(time * 2.0 + thing.home.x))
 
 
-func _draw_me() -> void:
+func _brightness(thing: Dictionary) -> float:
+	var bright := clampf((glow() - time + thing.lit) / glow() * 1.5, 0.0, 1.0)
+	var close := spot(thing).distance_to(pos) < side * 1.7
+	return maxf(bright, 0.0 if thing.state == ASLEEP and not close else 0.35)
+
+
+func _draw() -> void:
+	# Rings and footsteps lie flat on the floor.
+	draw_set_transform_matrix(_stage.floor_2d(side) * Transform2D(0.0, -origin))
+	for one in rings:
+		var left: float = 1.0 - one.wide / REACH
+		draw_arc(one.at, maxf(4.0, one.wide), 0.0, TAU, 56, Color(1, 1, 1, 0.07 + 0.15 * left), 26.0)
+		draw_arc(one.at, maxf(4.0, one.wide), 0.0, TAU, 56, Color(1, 1, 1, 0.25 + 0.6 * left), 5.0)
+	# Footsteps can be seen in the dark, so nobody needs the sound.
+	for foot: Array in steps:
+		draw_arc(foot[0], side * (0.12 + foot[1] * 0.45), 0.0, TAU, 24, Color(1, 1, 1, 0.7 * (1.0 - foot[1] / 0.7)), 3.0)
 	if safe > 0.0 and _enter > 0.7:
-		Shapes.ring(self, pos, ME * side + 13.0, 0.1, Color.WHITE)
-	_figure(pos, ME * side, vel / SPEED)
+		draw_arc(pos, ME * side + 13.0, 0.0, TAU, 32, Color.WHITE, 4.0)
 	if _hit < 0.5:
-		Shapes.ring(self, pos, 30.0 + _hit * 240.0, 0.1, Color(1, 1, 1, 1.0 - _hit * 2.0))
+		draw_arc(pos, 30.0 + _hit * 240.0, 0.0, TAU, 40, Color(1, 1, 1, 1.0 - _hit * 2.0), 6.0)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	for thing in things:
+		_draw_sign(thing)
+	# What the room still pays: a small ring for every ring not yet made.
+	var area := hud.area()
+	var low := Vector2(area.get_center().x, area.end.y - 20.0)
+	for i in QUIET:
+		var full := i < worth()
+		Shapes.ring(self, low + Vector2((i - 2) * 44.0, 0), 15.0, 0.25 if full else 0.15, Color.WHITE if full else Ui.DIM)
+		if full:
+			Shapes.disc(self, low + Vector2((i - 2) * 44.0, 0), 5.0, Color.WHITE)
+	if spares > 0:
+		Figures.explorer(self, low - Vector2(296, 0), 44.0, Vector2.ZERO, Ui.ACCENT)
 
 
-func _figure(at: Vector2, wide: float, way: Vector2) -> void:
-	Figures.explorer(self, at, wide * 2.9, way, Ui.ACCENT, sin(time * 13.0) * minf(1.0, way.length()))
+## Sleep, or a mark that says it is coming to where you stand.
+func _draw_sign(thing: Dictionary) -> void:
+	var bright := _brightness(thing)
+	if bright <= 0.02:
+		return
+	var head := _stage.project(_on(spot(thing)) + Vector3(0, 0.62, 0))
+	if thing.state == ASLEEP:
+		var up := fposmod(time * 0.6 + thing.home.x * 0.37, 1.0)
+		Shapes.ring(self, head + Vector2(18, -6 - up * 20.0), 4.0 + up * 6.0, 0.3, Color(bright, bright, bright, 1.0 - up))
+	elif thing.state == WALKING and thing.goal == cell_of(pos):
+		Shapes.bar(self, Rect2(head + Vector2(-4, -38), Vector2(8, 19)), 4.0, Color.WHITE)
+		Shapes.disc(self, head + Vector2(0, -11), 4.5, Color.WHITE)

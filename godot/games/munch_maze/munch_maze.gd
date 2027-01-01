@@ -8,6 +8,10 @@ const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Figures := preload("res://shared/figures.gd")
 const Shapes := preload("res://shared/shapes.gd")
+const Stage := preload("res://shared/stage/lamp_stage.gd")
+const Clay := preload("res://shared/stage/clay.gd")
+const Mouse := preload("res://shared/stage/mouse.gd")
+const Machine := preload("res://games/munch_maze/robot.gd")
 const Maze := preload("res://games/munch_maze/maze.gd")
 
 const PACE := 4.3  # cells a second
@@ -81,20 +85,34 @@ var _all := 0
 var _finger := -1
 var _from := Vector2.ZERO
 var _angle := 0.0
-var _food := Node2D.new()
-var _life := Node2D.new()
-var _box := Rect2()
+var _stage := Stage.new()
+var _me := Mouse.new()
+var _brave: MeshInstance3D  # shines round the mouse while it is bold
+var _things: Array[Node3D] = []  # of this maze
+var _grains: MultiMeshInstance3D
+var _pieces := {}  # cell -> cheese
+var _wedge: ArrayMesh
+var _gold: ShaderMaterial
+var _crumb: ShaderMaterial
+var _prize: MeshInstance3D
+var _machines: Array[Node3D] = []
+var _minds: Array[int] = []
+var _food_changed := true
+var _room := Rect2()
 var _spare := -1  # lives as last drawn
 
 
 func _ready() -> void:
 	hud.setup(self, "munch_maze", "MUNCH MAZE", "Swipe to eat every crumb")
-	for node in [self, _food, _life]:
-		Shapes.prepare(node)
-	_food.draw.connect(_draw_food)
-	_life.draw.connect(_draw_life)
-	add_child(_food)
-	add_child(_life)
+	Shapes.prepare(self)
+	_stage.flat = true
+	_stage.trim = -0.12
+	_stage.tiles = Maze.SIZE
+	add_child(_stage)
+	_models()
+	_stage.add_child(_me)
+	_me.setup(_stage, Ui.ACCENT)
+	_brave = _stage.halo(_me, 1.7, Color.WHITE)
 	restart()
 
 
@@ -128,8 +146,7 @@ func _deal() -> void:
 	_all = crumbs.size()
 	treat = 0.0
 	_place()
-	queue_redraw()
-	_food.queue_redraw()
+	_furnish()
 
 
 ## Everyone back where they start; the crumbs stay eaten.
@@ -264,7 +281,7 @@ func _eat(place: Vector2i) -> void:
 		if nearly() and not before:
 			hud.play("open", 1.3)
 			hud.show_hint("NEARLY CLEAN, FASTER NOW", 3.0)
-		_food.queue_redraw()
+		_food_changed = true
 		if (_all - crumbs.size()) % STEPS == 0 and not crumbs.is_empty():
 			_add(CHEER)
 			hud.play("good", 0.9 + 0.3 * (1.0 - float(crumbs.size()) / _all))
@@ -281,7 +298,7 @@ func _eat(place: Vector2i) -> void:
 		hud.play("great")
 		hud.buzz(20)
 		hud.burst(_screen(Vector2(cell)), Ui.ACCENT, 14)
-		_food.queue_redraw()
+		_food_changed = true
 		for robot in robots:
 			_turn_back(robot)
 	if place == DOCK * 2 and treat > 0.0:
@@ -296,7 +313,7 @@ func _eat(place: Vector2i) -> void:
 		_add(20 + crumbs.size() + CHEESE * cheese.size())
 		crumbs.clear()
 		cheese.clear()
-		_food.queue_redraw()
+		_food_changed = true
 		phase = Phase.CLEARED
 		_wait = 1.3
 		hud.play("win")
@@ -449,15 +466,14 @@ func _process(delta: float) -> void:
 
 
 func refresh() -> void:
-	var box := hud.fit(Vector2(Maze.SIZE))
-	if box != _box or _spare != lives:
-		_box = box
+	var room := hud.area()
+	if room != _room or _spare != lives:
+		_room = room
 		_spare = lives
 		queue_redraw()
-		_food.queue_redraw()
 	if mouse.way != Vector2i.ZERO:
 		_angle = lerp_angle(_angle, Vector2(mouse.way).angle(), 0.35)
-	_life.queue_redraw()
+	_show()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -485,7 +501,7 @@ func _notification(what: int) -> void:
 
 
 func _screen(at: Vector2) -> Vector2:
-	return _box.position + (at + Vector2(0.5, 0.5)) * _box.size.x / Maze.SIZE.x
+	return _stage.project(_stage.spot(at))
 
 
 ## For the hand in shared/ghost.gd.
@@ -497,110 +513,128 @@ func show_how() -> Array:
 	return []
 
 
+## Tries left, level with the score.
 func _draw() -> void:
-	var cell := _box.size.x / Maze.SIZE.x
-	var ink := Color(0.5, 0.5, 0.5)
-	var ends := PackedVector2Array()
-	for y in Maze.SIZE.y:
-		for x in Maze.SIZE.x:
-			var here := Vector2i(x, y)
-			for way in Maze.WAYS:
-				# Walls inside are shared, so only right and lower ones are drawn.
-				if maze.is_open(here, way) or way in [Vector2i.LEFT, Vector2i.UP] and Maze.inside(here + way):
-					continue
-				var middle := _screen(Vector2(here) + Vector2(way) * 0.5)
-				var along := Vector2(way).orthogonal().abs() * cell * 0.5
-				draw_line(middle - along, middle + along, ink, 7.0)
-				ends.append(middle - along)
-				ends.append(middle + along)
-	# All lines, then all discs, which the graphics chip takes in two goes.
-	for at in ends:
-		Shapes.disc(self, at, 3.5, ink)
-	Shapes.tile(self, _screen(Vector2(DOCK)), cell * 0.66, 0.2, Color(0.2, 0.2, 0.2))
-	# Tries left, level with the score.
 	for i in LIVES:
-		var at := Vector2(_box.end.x - 24.0 - i * 44.0, hud.area().position.y - 70.0)
+		var at := Vector2(hud.area().end.x - 24.0 - i * 44.0, hud.area().position.y - 70.0)
 		if i < lives:
-			_mouse_shape(self, at, -PI / 2.0, 52.0, Ui.ACCENT, 0.0)
+			Figures.mouse(self, Figures.place(at, -PI / 2.0, 52.0), Ui.ACCENT)
 		else:
 			Shapes.ring(self, at, 9.0, 0.3, Ui.DIM)
 
 
-func _draw_food() -> void:
-	var cell := _box.size.x / Maze.SIZE.x
+## Walls, crumbs and cheese of a new maze.
+func _furnish() -> void:
+	for node in _things:
+		node.queue_free()
+	_things.clear()
+	_stage.build(Maze.SIZE, {})
+	var ends := PackedVector2Array()
+	for y in Maze.SIZE.y:
+		for x in Maze.SIZE.x:
+			for way: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+				var here := Vector2i(x, y)
+				if Maze.inside(here + way) and not maze.is_open(here, way):
+					var middle := Vector2(here) + Vector2(0.5, 0.5) + Vector2(way) * 0.5
+					var along := Vector2(way.y, way.x) * 0.5
+					ends.append_array([middle - along, middle + along])
+	_things.append(_stage.rails(ends))
+	_grains = MultiMeshInstance3D.new()
+	_grains.multimesh = MultiMesh.new()
+	_grains.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	var grain := SphereMesh.new()
+	grain.radius = 0.075
+	grain.height = 0.12
+	grain.radial_segments = 8
+	grain.rings = 4
+	_grains.multimesh.mesh = grain
+	_grains.multimesh.instance_count = crumbs.size()
+	_grains.material_override = _crumb
+	_grains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_stage.add_child(_grains)
+	_things.append(_grains)
+	_pieces.clear()
+	for cell: Vector2i in cheese:
+		var piece := _stage.put(_wedge, _gold)
+		piece.position = _stage.spot(cell)
+		_stage.halo(piece, 1.3, Ui.ACCENT)
+		_pieces[cell] = piece
+		_things.append(piece)
+	_food_changed = true
+
+
+func _models() -> void:
+	# A wedge of cheese with holes.
+	var wedge := Clay.new()
+	wedge.slab(PackedVector2Array([Vector2(-0.30, 0.20), Vector2(0.30, 0.02), Vector2(-0.30, -0.24)]), 0.03, 0.27, Color.WHITE)
+	for hole: Vector3 in [Vector3(-0.17, 0.27, 0.06), Vector3(0.04, 0.27, 0.0), Vector3(-0.16, 0.27, -0.11), Vector3(-0.12, 0.15, 0.165), Vector3(0.10, 0.17, 0.09)]:
+		wedge.ball(hole, Vector3(0.055, 0.03, 0.055) if hole.y > 0.2 else Vector3(0.05, 0.05, 0.03), Color(0.25, 0.25, 0.25))
+	_wedge = wedge.mesh()
+	_gold = Stage.paint(Ui.ACCENT, 0.05, 0.5)
+	_gold.set_shader_parameter("glow", Ui.ACCENT.darkened(0.7))
+	_crumb = Stage.paint(Color(0.9, 0.9, 0.9), 0.0, 0.9)
+	var berries := Clay.new()
+	for i in 3:
+		var way := Vector2.UP.rotated(TAU * i / 3.0) * 0.14
+		berries.ball(Vector3(way.x, 0.17, way.y), Vector3.ONE * 0.16, Color.WHITE)
+	_prize = _stage.put(berries.mesh(), _gold)
+	_prize.position = _stage.spot(Vector2(DOCK)) + Vector3(0, 0.06, 0)
+	_stage.halo(_prize, 1.6, Ui.ACCENT)
+	var dock := Clay.new()
+	dock.box(Vector3(0, 0.01, 0), Vector3(0.78, 0.07, 0.78), 0.025, Color.WHITE)
+	_stage.put(dock.mesh(), Stage.paint(Color(0.30, 0.30, 0.30), 0.3, 0.5)).position = _stage.spot(Vector2(DOCK))
+
+
+func _show() -> void:
+	_stage.fit(hud.area(), get_viewport_rect().size)
 	var last := nearly()
-	var ink := Ui.ACCENT if last else Color(0.86, 0.86, 0.86)
-	for place in crumbs:
-		Shapes.disc(_food, _screen(Vector2(place) / 2.0), cell * (0.11 if last else 0.065), ink)
-	for at in cheese:
-		_wedge(_food, _screen(Vector2(at)), cell * 0.3)
+	if _food_changed:
+		_food_changed = false
+		var shown := 0
+		for place: Vector2i in crumbs:
+			_grains.multimesh.set_instance_transform(shown, Transform3D(Basis.from_scale(Vector3.ONE * (1.6 if last else 1.0)), _stage.spot(Vector2(place) / 2.0) + Vector3(0, 0.05, 0)))
+			shown += 1
+		_grains.multimesh.visible_instance_count = shown
+		_crumb.set_shader_parameter("glow", Ui.ACCENT.darkened(0.1) if last else Color(0.42, 0.42, 0.42))
+		for cell: Vector2i in _pieces:
+			_pieces[cell].visible = cheese.has(cell)
+	_prize.visible = treat > 0.0 and (treat > 3.0 or fmod(treat, 0.4) > 0.15)
+	for i in robots.size():
+		_robot(i)
+	for i in range(robots.size(), _machines.size()):
+		_machines[i].hide()
+	_me.visible = not (phase == Phase.OVER or phase == Phase.CAUGHT and fmod(_wait, 0.24) > 0.12)
+	_me.position = _stage.spot(mouse.at())
+	_me.pose(_angle, sin(_clock * 18.0) if mouse.way != Vector2i.ZERO else 0.0)
+	_brave.visible = bold > 0.0
 
 
-## A wedge of cheese with holes.
-func _wedge(canvas: CanvasItem, at: Vector2, r: float) -> void:
-	canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(-r, r * 0.7), at + Vector2(-r, r * 0.05), at + Vector2(r * 0.7, -r * 0.8), at + Vector2(r, r * 0.05), at + Vector2(r, r * 0.7)]), Ui.ACCENT)
-	Shapes.disc(canvas, at + Vector2(-r * 0.35, r * 0.35), r * 0.2, Color.BLACK)
-	Shapes.disc(canvas, at + Vector2(r * 0.35, r * 0.05), r * 0.24, Color.BLACK)
-
-
-func _draw_life() -> void:
-	var cell := _box.size.x / Maze.SIZE.x
-	if treat > 0.0 and (treat > 3.0 or fmod(treat, 0.4) > 0.15):
-		var at := _screen(Vector2(DOCK))
-		for i in 3:
-			Shapes.disc(_life, at + Vector2.UP.rotated(TAU * i / 3.0) * cell * 0.13, cell * 0.15, Ui.ACCENT)
-	for robot in robots:
-		_robot(robot, cell)
-	if phase == Phase.OVER or phase == Phase.CAUGHT and fmod(_wait, 0.24) > 0.12:
-		return
-	if bold > 0.0:
-		Shapes.ring(_life, _screen(mouse.at()), cell * 0.47, 0.1, Color.WHITE)
-	_mouse_shape(_life, _screen(mouse.at()), _angle, cell, Ui.ACCENT, sin(_clock * 18.0) if mouse.way != Vector2i.ZERO else 0.0)
-
-
-## Seen from above: a pointed body, two ears and a tail that swings.
-func _mouse_shape(canvas: CanvasItem, at: Vector2, angle: float, cell: float, ink: Color, swing: float) -> void:
-	Figures.mouse(canvas, Figures.place(at, angle, cell * 1.12), ink, swing)
-
-
-## A round cleaner with brushes in front. The sign on top tells what it does.
-func _robot(robot: Robot, cell: float) -> void:
+func _robot(i: int) -> void:
+	var robot := robots[i]
+	while _machines.size() <= i:
+		_machines.append(null)
+		_minds.append(-1)
+	if _minds[i] != robot.mind:
+		if _machines[i] != null:
+			_machines[i].queue_free()
+		_machines[i] = Machine.new()
+		_stage.add_child(_machines[i])
+		_machines[i].setup(_stage, robot.mind)
+		_minds[i] = robot.mind
+	var machine := _machines[i]
+	var at := robot.at()
 	var weak := bold > 0.0 and robot.wait <= 0.0
-	var at := _screen(robot.at())
 	if robot.wait > 0.0:
 		var others := robots.filter(func(other: Robot) -> bool: return other.wait > 0.0)
-		at.x += (others.find(robot) - (others.size() - 1) / 2.0) * cell * 0.5
-	var ink := Color.WHITE
-	var size := cell * (0.36 if robot.wait <= 0.0 else 0.2)
+		at.x += (others.find(robot) - (others.size() - 1) / 2.0) * 0.5
+	var tone := 1.15
 	if weak:
-		# Blinks before it is itself again.
-		ink = Color(0.62, 0.62, 0.62) if bold > 1.6 or fmod(bold, 0.32) > 0.16 else Color.WHITE
-		at.x += sin(_clock * 40.0) * 2.0
+		# Blinks before it is itself again, and shakes until then.
+		tone = 0.75 if bold > 1.6 or fmod(bold, 0.32) > 0.16 else 1.15
+		at.x += sin(_clock * 40.0) * 0.03
 	elif resting():
-		ink = Color(0.6, 0.6, 0.6)
-	var ahead := Vector2(robot.way)
-	if robot.wait <= 0.0 and not weak:
-		var spin := _clock * (22.0 if robot.rushing else 11.0)
-		for way in [0.75, -0.75]:
-			var hub := at + ahead.rotated(way) * size * 0.95
-			for i in 2:
-				var arm := Vector2.from_angle(spin * signf(way) + i * PI / 2.0) * cell * 0.13
-				_life.draw_line(hub - arm, hub + arm, ink, 3.0)
-	Shapes.disc(_life, at, size, Color.BLACK if weak or not robot.rushing else ink)
-	Shapes.ring(_life, at, size, 0.2, ink)
-	var sign := Color.BLACK if robot.rushing and not weak else ink
-	if weak:
-		for way in [Vector2(1, 1), Vector2(1, -1)]:
-			_life.draw_line(at - way * size * 0.3, at + way * size * 0.3, sign, 5.0)
-		return
-	match robot.mind:
-		Mind.SNIFFER:
-			Shapes.disc(_life, at, size * 0.38, sign)
-		Mind.SPOTTER:
-			var look := ahead * size * 0.18
-			_life.draw_line(at + look - ahead.orthogonal() * size * 0.46, at + look + ahead.orthogonal() * size * 0.46, sign, size * 0.3)
-		Mind.GUARD:
-			_life.draw_rect(Rect2(at - Vector2(size, size) * 0.34, Vector2(size, size) * 0.68), sign)
-		Mind.HERDER:
-			for way in [-1.0, 1.0]:
-				Shapes.disc(_life, at + Vector2(way * size * 0.32, 0), size * 0.22, sign)
+		tone = 0.8
+	machine.show()
+	machine.position = _stage.spot(at)
+	machine.scale = Vector3.ONE * (1.0 if robot.wait <= 0.0 else 0.55)
+	machine.pose(Vector2(robot.way), tone, weak, robot.rushing and not weak, 0.0 if weak or robot.wait > 0.0 else _clock * (22.0 if robot.rushing else 11.0))

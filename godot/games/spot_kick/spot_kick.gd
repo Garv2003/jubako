@@ -93,7 +93,7 @@ func _build() -> void:
 	_block(Vector3(11, 0.01, 0.08), Vector3(0, 0, 4), grey)
 	for x: float in [-5.5, 5.5]:
 		_block(Vector3(0.08, 0.01, 4), Vector3(x, 0, 2), grey)
-	_block(Vector3(0.24, 0.012, 0.24), Vector3(0, 0, SPOT), white)
+	_block(Vector3(0.12, 0.012, 0.12), Vector3(0, 0, SPOT), white)
 	_tints = [Ui.lit(Ui.ACCENT), Ui.lit(Color.WHITE)]
 	add_child(_runner)
 	add_child(_keeper)

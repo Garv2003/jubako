@@ -49,3 +49,6 @@ Boards and cards lie on a table at night. See [[decisions/0008-places-made-by-co
 
 ## [2027-01-01] phase | 0.12.0: real cars, lorries, football players and shaded flat characters
 Back It Up, Drift Ring, Swing Load, Spot Kick, Crossroads, Over the Net, Keep Them Up. See [[research/words-for-real-looks]].
+
+## [2027-01-01] phase | 0.13.0: people with one skin, faces, hands and bones
+Spot Kick, Ski Line, Shove, Feel Your Way, Bus Queue. New `tools/people.gd`, `tools/sculpt.gd`, `shared/people/`. See [[research/words-for-real-looks]].

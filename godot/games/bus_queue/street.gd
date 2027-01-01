@@ -9,55 +9,6 @@ const KINDS := 6
 const BLACK := Color(0.03, 0.03, 0.03)
 
 
-static func person(kind: int) -> ArrayMesh:
-	var it := Clay.new()
-	it.smooth = 0.7
-	var skin := Color(0.84, 0.84, 0.84)
-	var coat := Color.WHITE * ([0.50, 0.34, 0.62, 0.42, 0.30, 0.56][kind] as float)
-	coat.a = 1.0
-	var dark := coat.darkened(0.55)
-	for side: float in [-1.0, 1.0]:
-		it.pill(Vector3(0.10 * side, 0.06, 0), Vector3(0.10 * side, 0.18, 0), 0.075, dark)
-		it.ball(Vector3(0.10 * side, 0.03, 0.05), Vector3(0.09, 0.05, 0.12), BLACK)
-		it.pill(Vector3(0.24 * side, 0.52, 0), Vector3(0.29 * side, 0.32, 0.14), 0.065, coat)
-		it.ball(Vector3(0.27 * side, 0.30, 0.20), Vector3.ONE * 0.062, skin)
-		it.ball(Vector3(0.085 * side, 0.83, 0.20), Vector3(0.030, 0.040, 0.02), BLACK)
-		it.ball(Vector3(0.14 * side, 0.76, 0.18), Vector3(0.039, 0.025, 0.02), skin.darkened(0.2))
-	it.ball(Vector3(0, 0.38, 0), Vector3(0.27, 0.27, 0.20), coat)
-	it.box(Vector3(0, 0.34, 0.20), Vector3(0.50, 0.44, 0.04), 0.0, Color(0.25, 0.25, 0.25))
-	it.box(Vector3(0, 0.34, 0.215), Vector3(0.46, 0.40, 0.04), 0.0, Color.WHITE)
-	it.ball(Vector3(0, 0.82, 0), Vector3(0.235, 0.225, 0.21), skin)
-	it.ball(Vector3(0, 0.79, 0.21), Vector3(0.032, 0.026, 0.03), skin.darkened(0.15))
-	it.pill(Vector3(-0.035, 0.725, 0.19), Vector3(0.035, 0.725, 0.19), 0.012, BLACK)
-	match kind:
-		0:  # a woolly hat
-			it.ball(Vector3(0, 0.95, -0.02), Vector3(0.24, 0.15, 0.22), Color(0.28, 0.28, 0.28))
-			it.hoop(Vector3(0, 0.90, -0.01), 0.215, 0.04, Color(0.75, 0.75, 0.75))
-			it.ball(Vector3(0, 1.10, -0.02), Vector3.ONE * 0.065, Color.WHITE)
-		1:  # long hair
-			it.ball(Vector3(0, 0.90, -0.06), Vector3(0.265, 0.20, 0.21), BLACK)
-			for side: float in [-1.0, 1.0]:
-				it.pill(Vector3(0.22 * side, 0.88, -0.03), Vector3(0.25 * side, 0.60, -0.02), 0.07, BLACK)
-			it.ball(Vector3(0.15, 1.02, 0.06), Vector3(0.06, 0.05, 0.04), Color.WHITE)
-		2:  # a cap
-			it.ball(Vector3(0, 0.94, -0.01), Vector3(0.24, 0.14, 0.22), Color(0.15, 0.15, 0.15))
-			it.ball(Vector3(0, 0.91, 0.20), Vector3(0.17, 0.025, 0.13), Color(0.15, 0.15, 0.15))
-		3:  # glasses and little hair
-			for side: float in [-1.0, 1.0]:
-				it.ball(Vector3(0.21 * side, 0.86, -0.04), Vector3(0.07, 0.09, 0.12), Color(0.5, 0.5, 0.5))
-				it.box(Vector3(0.09 * side, 0.83, 0.225), Vector3(0.13, 0.11, 0.01), 0.0, Color(0.22, 0.22, 0.22))
-				it.box(Vector3(0.09 * side, 0.835, 0.232), Vector3(0.09, 0.07, 0.01), 0.0, Color(0.9, 0.9, 0.9))
-				it.ball(Vector3(0.09 * side, 0.83, 0.238), Vector3(0.022, 0.028, 0.01), BLACK)
-		4:  # a bun
-			it.ball(Vector3(0, 0.93, -0.05), Vector3(0.25, 0.165, 0.20), Color(0.62, 0.62, 0.62))
-			it.ball(Vector3(0, 1.10, -0.05), Vector3(0.10, 0.09, 0.10), Color(0.62, 0.62, 0.62))
-		5:  # a round hat with a band
-			it.disc(Vector3(0, 0.95, 0), 0.32, 0.03, Color(0.22, 0.22, 0.22))
-			it.ball(Vector3(0, 1.00, 0), Vector3(0.19, 0.14, 0.18), Color(0.22, 0.22, 0.22))
-			it.hoop(Vector3(0, 0.98, 0), 0.185, 0.025, Color(0.8, 0.8, 0.8))
-	return it.mesh()
-
-
 ## Everybody of one place: a lot of them, in six draw calls.
 class People:
 	var _stage: Stage
@@ -65,18 +16,18 @@ class People:
 
 	func _init(stage: Stage, most: int) -> void:
 		_stage = stage
-		var skin := Stage.paint(Color.WHITE, 0.05, 0.6, true)
-		skin.set_shader_parameter("spots", 0.0)
-		skin.set_shader_parameter("shine", 0.3)
+		var skin := ShaderMaterial.new()
+		skin.shader = preload("res://shared/people/person.gdshader")
+		skin.set_shader_parameter("dim", 1.35)
 		for kind in KINDS:
-			_kinds.append(stage.copies(load("res://games/bus_queue/street.gd").person(kind), skin, most))
+			_kinds.append(stage.copies(load("res://shared/people/rider%d.res" % kind), skin, most))
 
 	## `list` has [middle on the screen, sign, colour, who], `side` is their room.
 	func show(list: Array, side: float) -> void:
 		var counts := PackedInt32Array()
 		counts.resize(KINDS)
 		var size := side * 0.82 / _stage.tile_px()
-		var turn := Basis(Vector3.RIGHT, LEAN).scaled(Vector3.ONE * size)
+		var turn := (Basis(Vector3.RIGHT, LEAN) * Basis(Vector3.UP, PI)).scaled(Vector3.ONE * size)
 		for one in list:
 			var kind: int = posmod(one[3], KINDS)
 			var many := _kinds[kind].multimesh

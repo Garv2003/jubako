@@ -95,10 +95,10 @@ func _ready() -> void:
 			_slope.add_child(node)
 			gate[side] = node
 		gates.append(gate)
-	_skier.mesh = Slope.skier(Ui.ACCENT)
-	var suit := Stage.paint(Color.WHITE, 0.1, 0.5, true)
-	suit.set_shader_parameter("spots", 0.2)
-	suit.set_shader_parameter("shine", 0.25)
+	_skier.mesh = preload("res://shared/people/skier.res")
+	var suit := ShaderMaterial.new()
+	suit.shader = preload("res://shared/people/person.gdshader")
+	suit.set_shader_parameter("tint", Ui.ACCENT)
 	_skier.material_override = suit
 	add_child(_skier)
 	var ring := TorusMesh.new()

@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Corners Only: lay ten odd pieces on a shared board. Yours may touch each
 ## other only at the corners. Drag a piece out of the tray; a tap on it turns it.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/corner_only/rules.gd")
 const DROP := 0.16
 const TRAY := 100  # spots from here on are pieces in the tray
@@ -24,6 +25,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("corner_only", "Corners Only", "Drag a piece onto the ring")
+	Scenes.set_up(self)
 
 
 func proportions() -> Vector2:

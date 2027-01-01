@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Fenced In: draw one line a turn. Whoever draws the fourth side of a box owns
 ## it and goes again, so one careless line can hand over a whole row.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/fenced_in/rules.gd")
 const POP := 0.3
 
@@ -17,6 +18,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("fenced_in", "Fenced In", "Draw a line. Close boxes to go again")
+	Scenes.set_up(self)
 
 
 func dealt() -> void:

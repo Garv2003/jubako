@@ -2,6 +2,8 @@ extends "res://shared/board_race.gd"
 ## Ludo: a six brings a piece out, the exact number brings it home. Land on
 ## others to send them back, except on the marked squares.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
+
 const TRACK := 52
 const LANE := 51  # steps after which a piece turns into its own lane
 const HOME := 56
@@ -43,6 +45,7 @@ func _ready() -> void:
 	open_race("ludo", "Ludo")
 	hud.add_child(_mode)
 	hud.move_child(_mode, 1)
+	Scenes.set_up(self)
 
 
 func refresh() -> void:

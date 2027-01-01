@@ -9,6 +9,8 @@ uniform vec3 low : source_color = vec3(0.17); // the sky at the horizon
 uniform vec3 moon_at = vec3(0.3, 0.25, -1.0);
 uniform float waves = 1.0; // how big they are
 uniform float rough = 0.55;
+uniform vec3 lights : source_color = vec3(0.0); // northern lights above it
+uniform float town = 0.0; // lit windows on the far shore
 uniform vec2 moved = vec2(0.0);
 uniform float edge = 200.0; // where it ends in the mist
 
@@ -33,6 +35,15 @@ void fragment() {
 	vec3 sky = mix(low, vec3(0.02), 1.0 - exp(-max(back.y, 0.0) * 5.0));
 	float glint = pow(max(0.0, dot(back, normalize(moon_at))), 180.0) * 0.9 + pow(max(0.0, dot(back, normalize(moon_at))), 26.0) * 0.10;
 	vec3 c = mix(deep * (1.0 + s.y * 2.2), sky, mirror) + glint;
+	float flat_way = exp(-max(back.y, 0.0) * 4.5);
+	c += lights * flat_way * mirror * 0.9;
+	if (town > 0.0) {
+		// Each window draws a long broken line on the water.
+		float way = atan(back.x, -back.z) * 26.0;
+		float pick = fract(sin(floor(way) * 12.9898) * 43758.5453);
+		float line = smoothstep(0.5, 0.1, abs(fract(way) - 0.5)) * step(0.66, pick);
+		c += mix(vec3(0.5), lights * 1.6, step(0.85, pick)) * line * town * 0.55 * exp(-max(back.y, 0.0) * 9.0) * (0.25 + mirror);
+	}
 	c += smoothstep(0.30, 0.9, s.x + s.y) * 0.07 * calm;
 	ALBEDO = mix(c, low, smoothstep(edge * 0.35, edge, away));
 }

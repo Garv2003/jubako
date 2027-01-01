@@ -5,6 +5,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
@@ -63,6 +64,7 @@ func _ready() -> void:
 	_ink.draw.connect(_draw_all)
 	add_child(_ink)
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:

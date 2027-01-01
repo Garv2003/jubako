@@ -2,6 +2,7 @@ extends "res://shared/old_board.gd"
 ## Three and Take: lay nine pieces, then slide them. Every new row of three
 ## lifts a rival piece off the board.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/three_and_take/rules.gd")
 
 var _closed := []  # full rows, as [side, first point, last point]
@@ -22,6 +23,7 @@ func _ready() -> void:
 		"Lay nine pieces, then slide them along the lines. Each new row of three takes a rival piece. "
 		+ "Leave your rival with two pieces, or stuck.\n"
 		+ "Known as Nine Men's Morris, played since ancient times.")
+	Scenes.set_up(self)
 
 
 func turned() -> void:

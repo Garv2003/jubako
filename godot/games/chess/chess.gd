@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Chess with all its rules. Side 0 sits below and is solid; the match before
 ## decides who begins.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/chess/rules.gd")
 const Core := preload("res://games/chess/core.gd")
 const Men := preload("res://games/chess/men.gd")
@@ -31,6 +32,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("chess", "Chess", "Tap a piece, then a square")
+	Scenes.set_up(self)
 
 
 func turned() -> void:

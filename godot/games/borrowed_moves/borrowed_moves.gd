@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Borrowed Moves: five cards lie open and show every move there is. A card you
 ## use goes to the waiting place, so the rival gets it next.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/borrowed_moves/rules.gd")
 const SLIDE := 0.3
 const CARD := 32  # spots: 32 and 33 cards of side 0, 34 and 35 of side 1, 36 waiting
@@ -30,6 +31,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("borrowed_moves", "Borrowed Moves", "Cards show the moves. Pick a man")
+	Scenes.set_up(self)
 
 
 func proportions() -> Vector2:

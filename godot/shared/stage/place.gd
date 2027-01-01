@@ -108,6 +108,7 @@ static func sea(moon := Vector3(0.3, 0.25, -1.0), waves := 1.0, wide := 420.0) -
 	paint.set_shader_parameter("moon_at", moon)
 	paint.set_shader_parameter("waves", waves)
 	paint.set_shader_parameter("edge", wide * 0.5)
+	paint.set_shader_parameter("lights", Color.BLACK.lerp(Ui.ACCENT, 0.3))
 	return _node(plane, paint)
 
 
@@ -154,6 +155,7 @@ static func city(near := 60.0, far := 130.0, tall := 34.0, wide := 150.0, count 
 		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -way).scaled_local(size), Vector3(sin(way) * r, high / 2.0, -cos(way) * r)))
 	var paint := ShaderMaterial.new()
 	paint.shader = CityLook
+	paint.set_shader_parameter("accent", Ui.ACCENT)
 	paint.set_shader_parameter("mist_top", tall * 0.22)
 	return _many(many, paint)
 
@@ -235,6 +237,17 @@ static func lamp(at: Vector3, to: Vector3, wide := 35.0, power := 2.0, shadow :=
 	light.light_energy = power
 	light.shadow_enabled = shadow
 	return light
+
+
+## The shine round a lamp that is in the picture.
+static func glow(at: Vector3, size := 3.0, ink := Color(1, 1, 1, 0.5)) -> MeshInstance3D:
+	var quad := _flake(size, ink)
+	var paint: StandardMaterial3D = quad.material
+	paint.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	paint.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var node := _node(quad, paint)
+	node.position = at
+	return node
 
 
 ## Does `what` each frame, for things that go with the camera.

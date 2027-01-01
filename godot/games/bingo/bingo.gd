@@ -6,6 +6,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
@@ -60,6 +61,7 @@ func _ready() -> void:
 	_build_lobby()
 	get_viewport().size_changed.connect(_all_changed)
 	restart()
+	Scenes.set_up(self)
 
 
 func _build_lobby() -> void:

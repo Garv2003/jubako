@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Tic Tac Toe: three in a row. In "Last three" only each side's last three
 ## marks stay, so a match cannot end by filling the board.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/tic_tac_toe/rules.gd")
 const DROP := 0.16
 
@@ -20,6 +21,7 @@ func _ready() -> void:
 	set_moving(false, true)
 	open_duel("tic_tac_toe", "Tic Tac Toe", "Three in a row wins")
 	set_moving(false)
+	Scenes.set_up(self)
 
 
 func set_moving(on: bool, quiet := false) -> void:

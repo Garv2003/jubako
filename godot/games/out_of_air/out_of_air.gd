@@ -2,6 +2,7 @@ extends "res://shared/old_board.gd"
 ## Out of Air: lay stones, and take a group by filling the last free point beside
 ## it. Groups with one breath left are marked for both sides.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/out_of_air/rules.gd")
 
 var _thin := {}  # aimed at now: whether a stone there would have one breath
@@ -20,6 +21,7 @@ func _ready() -> void:
 		"Stones that touch along the lines are one group, and breathe through the free points beside it. "
 		+ "Fill the last one and the group is yours.\n"
 		+ "A first step into Go, from East Asia.")
+	Scenes.set_up(self)
 
 
 func dealt() -> void:

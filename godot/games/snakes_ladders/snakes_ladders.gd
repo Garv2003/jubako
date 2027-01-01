@@ -2,6 +2,8 @@ extends "res://shared/board_race.gd"
 ## Snakes and Ladders: up the ladders, down the snakes, and the exact number to
 ## land on 100. All luck, so everybody has the same chance.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
+
 const LAST := 100
 const LADDERS := {3: 24, 9: 31, 14: 34, 29: 51, 40: 62, 47: 75, 65: 85, 71: 92}
 const SNAKES := {98: 64, 95: 73, 89: 68, 82: 58, 60: 38, 55: 25, 43: 22, 33: 13}
@@ -16,6 +18,7 @@ func _ready() -> void:
 	for head in SNAKES:
 		_bodies[head] = _wind(middle(head), middle(SNAKES[head]))
 	open_race("snakes_ladders", "Snakes and Ladders")
+	Scenes.set_up(self)
 
 
 func place_pieces() -> void:

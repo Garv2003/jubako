@@ -295,6 +295,7 @@ func stack(game: Node3D) -> void:
 	rng.seed = 2
 	var paint := ShaderMaterial.new()
 	paint.shader = Place.CityLook
+	paint.set_shader_parameter("accent", Ui.ACCENT)
 	paint.set_shader_parameter("haze", 0.0)
 	paint.set_shader_parameter("window", Vector2(0.42, 0.55))
 	paint.set_shader_parameter("wall", Color(0.16, 0.16, 0.16))
@@ -333,6 +334,7 @@ func swing_load(game: Node3D) -> void:
 	far.add_child(city)
 	var sea := Place.sea(Vector3(-0.22, 0.30, -1.0), 0.7)
 	sea.position.y = -1.4
+	sea.material_override.set_shader_parameter("town", 1.0)
 	far.add_child(sea)
 	game.add_child(far)
 	var quay := Clay.new()
@@ -343,6 +345,14 @@ func swing_load(game: Node3D) -> void:
 		quay.box(Vector3((i - 10.5) * 1.3, -0.085, 3.6), Vector3(0.7, 0.02, 0.16), 0.0, Color(0.75, 0.75, 0.75))
 	_put(game, quay.mesh(), [Vector3.ZERO], Color.WHITE)
 	_add(game, Place.lamp(Vector3(0, 12, 8), Vector3(0, 1, 0), 45.0, 1.2))
+	var post := Clay.new()
+	post.pill(Vector3.ZERO, Vector3(0, 3.0, 0), 0.06, Color(0.4, 0.4, 0.4))
+	post.ball(Vector3(0, 3.1, 0), Vector3.ONE * 0.16, Color.WHITE)
+	var posts := []
+	for i in 5:
+		posts.append(Vector3((i - 2) * 6.0 + 3.0, 0, -2.4))
+		game.add_child(Place.glow(posts[i] + Vector3(0, 3.1, 0.1), 2.6, Color(1, 1, 1, 0.55)))
+	_put(game, post.mesh(), posts, Color.WHITE, false)
 	Place.dress(game, {"sun": Vector3(-46, -45, 0), "power": 0.5, "fill": 0.32, "grain": 0.5, "lift": 1.6})
 
 
@@ -541,3 +551,222 @@ func short_putt(game: Node) -> void:
 func here_cat(game: Node) -> void:
 	_from_above(game)
 	_add(game, Place.wood_floor(Vector2(40, 40), Color(0.24, 0.24, 0.24), 0.8))
+
+
+# ---- A table at night under a flat board ----
+
+## Wood or cloth under the drawing, with a lamp over it and the moon coming in
+## through a window. It stands still, so a calm game can go on resting.
+func _table(game: Node, tint := 0.15, cloth := false, moon := 1.0, lamp := Vector2(0.5, 0.42)) -> void:
+	var under := CanvasLayer.new()
+	under.layer = -10
+	game.add_child(under)
+	var top := ColorRect.new()
+	top.set_anchors_preset(Control.PRESET_FULL_RECT)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shared/stage/table.gdshader")
+	paint.set_shader_parameter("relief", Place.Relief)
+	paint.set_shader_parameter("drifts", Place.Drifts)
+	paint.set_shader_parameter("tint", tint)
+	paint.set_shader_parameter("cloth", 1.0 if cloth else 0.0)
+	paint.set_shader_parameter("moon", moon)
+	paint.set_shader_parameter("lamp", lamp)
+	paint.set_shader_parameter("accent", Ui.ACCENT)
+	top.material = paint
+	under.add_child(top)
+
+
+func ludo(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.5, 0.42))
+
+
+func snakes_ladders(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.35, 0.3))
+
+
+func chess(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.66, 0.36))
+
+
+func carrom(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.5, 0.42))
+
+
+func tic_tac_toe(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.35, 0.3))
+
+
+func bingo(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.66, 0.36))
+
+
+func matching_ends(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.5, 0.42))
+
+
+func quick_tables(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.35, 0.3))
+
+
+func flip_side(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.66, 0.36))
+
+
+func four_fall(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.5, 0.42))
+
+
+func fenced_in(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.35, 0.3))
+
+
+func kingmaker(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.66, 0.36))
+
+
+func seedlings(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.5, 0.42))
+
+
+func last_peg(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.35, 0.3))
+
+
+func walled_in(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.66, 0.36))
+
+
+func corner_only(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.5, 0.42))
+
+
+func borrowed_moves(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.35, 0.3))
+
+
+func three_and_take(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.66, 0.36))
+
+
+func out_of_air(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.5, 0.42))
+
+
+func fold_flat(game: Node) -> void:
+	_table(game, 0.20, false, 1.0, Vector2(0.35, 0.3))
+
+
+func patience(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.5, 0.45))
+
+
+func twenty_ones(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.38, 0.36))
+
+
+func up_down(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.64, 0.4))
+
+
+func free_tiles(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.5, 0.45))
+
+
+func clean_table(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.38, 0.36))
+
+
+func change_suit(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.64, 0.4))
+
+
+func quick_piles(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.5, 0.45))
+
+
+func blind_bids(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.38, 0.36))
+
+
+func tidy_hand(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.64, 0.4))
+
+
+func one_more_roll(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.5, 0.45))
+
+
+func nine_lids(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.38, 0.36))
+
+
+func under_cup(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.64, 0.4))
+
+
+func deck_of_trouble(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.5, 0.45))
+
+
+func spare_rooms(game: Node) -> void:
+	_table(game, 0.17, true, 1.0, Vector2(0.38, 0.36))
+
+
+# ---- More flat games with a place behind them ----
+
+func brick_breaker(game: Node) -> void:
+	_valley(game, 0.80, Vector3.ZERO, 60.0, 0.75, 0.6)
+
+
+func bubble_shooter(game: Node) -> void:
+	_valley(game, 0.90, Vector3.ZERO, 70.0, 0.05, 0.6)
+
+
+func row_drop(game: Node) -> void:
+	_town(game, 0.80, Vector3.ZERO, 21)
+
+
+func brick_echo(game: Node) -> void:
+	_town(game, 0.88, Vector3.ZERO, 17)
+
+
+func keep_up(game: Node) -> void:
+	_town(game, 0.80, Vector3(0.2, 0.62, -1.0), 23)
+
+
+func about_that_many(game: Node) -> void:
+	_valley(game, 0.90, Vector3.ZERO, 60.0, 0.55, 0.5)
+
+
+func chain_bloom(game: Node) -> void:
+	_from_above(game, 22.0)
+	# No moon on the pond: its sparks would look like the seeds.
+	var pond := Place.sea(Vector3(0, -1, 0), 2.6, 400.0)
+	pond.material_override.set_shader_parameter("rough", 0.28)
+	_add(game, pond)
+
+
+func in_stroke(game: Node) -> void:
+	_from_above(game, 22.0)
+	_add(game, Place.sea(Vector3(-0.3, 0.85, -0.5), 1.0, 400.0))
+
+
+func long_rope(game: Node) -> void:
+	_from_above(game)
+	_add(game, Place.ground(Vector2(40, 40), Color(0.15, 0.15, 0.15), Place.Drifts))
+
+
+func two_a_side(game: Node) -> void:
+	_from_above(game)
+	_add(game, Place.ground(Vector2(40, 40), Color(0.15, 0.15, 0.15), Place.Drifts))
+
+
+func crossroads(game: Node) -> void:
+	_from_above(game)
+	_add(game, Place.ground(Vector2(40, 40), Color(0.13, 0.13, 0.13)))
+
+
+func recoil_room(game: Node) -> void:
+	_from_above(game)
+	_add(game, Place.ground(Vector2(40, 40), Color(0.13, 0.13, 0.13)))

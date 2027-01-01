@@ -21,7 +21,9 @@ void fragment() {
 	float a = texture(drifts, p * 0.012 + TIME * 0.0012).a;
 	vec4 b = texture(drifts, p * 0.035 - TIME * 0.0022);
 	float puff = a * 0.62 + b.a * 0.38;
-	float light = clamp(0.55 + (b.r - 0.5) * 0.40 - (b.g - 0.5) * 0.28 + (puff - 0.5) * 1.5, 0.05, 1.3);
+	// Soft and round: large shapes carry the light, small ones hardly any.
+	float soft = textureLod(drifts, p * 0.010 - TIME * 0.0008, 3.0).a;
+	float light = clamp(0.62 + (b.r - b.g) * 0.10 + (puff - 0.5) * 0.7 + (soft - 0.5) * 1.1, 0.12, 1.4);
 	ALBEDO = tint * light;
 	ALPHA = clamp((0.55 + 0.45 * smoothstep(0.22, 0.62, puff)) * thick, 0.0, 1.0) * smoothstep(1.0, 0.72, length(at));
 }

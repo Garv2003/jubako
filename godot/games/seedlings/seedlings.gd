@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Seedlings: scoop up a pit and sow it one seed at a time round the board.
 ## Ending in your store earns another turn, so good moves chain.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/seedlings/rules.gd")
 const HOP := 0.11  # time between seeds
 const AFTER := 0.35  # and to show a capture
@@ -23,6 +24,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("seedlings", "Seedlings", "Tap a pit to sow its seeds")
+	Scenes.set_up(self)
 
 
 func proportions() -> Vector2:

@@ -7,6 +7,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Cards := preload("res://shared/cards.gd")
@@ -60,6 +61,7 @@ func _ready() -> void:
 	_faces.draw.connect(_draw_faces)
 	add_child(_faces)
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:

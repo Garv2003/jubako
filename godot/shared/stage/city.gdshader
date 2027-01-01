@@ -5,6 +5,8 @@ render_mode unshaded, fog_disabled;
 uniform vec3 wall : source_color = vec3(0.11);
 uniform vec3 mist : source_color = vec3(0.16);
 uniform vec3 lamp : source_color = vec3(0.85);
+uniform vec3 accent : source_color = vec3(0.85); // some windows have the colour of the game
+uniform float street = 0.16; // light that comes up from between the houses
 uniform vec2 window = vec2(0.9, 1.2);
 uniform float lit = 0.32;
 uniform float mist_top = 10.0;
@@ -39,7 +41,12 @@ void fragment() {
 	float light = 0.55 + 0.45 * max(0.0, dot(facing, normalize(vec3(-0.7, 0.5, 0.5))));
 	vec3 c = wall * light * (0.8 + 0.4 * own) * (top ? 1.3 : 1.0);
 	if (!top) {
-		c = mix(c, mix(vec3(0.03), lamp, on), glass);
+		// Most of a floor is dark or lit together, as in an office.
+		float whole = step(0.90, dice(vec2(cell.y, own * 57.0)));
+		on = max(on, whole * 0.5);
+		vec3 bulb = fract(pick * 71.0) > 0.72 ? accent : lamp;
+		c = mix(c, mix(vec3(0.03), bulb, on), glass);
+		c += street * exp(-max(0.0, place.y) / (mist_top * 0.35)) * (0.6 + 0.4 * own);
 	}
 	float fog = clamp(haze + 0.7 * exp(-max(0.0, place.y) / mist_top) * step(0.01, haze), 0.0, 1.0);
 	ALBEDO = mix(c, mist, fog * (1.0 - on * glass * 0.6));

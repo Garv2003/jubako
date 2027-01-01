@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Flip Side: trap a line of the other side's discs between two of yours and
 ## they all turn over. The number on a square is how many would turn.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/flip_side/rules.gd")
 const TURN := 0.26  # time one disc takes to turn
 const STAGGER := 0.07
@@ -20,6 +21,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("flip_side", "Flip Side", "Trap a line of theirs to flip it")
+	Scenes.set_up(self)
 
 
 func turned() -> void:

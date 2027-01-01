@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Kingmaker: draughts on a quick board. Pieces step diagonally forward, jumps
 ## must be taken, and a piece that crosses the board is crowned.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/kingmaker/rules.gd")
 const SLIDE := 0.17
 
@@ -20,6 +21,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("kingmaker", "Kingmaker", "Tap a piece, then a square")
+	Scenes.set_up(self)
 
 
 func turned() -> void:

@@ -4,6 +4,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Shapes := preload("res://shared/shapes.gd")
@@ -53,6 +54,7 @@ func _ready() -> void:
 		_flowers.append(_flower(petals))
 	hud.setup(self, "chain_bloom", "ONE TAP BLOOM", "One tap. Every seed it touches blooms")
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:

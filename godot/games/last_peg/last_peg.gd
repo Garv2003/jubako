@@ -7,6 +7,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Hud := preload("res://shared/hud.gd")
@@ -81,6 +82,7 @@ func _ready() -> void:
 	hud.setup(self, "last_peg", "LAST PEG", "")
 	hud.next.connect(func() -> void: deal(level + 1))
 	deal(Save.best("last_peg") + 1)
+	Scenes.set_up(self)
 
 
 func restart() -> void:

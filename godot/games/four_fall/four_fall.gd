@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Four Fall: drop discs to line up four. Instead of dropping you may push one
 ## of your own discs out of the bottom row, and everything above it falls.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/four_fall/rules.gd")
 const FOOT := 1.05  # height of the row of arrows, in squares
 const PULL := 42.0  # squares per second, per second
@@ -21,6 +22,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("four_fall", "Four Fall", "Line up four discs. Tap a column")
+	Scenes.set_up(self)
 
 
 func proportions() -> Vector2:

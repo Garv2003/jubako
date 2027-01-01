@@ -4,6 +4,8 @@ extends Node3D
 
 signal exit_requested
 
+const Motor := preload("res://shared/stage/motor.gd")
+const Clay := preload("res://shared/stage/clay.gd")
 const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
@@ -89,29 +91,16 @@ func _ready() -> void:
 	add_child(_trolley)
 	_rope = Ui.block(Vector3(0.07, 1, 0.07), white)
 	add_child(_rope)
-	_bed = Ui.block(Vector3(1, 0.3, 1.7), white)
-	_bed.position.y = BED - 0.15
+	var pale := Motor.paint(Color(0.88, 0.88, 0.88))
+	_bed = Motor.node(_make_bed(), pale)
 	_truck.add_child(_bed)
-	var box := Ui.block(Vector3(0.8, 1.25, 1.6), white)
-	box.position = Vector3(0, 0.95, 0)
-	_cab.add_child(box)
-	var pane := Ui.block(Vector3(0.5, 0.45, 1.64), Ui.paint(Color.BLACK))
-	pane.position = Vector3(0.12, 1.2, 0)
-	_cab.add_child(pane)
+	_cab.add_child(Motor.node(Motor.cab(0.9, 1.6, 0.34, 1.66), pale))
+	_cab.add_child(Motor.beams(3.6, 1.1, 0.34))
+	_cab.get_child(-1).position = Vector3(0.45, 0.02, 0)
 	_truck.add_child(_cab)
-	var tyre := CylinderMesh.new()
-	tyre.top_radius = 0.36
-	tyre.bottom_radius = 0.36
-	tyre.height = 0.3
-	tyre.radial_segments = 18
-	tyre.rings = 1
 	for i in 3:
-		var wheel := MeshInstance3D.new()
-		wheel.mesh = tyre
-		wheel.material_override = grey
-		wheel.rotation.x = PI / 2.0
-		_truck.add_child(wheel)
-		_wheels.append(wheel)
+		_wheels.append(Motor.node(Motor.wheel(0.36, 0.3), pale))
+		_truck.add_child(_wheels[-1])
 	add_child(_truck)
 	_crate = _make_crate(accent, dark)
 	for i in LOAD:
@@ -134,9 +123,22 @@ func _ready() -> void:
 	Scenes.set_up(self)
 
 
+## One unit long, as the game stretches it: planks, a rail and lamps on the side.
+func _make_bed() -> ArrayMesh:
+	var it := Clay.new()
+	it.box(Vector3(0, BED - 0.05, 0), Vector3(1, 0.10, 1.66), 0.0, Color(0.42, 0.42, 0.42, 0.8))
+	it.box(Vector3(0, BED - 0.22, 0), Vector3(0.98, 0.14, 0.9), 0.0, Motor.METAL)
+	for side: float in [-1.0, 1.0]:
+		it.box(Vector3(0, BED - 0.06, side * 0.84), Vector3(1, 0.13, 0.05), 0.0, Motor.PAINT)
+		for i in 7:
+			it.box(Vector3((i - 3) * 0.155, BED - 0.06, side * 0.87), Vector3(0.012, 0.05, 0.02), 0.0, Motor.LAMP if i % 2 else Motor.BLACK)
+	return it.mesh()
+
+
 func _make_crate(paint: Material, dark: Material) -> Node3D:
 	var crate := Node3D.new()
-	crate.add_child(Ui.block(Vector3.ONE * CRATE, paint))
+	var ink: Color = paint.albedo_color
+	crate.add_child(Motor.node(Motor.container(CRATE, CRATE, -CRATE / 2.0, CRATE / 2.0, false), Motor.paint(ink.darkened(0.08))))
 	for side in [-1.0, 1.0]:
 		var slat := Ui.block(Vector3(CRATE * 0.78, 0.1, 0.04), dark)
 		slat.position = Vector3(0, side * 0.2, CRATE / 2.0)
@@ -402,6 +404,8 @@ func refresh() -> void:
 	_cab.position.x = half + 0.45
 	for i in 3:
 		_wheels[i].position = Vector3([-half * 0.7, half * 0.35, half + 0.4][i], 0.36, 0.75)
+	for wheel in _wheels:
+		wheel.rotation.z = -truck / 0.36
 	for i in LOAD:
 		_loaded[i].visible = i < placed.size()
 		if i < placed.size():

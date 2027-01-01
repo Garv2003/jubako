@@ -159,6 +159,7 @@ func _new_kick(side: int) -> void:
 	for figure: Figure in [_runner, _keeper]:
 		var who := side if figure == _runner else 1 - side
 		figure.wear(_tints[who], who == 1)
+		figure.keep(figure == _keeper)
 	refresh()
 
 

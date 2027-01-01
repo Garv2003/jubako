@@ -36,6 +36,7 @@ Every game: what it is, who can play, what it uses. Made from the code.
 
 ## Research
 - [[research/ten-games]] — what was changed in the first ten games, and why
+- [[research/words-for-real-looks]] — how to ask an AI helper for real looks, and what worked here
 - [[research/what-we-lack]] — what to improve next, in order, with sources
 
 ## Decisions

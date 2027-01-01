@@ -21,6 +21,7 @@ date: 2027-01-01
 - A flat game gets a camera and a place behind its drawing (`_behind`, `_from_above`).
 - The night: a Milky Way, cloud that is bright at its edges near the moon, windows in the accent colour, and water that mirrors the northern lights and, with `town`, the windows of a far shore.
 - The table is one flat shader without `TIME`: wood or cloth, a lamp, and the moon through a window. Nothing in it moves, so a calm game can still rest and save the battery. Do not add `TIME` to it.
+- Cars, lorries and football players are in `motor.gd`. The alpha of a corner says what it is made of (car paint, cloth, glass, metal, lamp), so a whole car is one mesh and one draw call. `Place.dress` leaves these paints alone.
 
 ## Cost
 
@@ -31,6 +32,7 @@ Flat games with a table take under 1 ms.
 
 - A mesh made with SurfaceTool needs `set_smooth_group(-1)` and `generate_normals()`, or its stone turns into stripes.
 - No moon where the player looks for something round: in Swing Out it looked like a peg, in Over the Net like the ball.
+- `Clay.loft()` must turn its corners clockwise and point its normals out. Look at a new body from close by: from far an inside-out one looks almost right.
 - Too many small stars look like a broken television, and sparks on water look like seeds in Chain Bloom. Keep both few.
 - White that was right without light burns out with it. `dress` makes it a little darker.
 - Cloud seen from above needs little contrast, or it looks like rock.

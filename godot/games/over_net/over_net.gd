@@ -312,10 +312,13 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(ball.x, 8), Vector2(ball.x - 18, 36), Vector2(ball.x + 18, 36)]), Color.WHITE)
 	else:
 		Shapes.disc(self, ball, BALL + 5.0, Color.BLACK)
-		Shapes.disc(self, ball, BALL, Color.WHITE)
+		Shapes.sphere(self, ball, BALL, Color.WHITE)
+		# The seams of a volleyball.
 		draw_set_transform(base + ball * by, ball.x * 0.02, Vector2(by, by))
-		draw_rect(Rect2(-BALL * 0.8, -3.5, BALL * 1.6, 7), Color.BLACK)
-		draw_rect(Rect2(-3.5, -BALL * 0.8, 7, BALL * 1.6), Color.BLACK)
+		for turn in 3:
+			var way := Vector2.from_angle(turn * TAU / 3.0)
+			draw_line(Vector2.ZERO, way * BALL * 0.97, Color(0.1, 0.1, 0.1), 3.5)
+			draw_arc(way.rotated(PI / 3.0) * BALL * 1.05, BALL * 0.62, way.angle() + PI / 3.0 + PI - 0.98, way.angle() + PI / 3.0 + PI + 0.98, 9, Color(0.1, 0.1, 0.1), 3.0)
 	draw_set_transform(base, 0.0, Vector2(by, by))
 	# Touches this side has left.
 	if hang <= 0.0 and rest <= 0.0:
@@ -335,13 +338,32 @@ func _man(who: int) -> void:
 	var by := _by()
 	var flat := sin(_squash[who] * PI) * 0.13
 	draw_set_transform(hud.fit(FIELD).position + (at + Vector2(0, MAN * flat)) * by, 0.0, Vector2(by * (1.0 + flat), by * (1.0 - flat)))
+	var ink := Ui.ACCENT if who == 0 else Color.WHITE
+	var ahead := 1.0 if who == 0 else -1.0
+	# Shoes, that stay on the ground a little longer than the body.
+	for foot: float in [-0.42, 0.42]:
+		Shapes.bar(self, Rect2(foot * MAN - 15.0 + ahead * 5.0, MAN - 11.0, 32.0, 17.0), 8.0, Color.BLACK)
+		Shapes.bar(self, Rect2(foot * MAN - 12.0 + ahead * 5.0, MAN - 8.0, 26.0, 11.0), 5.0, ink.darkened(0.45))
 	Shapes.disc(self, Vector2.ZERO, MAN + 4.0, Color.BLACK)
-	Shapes.disc(self, Vector2.ZERO, MAN, Ui.ACCENT if who == 0 else Color.WHITE)
+	Shapes.sphere(self, Vector2.ZERO, MAN, ink)
+	# A band round the head, and a black belt on the right one.
+	draw_arc(Vector2(0, MAN * 0.62), MAN * 1.32, -PI / 2.0 - 0.60, -PI / 2.0 + 0.60, 14, Color(0.95, 0.95, 0.95) if who == 0 else Color(0.12, 0.12, 0.12), 9.0)
 	if who == 1:
-		draw_rect(Rect2(-MAN * 0.9, 16, MAN * 1.8, 11), Color.BLACK)
-	var eye := Vector2(16.0 if who == 0 else -16.0, -18)
-	Shapes.disc(self, eye, 19.0, Color.BLACK)
-	Shapes.disc(self, eye + (ball - at).normalized() * 8.0, 8.0, Color.WHITE)
+		draw_arc(Vector2(0, -MAN * 0.9), MAN * 1.32, PI / 2.0 - 0.66, PI / 2.0 + 0.66, 14, Color(0.07, 0.07, 0.07), 10.0)
+	var eye := Vector2(18.0 * ahead, -10)
+	var gaze := (ball - at).normalized()
+	for far: float in [-1.0, 1.0]:
+		var spot := eye + Vector2(far * 13.0, 0)
+		Shapes.disc(self, spot, 14.5, Color(0.05, 0.05, 0.05))
+		Shapes.sphere(self, spot, 12.5, Color.WHITE)
+		Shapes.disc(self, spot + gaze * 5.5, 6.5, Color(0.03, 0.03, 0.03))
+		Shapes.disc(self, spot + gaze * 5.5 + Vector2(-2.2, -2.4), 2.0, Color.WHITE)
+	# Glad while the ball is far up, and open-mouthed when it comes near.
+	var mouth := eye + Vector2(0, 25)
+	if at.distance_to(ball) < MAN * 3.2:
+		Shapes.disc(self, mouth, 7.5, Color(0.05, 0.05, 0.05))
+	else:
+		draw_arc(mouth - Vector2(0, 5), 9.0, 0.35, PI - 0.35, 8, Color(0.05, 0.05, 0.05), 4.0)
 
 
 func _draw_score() -> void:

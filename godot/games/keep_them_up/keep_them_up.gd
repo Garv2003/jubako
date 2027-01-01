@@ -371,7 +371,7 @@ func _draw() -> void:
 			draw_rect(Rect2(ball.at - Vector2(15, 4), Vector2(30, 8)), Ui.ACCENT)
 			draw_rect(Rect2(ball.at - Vector2(4, 15), Vector2(8, 30)), Ui.ACCENT)
 		else:
-			Shapes.disc(self, ball.at, BALL, Color.WHITE)
+			Shapes.sphere(self, ball.at, BALL, Color.WHITE)
 			var turn := Vector2.from_angle(ball.at.x * 0.03)
 			draw_line(ball.at - turn * BALL * 0.9, ball.at + turn * BALL * 0.9, Color.BLACK, 6.0)
 	for sign in _signs:
@@ -396,33 +396,68 @@ func _draw_person() -> void:
 			lowest = ball
 	if not lowest.is_empty():
 		_look = _look.lerp((lowest.at - head).normalized() * 9.0, 0.2)
-	Shapes.bar(self, Rect2(head.x - 62.0, head.y + 74.0, 124.0, 110.0), 34.0, Color.WHITE)
+	# A striped shirt and dungarees in the colour.
+	var skin := Color(0.93, 0.93, 0.93)
+	var chest := Rect2(head.x - 62.0, head.y + 62.0, 124.0, 122.0)
+	Shapes.bar(self, chest.grow(5.0), 38.0, Color.BLACK)
+	Shapes.bar(self, chest, 34.0, Color(0.88, 0.88, 0.88))
+	for i in 3:
+		draw_rect(Rect2(chest.position.x + 3.0, chest.position.y + 22.0 + i * 20.0, chest.size.x - 6.0, 8.0), Color(0.2, 0.2, 0.2))
+	Shapes.bar(self, Rect2(head.x - 42.0, head.y + 104.0, 84.0, 80.0), 12.0, Ui.ACCENT)
+	draw_rect(Rect2(head.x + 18.0, head.y + 108.0, 22.0, 74.0), Color(0, 0, 0, 0.16))
+	Shapes.bar(self, Rect2(head.x - 20.0, head.y + 128.0, 40.0, 30.0), 7.0, Ui.ACCENT.darkened(0.25))
+	for side: float in [-1.0, 1.0]:
+		draw_line(Vector2(head.x + side * 33.0, head.y + 112.0), Vector2(head.x + side * 40.0, head.y + 66.0), Ui.ACCENT.darkened(0.12), 12.0)
+		Shapes.sphere(self, Vector2(head.x + side * 33.0, head.y + 114.0), 6.5, Color.WHITE)
 	for hand in 2:
 		var side := -1.0 if hand == 0 else 1.0
 		var palm := _hand_at[hand] + Vector2(0, BALL + 10.0 - _push[hand] * 34.0)
-		draw_line(head + Vector2(side * 48.0, 100.0), palm, Color.WHITE, 20.0)
+		# An arm with an elbow that hangs a little.
+		var from := head + Vector2(side * 50.0, 90.0)
+		var elbow := (from + palm) / 2.0 + Vector2(side * 4.0, 22.0)
+		for layer in [[30.0, Color.BLACK], [21.0, skin]]:
+			draw_polyline(PackedVector2Array([from, elbow, palm]), layer[1], layer[0])
+			for joint: Vector2 in [from, elbow]:
+				Shapes.disc(self, joint, layer[0] / 2.0, layer[1])
+		draw_line(from, from.lerp(elbow, 0.55), Color(0.2, 0.2, 0.2), 24.0)
+		draw_line(from, from.lerp(elbow, 0.45), Color(0.88, 0.88, 0.88), 24.0)
 		if shut[hand] > 0.0:
 			# A closed fist cannot catch.
 			Shapes.disc(self, palm, 25.0, Color.BLACK)
-			Shapes.disc(self, palm, 20.0, Ui.DIM)
+			Shapes.sphere(self, palm, 20.0, Ui.DIM)
 		else:
 			Shapes.bar(self, Rect2(palm.x - 50.0, palm.y - 15.0, 100.0, 30.0), 15.0, Color.BLACK)
-			Shapes.bar(self, Rect2(palm.x - 45.0, palm.y - 10.0, 90.0, 20.0), 10.0, Ui.ACCENT)
+			Shapes.bar(self, Rect2(palm.x - 45.0, palm.y - 10.0, 90.0, 20.0), 10.0, Ui.ACCENT.darkened(0.15))
+			Shapes.bar(self, Rect2(palm.x - 42.0, palm.y - 10.0, 84.0, 9.0), 4.5, Ui.ACCENT)
 			for end: float in [-37.0, 37.0]:
-				Shapes.disc(self, palm + Vector2(end, -9.0), 9.0, Ui.ACCENT)
+				Shapes.sphere(self, palm + Vector2(end, -9.0), 10.0, Ui.ACCENT)
+	for side: float in [-1.0, 1.0]:
+		Shapes.disc(self, head + Vector2(side * 65.0, 4.0), 18.0, Color.BLACK)
+		Shapes.sphere(self, head + Vector2(side * 65.0, 4.0), 13.0, skin)
 	Shapes.disc(self, head, 72.0, Color.BLACK)
-	Shapes.disc(self, head, 65.0, Color.WHITE)
+	Shapes.sphere(self, head, 65.0, Color.WHITE)
+	# A cap, a nose and warm cheeks.
+	var cap := PackedVector2Array()
+	for i in 17:
+		cap.append(head + Vector2.from_angle(PI + 0.42 + (PI - 0.84) * i / 16.0) * 67.0)
+	draw_colored_polygon(cap, Ui.ACCENT)
+	draw_line(cap[0] + Vector2(-6, 2), cap[-1] + Vector2(6, 2), Ui.ACCENT.darkened(0.3), 11.0)
+	Shapes.sphere(self, head + Vector2(0, -66), 9.0, Color.WHITE)
+	for side: float in [-1.0, 1.0]:
+		Shapes.disc(self, head + Vector2(side * 40.0, 14.0), 9.0, Color(Ui.ACCENT, 0.35))
+	Shapes.sphere(self, head + Vector2(0, 6) + _look * 0.6, 8.0, Color(0.86, 0.86, 0.86))
 	for side: float in [-23.0, 23.0]:
 		if _ouch > 0.0:
 			draw_line(head + Vector2(side - 9, -14), head + Vector2(side + 9, -2), Color.BLACK, 6.0)
 			draw_line(head + Vector2(side - 9, -2), head + Vector2(side + 9, -14), Color.BLACK, 6.0)
 		else:
-			Shapes.disc(self, head + Vector2(side, -8.0) + _look, 8.0, Color.BLACK)
+			Shapes.disc(self, head + Vector2(side, -8.0) + _look, 8.5, Color.BLACK)
+			Shapes.disc(self, head + Vector2(side - 2.5, -11.0) + _look, 2.6, Color.WHITE)
 	if _ouch > 0.0:
-		Shapes.disc(self, head + Vector2(0, 30), 11.0, Color.BLACK)
+		Shapes.disc(self, head + Vector2(0, 34), 11.0, Color.BLACK)
 	else:
 		var wide := 14.0 + minf(streak, 20) * 0.6
-		draw_arc(head + Vector2(0, 14), wide, 0.35, PI - 0.35, 10, Color.BLACK, 6.0)
+		draw_arc(head + Vector2(0, 18), wide, 0.35, PI - 0.35, 10, Color.BLACK, 6.0)
 
 
 func _draw_star(at: Vector2, size: float) -> void:

@@ -29,7 +29,9 @@ void fragment() {
 	float up = max(d.y, 0.0);
 	vec3 c = mix(low, high * mix(1.0, 0.25, up), 1.0 - exp(-up * 5.0));
 	// One star at most in each square of a grid on the ball.
-	vec2 at = vec2(atan(d.x, -d.z), d.y) * 46.0;
+	// Overhead the grid lies flat, or the stars there would be long streaks.
+	float round_it = atan(d.x, -d.z);
+	vec2 at = (d.y > 0.64 ? d.xz / d.y + 9.0 : vec2(round_it, d.y / length(d.xz))) * 46.0;
 	vec2 cell = floor(at);
 	float pick = dice(cell);
 	vec2 off = vec2(dice(cell + 7.1), dice(cell + 3.7)) * 0.7 + 0.15;
@@ -60,7 +62,7 @@ void fragment() {
 	c = mix(c, vec3(0.045 + 0.13 * by_moon + rim * (0.02 + 0.30 * by_moon)), puff * 0.85);
 	if (lights.r + lights.g + lights.b > 0.0) {
 		// Curtains: bright at the lower edge, streaks that reach up.
-		float a = at.x / 46.0;
+		float a = round_it;
 		float fold = texture(relief, vec2(a * 0.16 + TIME * 0.002, 0.3)).a;
 		float foot = 0.10 + fold * 0.16;
 		float ray = texture(relief, vec2(a * 0.9 + fold * 0.6 + TIME * 0.004, 0.7)).a;

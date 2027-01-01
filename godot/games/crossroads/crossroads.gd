@@ -5,6 +5,7 @@ extends Node2D
 
 signal exit_requested
 
+const Motor := preload("res://shared/stage/motor.gd")
 const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
@@ -366,10 +367,5 @@ func _draw_car(car: Dictionary, unit: float) -> void:
 	var long := LONG * unit * (1.05 if car.van else 0.92)
 	var wide := LANE * 1.25 * unit
 	draw_set_transform(place(spot(car.road, car.at)), way.angle())
-	draw_rect(Rect2(-long / 2.0 - 4.0, -wide / 2.0 - 4.0, long + 8.0, wide + 8.0), Color.BLACK)
-	draw_rect(Rect2(-long / 2.0, -wide / 2.0, long, wide), Ui.ACCENT if car.van else Color.WHITE)
-	draw_rect(Rect2(long * 0.12, -wide * 0.36, long * 0.16, wide * 0.72), Color.BLACK)
-	if car.van:
-		draw_rect(Rect2(-long * 0.32, -4.0, long * 0.34, 8.0), Color.BLACK)
-		draw_rect(Rect2(-long * 0.15 - 4.0, -long * 0.17, 8.0, long * 0.34), Color.BLACK)
+	Motor.flat(self, long, wide, Ui.ACCENT if car.van else Color(0.92, 0.92, 0.92), car.van)
 	draw_set_transform(Vector2.ZERO)

@@ -5,6 +5,7 @@ extends Node3D
 
 signal exit_requested
 
+const Motor := preload("res://shared/stage/motor.gd")
 const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
@@ -78,20 +79,22 @@ func _ready() -> void:
 	add_child(_things)
 	add_child(_bay)
 	# Both point along x, with the hitch at zero.
-	_put(_truck, Vector3(2.1, 0.22, 0.9), Vector3(0.7, 0.34, 0), _grey)
-	_put(_truck, Vector3(1.0, 0.95, 1.0), Vector3(1.22, 0.9, 0), _accent)
-	_put(_truck, Vector3(0.06, 0.4, 0.86), Vector3(1.73, 1.08, 0), _black)
-	_put(_truck, Vector3(0.5, 0.06, 0.8), Vector3(1.3, 1.38, 0), _black)
-	for side in [-1.0, 1.0]:
-		_put(_truck, Vector3(0.5, 0.5, 0.2), Vector3(0, 0.25, side * 0.45), _dark)
-		_front.append(_put(_truck, Vector3(0.5, 0.5, 0.2), Vector3(Rig.BASE, 0.25, side * 0.48), _dark))
-	_put(_trailer, Vector3(2.6, 0.2, 0.96), Vector3(-1.75, 0.45, 0), _grey)
-	_put(_trailer, Vector3(2.5, 0.75, 1.0), Vector3(-1.8, 0.95, 0), _white)
-	_put(_trailer, Vector3(0.9, 0.1, 0.16), Vector3(-0.35, 0.42, 0), _grey)
-	_put(_trailer, Vector3(0.12, 0.05, 0.9), Vector3(-2.75, 1.35, 0), _black)
-	_put(_trailer, Vector3(1.4, 0.05, 0.12), Vector3(-1.9, 1.35, 0), _black)
-	for side in [-1.0, 1.0]:
-		_put(_trailer, Vector3(0.5, 0.5, 0.2), Vector3(-Rig.TAIL, 0.25, side * 0.46), _dark)
+	var paint := Motor.paint(Ui.ACCENT)
+	var pale := Motor.paint(Color(0.86, 0.86, 0.86))
+	_truck.add_child(Motor.node(Motor.frame(-0.35, 1.7, 0.9, 0.34), paint))
+	_truck.add_child(Motor.node(Motor.cab(1.0, 1.0, 0.30, 1.30), paint, Vector3(1.22, 0, 0)))
+	_truck.add_child(Motor.beams(2.6, 0.66, 0.26))
+	_truck.get_child(-1).position = Vector3(1.75, 0.03, 0)
+	_trailer.add_child(Motor.node(Motor.frame(-2.9, -0.1, 0.9, 0.42), pale))
+	_trailer.add_child(Motor.node(Motor.container(2.55, 1.0, 0.55, 1.33), pale, Vector3(-1.8, 0, 0)))
+	var tyre := Motor.wheel(0.26, 0.2)
+	for side: float in [-1.0, 1.0]:
+		for x: float in [-0.18, 0.36]:
+			_truck.add_child(Motor.node(tyre, paint, Vector3(x, 0.26, side * 0.43)))
+		_front.append(Motor.node(tyre, paint, Vector3(Rig.BASE, 0.26, side * 0.47)))
+		_truck.add_child(_front[-1])
+		for x: float in [-0.27, 0.27]:
+			_trailer.add_child(Motor.node(tyre, pale, Vector3(x - Rig.TAIL, 0.26, side * 0.44)))
 	add_child(_truck)
 	add_child(_trailer)
 	_dots.multimesh = MultiMesh.new()
@@ -155,10 +158,12 @@ func _build_yard() -> void:
 			_put(node, Vector3(0.5, 0.02, 0.12), Vector3(0, 0.82, 0), _black)
 			_put(node, Vector3(0.12, 0.02, 0.5), Vector3(0, 0.82, 0), _black)
 		else:
-			_put(node, Vector3(block.size.x, 0.9, block.size.y), Vector3(0, 0.75, 0), _grey)
-			_put(node, Vector3(0.45, 0.3, 1.02), Vector3(-0.8, 0.15, 0), _dark)
-			for i in 3:
-				_put(node, Vector3(0.08, 0.02, 0.8), Vector3(i - 1.0, 1.21, 0), _dark)
+			# A trailer somebody left here.
+			var paint := Motor.paint(Color(0.5, 0.5, 0.5))
+			node.add_child(Motor.node(Motor.container(block.size.x, block.size.y, 0.48, 1.2), paint))
+			for side: float in [-1.0, 1.0]:
+				for x: float in [0.2, 0.34]:
+					node.add_child(Motor.node(Motor.wheel(0.24, 0.18), paint, Vector3(-block.size.x * x * 1.0, 0.24, side * (block.size.y / 2.0 - 0.1))))
 		_things.add_child(node)
 	_bay.position = Vector3(yard.bay.x, 0, yard.bay.y)
 	_bay.rotation.y = -yard.turn

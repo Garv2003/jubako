@@ -181,6 +181,45 @@ func jewel(at: Vector3, half: Vector3, color: Color) -> void:
 			_order.append_array([first, first + 1, first + 2] if up > 0.0 else [first, first + 2, first + 1])
 
 
+## A smooth body drawn through cross-sections along x, each [x, half width,
+## lowest, highest]. `square` is 2 for round ones and 8 for boxes with soft edges.
+func loft(sections: Array, square: float, color: Color, turn := Basis.IDENTITY) -> void:
+	const ROUND := 24
+	var rows: Array[PackedVector3Array] = []
+	for one: Array in sections:
+		var row := PackedVector3Array()
+		for k in ROUND:
+			var way := Vector2.from_angle(TAU * (k + 0.5) / ROUND)
+			row.append(Vector3(one[0], (one[2] + one[3]) / 2.0 + signf(way.y) * pow(absf(way.y), 2.0 / square) * (one[3] - one[2]) / 2.0,
+					signf(way.x) * pow(absf(way.x), 2.0 / square) * one[1]))
+		rows.append(row)
+	var first := _points.size()
+	for i in rows.size():
+		var before := rows[maxi(i - 1, 0)]
+		var after := rows[mini(i + 1, rows.size() - 1)]
+		for k in ROUND:
+			var along := after[k] - before[k]
+			var round_it := rows[i][(k + 1) % ROUND] - rows[i][(k + ROUND - 1) % ROUND]
+			_points.append(turn * rows[i][k])
+			_normals.append((turn * along.cross(round_it)).normalized())
+			_inks.append(color)
+	# The corners go the way Godot wants: clockwise seen from outside.
+	for i in rows.size() - 1:
+		for k in ROUND:
+			var a := first + i * ROUND + k
+			var b := first + i * ROUND + (k + 1) % ROUND
+			_order.append_array([a, b, a + ROUND, b, b + ROUND, a + ROUND])
+	for end in 2:
+		var row := rows[0 if end == 0 else -1]
+		var start := _points.size()
+		for k in ROUND:
+			_points.append(turn * row[k])
+			_normals.append(turn * (Vector3.LEFT if end == 0 else Vector3.RIGHT))
+			_inks.append(color)
+		for k in range(1, ROUND - 1):
+			_order.append_array([start, start + k + 1, start + k] if end == 0 else [start, start + k, start + k + 1])
+
+
 func mesh() -> ArrayMesh:
 	return _made(_points, _normals, _inks, _order)
 

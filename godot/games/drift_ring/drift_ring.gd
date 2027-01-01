@@ -5,6 +5,7 @@ extends Node3D
 
 signal exit_requested
 
+const Motor := preload("res://shared/stage/motor.gd")
 const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
@@ -98,31 +99,25 @@ func _ready() -> void:
 	Scenes.set_up(self)
 
 
-## One is a wedge with a pointed nose, the other a white box with a black roof.
+## One is a low sports car in the colour, the other a white one with a black belt.
 func _add_car(side: int) -> void:
 	var car := Node3D.new()
 	var body := Node3D.new()
-	var black := Ui.paint(Color.BLACK)
-	var paint := Ui.paint(Ui.ACCENT if side == 0 else Color.WHITE)
-	body.add_child(Ui.block(Vector3(0.62, 0.04, 1.02), black))
-	if side == 0:
-		var wedge := MeshInstance3D.new()
-		wedge.mesh = PrismMesh.new()
-		wedge.mesh.size = Vector3(0.5, 0.98, 0.2)
-		wedge.rotation.x = -PI / 2.0
-		wedge.position = Vector3(0, 0.12, -0.06)
-		wedge.material_override = paint
-		body.add_child(wedge)
-		var tail := Ui.block(Vector3(0.5, 0.2, 0.4), paint)
-		tail.position = Vector3(0, 0.12, 0.24)
-		body.add_child(tail)
-	else:
-		var box := Ui.block(Vector3(0.46, 0.2, 0.86), paint)
-		box.position.y = 0.12
-		body.add_child(box)
-		var roof := Ui.block(Vector3(0.26, 0.05, 0.36), black)
-		roof.position = Vector3(0, 0.23, 0.05)
-		body.add_child(roof)
+	var paint := Motor.paint(Ui.ACCENT if side == 0 else Color(0.9, 0.9, 0.9))
+	# The model looks along x, and a car here along -z.
+	var model := Node3D.new()
+	model.rotation.y = PI / 2.0
+	model.scale = Vector3.ONE * 1.08
+	body.add_child(model)
+	model.add_child(Motor.node(Motor.racer(), paint))
+	for x: float in [-0.30, 0.28]:
+		for z: float in [-0.215, 0.215]:
+			model.add_child(Motor.node(Motor.wheel(0.10, 0.075), paint, Vector3(x, 0.10, z)))
+	if side == 1:
+		model.add_child(Ui.block(Vector3(0.10, 0.012, 0.30), Ui.paint(Color.BLACK)))
+		model.get_child(-1).position = Vector3(-0.10, 0.335, 0)
+	model.add_child(Motor.beams(1.7, 0.30, 0.30))
+	model.get_child(-1).position = Vector3(0.48, 0.02, 0)
 	car.add_child(body)
 	add_child(car)
 	_nodes.append(car)

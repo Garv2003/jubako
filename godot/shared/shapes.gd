@@ -9,6 +9,7 @@ const HALF := SIZE / 2.0
 const MARGIN := 2.0  # clear pixels round the shape, so its edge stays smooth
 
 static var _made := {}
+static var _round: Texture2D
 
 
 static func prepare(canvas: CanvasItem) -> void:
@@ -17,6 +18,29 @@ static func prepare(canvas: CanvasItem) -> void:
 
 static func disc(canvas: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
 	_draw(canvas, _picture(1.0, 1.0), at, radius, color)
+
+
+## A disc with the light of a lamp at the upper left on it, so it looks round.
+static func sphere(canvas: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
+	if _round == null:
+		_round = _lit_picture()
+	_draw(canvas, _round, at, radius, color)
+
+
+static func _lit_picture() -> Texture2D:
+	var image := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	var lamp := Vector3(-0.45, -0.62, 0.64).normalized()
+	for y in SIZE:
+		for x in SIZE:
+			var p := (Vector2(x + 0.5, y + 0.5) - Vector2(HALF, HALF)) / (HALF - MARGIN)
+			var far := p.length()
+			var deep := sqrt(maxf(0.0, 1.0 - far * far))
+			var light := maxf(0.0, Vector3(p.x, p.y, deep).dot(lamp))
+			# Dark at the far side, with a little light from the ground at its rim.
+			var tone := 0.36 + 0.64 * smoothstep(0.0, 0.85, light) + 0.16 * smoothstep(0.75, 1.0, far) * maxf(0.0, p.y)
+			image.set_pixel(x, y, Color(tone, tone, tone, clampf((1.0 - far) * (HALF - MARGIN) + 0.5, 0.0, 1.0)))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 ## A ring with the given outer radius. `thick` is the share of it that is

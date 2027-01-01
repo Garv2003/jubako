@@ -46,3 +46,6 @@ All 200 games. Scores are written safely too. See [[decisions/0009-carry-on]].
 
 ## [2027-01-01] phase | 0.11.0: a better night, and places for 46 more flat games
 Boards and cards lie on a table at night. See [[decisions/0008-places-made-by-code]].
+
+## [2027-01-01] phase | 0.12.0: real cars, lorries, football players and shaded flat characters
+Back It Up, Drift Ring, Swing Load, Spot Kick, Crossroads, Over the Net, Keep Them Up. See [[research/words-for-real-looks]].

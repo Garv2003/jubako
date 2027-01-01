@@ -1,6 +1,6 @@
 ---
 title: Log
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Log
@@ -16,3 +16,6 @@ See [[decisions/0001-godot-replaces-react-native]], [[decisions/0002-own-android
 
 ## [2026-12-30] phase | React Native app removed
 Phase 1 of `docs/plan.md`: React Native source, Expo and Yarn config, old assets, scripts, changelog, `verify.yml` and its doc removed. `godot/` unchanged.
+
+## [2027-01-01] phase | 0.3.0: characters and a hand that shows how to play
+First ten games: maze, munch_maze, soft_shoes, shove, long_tail, ski_line, bus_queue, picture_belt, feel_your_way, thick_of_it. Every quiet game now answers taps that do nothing.

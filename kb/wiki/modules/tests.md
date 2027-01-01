@@ -2,7 +2,7 @@
 title: Check tools
 path: godot/tests/
 status: run.gd in CI; the rest run by hand
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Check tools
@@ -25,6 +25,8 @@ process at a time.
 | `pass_bot.gd`, `guest.gd`, `watch.gd` | Party games that pass the device: pace, leaks of secrets, cut-off text. |
 | `night.gd` | Every Party night game starts with the right people and says who won. |
 | `ui.gd` | Buttons big enough and named, focus kept in pop-ups, Esc and Back. |
+| `help.gd` (window) | The hand comes when it should, stays on the screen and goes at a touch; empty taps get an answer. |
+| `fingers.gd` (window) | Plays games through the real app with touches only; finds games that do not react. |
 | `drag.gd` | Real mouse and finger drags on the home screen. |
 | `screens.gd` | The app on many screen sizes; nothing sticks out. |
 | `listen.gd` | Loudness, clicks, tuning, what a phone speaker can play. |

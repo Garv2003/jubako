@@ -2,7 +2,7 @@
 title: Shared kit
 path: godot/shared/
 status: stable; games must not edit or copy it
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Shared kit
@@ -13,7 +13,8 @@ it. The full contract is in `docs/making-games.md` ("The shared kit").
 | Area | Files |
 |---|---|
 | HUD, pause, scores, cues, effects | `hud.gd`, `fx.gd`, `sfx.gd`, `marks.gd`, `star_row.gd`, `tip.gd` |
-| Look and drawing | `ui.gd` (accent, labels, buttons, 3D helpers), `shapes.gd` (cheap discs, rings, tiles), `sketch.gd`, `mascot.gd`, `splash.gd` |
+| Look and drawing | `ui.gd` (accent, labels, buttons, 3D helpers), `shapes.gd` (cheap discs, rings, tiles), `sketch.gd`, `figures.gd` (characters), `mascot.gd`, `splash.gd` |
+| Showing how to play | `ghost.gd`: a hand that plays the first move, for games with `show_how()`; shown at the first go, after two losses, and after two taps that did nothing |
 | Input | `tilt.gd` (steering), `grid_input.gd` (boards and swipes), `aim.gd` / `fine_aim.gd` (slingshot shots), `walk_stick.gd` (one-finger walking), `letter_keys.gd` |
 | Saved data | `save.gd` (best scores only go up), `settings.gd`, `quality.gd` |
 | People round one device | `seats.gd` (one to four, a corner and button each), `people.gd`, `pass.gd`, `chairs.gd`, `page.gd`, `turned.gd`, `thumb.gd` (human-like presses for computer players) |

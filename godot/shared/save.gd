@@ -2,6 +2,8 @@ extends RefCounted
 ## Best result per game, kept on the phone.
 
 static var path := "user://scores.cfg"
+## Bests to go by instead of the own ones, while a game of another phone opens.
+static var pretend := {}
 
 
 ## The whole file. One that cannot be read is replaced by the copy from before.
@@ -25,6 +27,8 @@ static func write(file: ConfigFile) -> void:
 
 
 static func best(game: String) -> int:
+	if pretend.has(game):
+		return pretend[game]
 	return read().get_value("best", game, 0)
 
 

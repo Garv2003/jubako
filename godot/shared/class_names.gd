@@ -19,7 +19,7 @@ static func name_of(script: Script) -> String:
 
 static func script_of(name: String) -> Script:
 	var parts := name.split("::")
-	if not parts[0].begins_with("res://") or not ResourceLoader.exists(parts[0]):
+	if not (parts[0].begins_with("res://games/") or parts[0].begins_with("res://shared/")) or ".." in parts[0] or not ResourceLoader.exists(parts[0]):
 		return null
 	var found: Script = load(parts[0])
 	return found if parts.size() == 1 else found.get_script_constant_map().get(parts[1]) as Script

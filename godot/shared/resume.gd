@@ -172,7 +172,10 @@ class Writer:
 				return Callable()
 			var of: Variant = value(what.m, now.get_object() if now is Callable else null, name)
 			var bound: Variant = value(what.b, null, name)
-			return Callable(of, what.f).bindv(bound) if of is Object else Callable()
+			# Only functions of our own code: this may have come from another phone.
+			if not of is Object or of.get_script() == null or not of.get_script().get_script_method_list().any(func(one: Dictionary) -> bool: return one.name == what.f):
+				return Callable()
+			return Callable(of, what.f).bindv(bound)
 		if what.has("g"):
 			var random: RandomNumberGenerator = now if now is RandomNumberGenerator else RandomNumberGenerator.new()
 			random.seed = what.g[0]

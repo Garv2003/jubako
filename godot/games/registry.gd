@@ -38,6 +38,24 @@ const LONG := ["ludo", "chess", "quick_tables", "kingmaker", "long_way_round", "
 	"spare_rooms", "winding_words", "hot_merge", "drop_and_double",
 	"held_high", "word_by_word", "best_to_worst", "line_up", "add_a_beat", "say_and_pass"]
 
+## Games that phones on one Wi-Fi can play at the same time: for one person, and
+## with a score or a level to clear at the end.
+const RACE := [
+	"row_drop", "munch_maze", "brick_breaker", "bubble_shooter", "word_search", "maze", "sinkhole",
+	"downdraft", "tunnel_turn", "ski_line", "low_pass", "long_hop", "stack", "overunder", "knife_edge",
+	"two_step", "loose_orbit", "swing_out", "brick_echo", "dial_in", "deep_line", "ricochet", "short_putt",
+	"bank_shot", "ten_down", "skipstone", "catch_rain", "all_white", "tip_over", "full_coat", "snug_fit",
+	"safe_steps", "way_out", "black_ice", "leakproof", "shove", "even_odds", "hot_merge", "inkling",
+	"island_hop", "six_pack", "drop_and_double", "one_crown", "weigh_up", "one_fence", "see_three",
+	"all_four", "long_tail", "gathering_snow", "into_wind", "back_it_up", "thick_of_it", "feel_your_way",
+	"soft_shoes", "last_peg", "patience", "twenty_ones", "up_down", "pocket_dice", "free_tiles",
+	"deck_of_trouble", "spare_rooms", "blackout", "ghost_step", "shifty_pairs", "what_changed", "follow_that",
+	"copy_tune", "back_to_door", "turntable", "one_more_room", "pour_over", "arrow_tangle", "right_door",
+	"picture_belt", "bus_queue", "short_lines", "stand_guard", "from_here", "one_letter", "winding_words",
+	"secret_letters", "four_groups", "one_lies", "join_pairs", "loose_knots", "turn_the_room", "fold_flat",
+	"even_split", "three_of_me", "walk_through", "take_them_all", "little_island", "odd_shape",
+	"two_flippers", "soft_landing", "heavy_feather", "swing_load", "lift_duty", "keep_them_up", "chain_bloom"]
+
 ## Not for a party night: all win or lose together, or nobody wins at all.
 const NO_NIGHT := ["long_rope", "table_lift", "one_way_each", "crossroads", "three_part_beast", "line_up", "two_ends"]
 

@@ -5,6 +5,7 @@ extends CanvasLayer
 
 signal chosen(id: String)
 signal night
+signal together
 
 const Ui := preload("res://shared/ui.gd")
 const Going := preload("res://shared/going.gd")
@@ -77,6 +78,7 @@ var _hero_back := ColorRect.new()
 var _doors := GridContainer.new()
 var _party: Button  # leads to a party night
 var _party_line := Ui.label("", 28)
+var _near: Button  # leads to playing together
 var _surprise: Button
 var _lately := VBoxContainer.new()
 var _lately_title := Ui.label("", 44)
@@ -268,31 +270,47 @@ func _make_doors() -> void:
 			on.draw_style_box(Ui.box([Color("ff8552"), Color("ffc83d"), Color("5cc8ff")][i], Color.BLACK, 4, 8), Rect2(-18, -25, 36, 50))
 		on.draw_set_transform(Vector2.ZERO))
 	_surprise.pressed.connect(_open_picker.bind(_surprise))
+	var phones := Color("5cc8ff")
+	_near = _door("Play together", Ui.label("Every phone on one Wi-Fi", 28), phones, func(on: Control) -> void:
+		for i in 3:
+			on.draw_style_box(Ui.box(Color.BLACK, Color.BLACK, 0, 9), Rect2(4 + i * 50, 4, 34, 56))
+			on.draw_style_box(Ui.box(phones, phones, 0, 4), Rect2(9 + i * 50, 11, 24, 38)), _list)
+	_near.pressed.connect(func() -> void:
+		_opener = _near
+		_sfx.play("open")
+		together.emit())
 	_tell_party()
 
 
-func _door(title: String, line: Label, tint: Color, sign: Callable) -> Button:
+func _door(title: String, line: Label, tint: Color, sign: Callable, alone: Container = null) -> Button:
 	var door := Ui.button("")
 	for state in ["normal", "hover", "pressed"]:
 		door.add_theme_stylebox_override(state, Ui.box(tint.darkened(0.12) if state == "pressed" else tint, tint, 0, 30))
-	door.custom_minimum_size = Vector2(200, 202)
+	door.custom_minimum_size = Vector2(200, 202 if alone == null else 132)
 	door.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	door.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	door.mouse_filter = Control.MOUSE_FILTER_PASS
 	door.accessibility_name = title
-	_doors.add_child(door)
-	var words := VBoxContainer.new()
-	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, PAD)
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_theme_constant_override("separation", -2)
-	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	door.add_child(words)
+	(_doors if alone == null else alone).add_child(door)
+	# With a row of its own the picture stands beside the words.
+	var row: BoxContainer = VBoxContainer.new() if alone == null else HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, PAD)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER if alone == null else BoxContainer.ALIGNMENT_BEGIN
+	row.add_theme_constant_override("separation", -2 if alone == null else 28)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	door.add_child(row)
 	var picture := Control.new()
-	picture.custom_minimum_size.y = 66
+	picture.custom_minimum_size = Vector2(0 if alone == null else 142, 66)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Shapes.prepare(picture)
 	picture.draw.connect(func() -> void: sign.call(picture))
-	words.add_child(picture)
+	row.add_child(picture)
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", -2)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(words)
 	for text in [Ui.label(title, 46), line]:
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		text.add_theme_color_override("font_color", Color.BLACK)

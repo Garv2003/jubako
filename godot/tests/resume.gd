@@ -40,7 +40,7 @@ func _run() -> void:
 	t.tree = self
 	var bad := _files(t)
 	for id in ids:
-		var wrong := ""
+		var wrong := _race(id) if id in Registry.RACE else ""
 		for again in [false, true]:
 			if wrong == "":
 				wrong = _check(t, id, again)
@@ -93,6 +93,27 @@ func _files(t: Kit) -> int:
 		bad += 1
 		print("FAIL scores are lost with a broken file")
 	return bad
+
+
+## The start of a game from a phone that is further, on one that never played it.
+func _race(id: String) -> String:
+	Save.wipe()
+	Save.submit(id, 7)
+	var one: Node = load(Registry.script_path(id)).new()
+	root.add_child(one)
+	var kept: Dictionary = bytes_to_var(var_to_bytes(Resume.take(one)))
+	Save.wipe()
+	Save.pretend = {id: 7}
+	Hud.start_random = kept.deal.get("random", [])
+	var two: Node = load(Registry.script_path(id)).new()
+	root.add_child(two)
+	var wrong := Resume.put(two, kept)
+	Save.pretend = {}
+	if wrong == "":
+		wrong = _differ(one, two)
+	one.free()
+	two.free()
+	return "" if wrong == "" else "from another phone: " + wrong
 
 
 func _check(t: Kit, id: String, again: bool) -> String:
@@ -181,7 +202,7 @@ func _differ(one: Node, two: Node) -> String:
 	var a := Resume.take(one)
 	var b := Resume.take(two)
 	for name: String in a.vars:
-		if name in CLOCK:
+		if name in CLOCK or name == "_moving" and a.id in ["shove", "see_three"]:  # only asks to be drawn again
 			continue
 		var x := var_to_str(_bare(a.vars[name]))
 		var y := var_to_str(_bare(b.vars.get(name)))

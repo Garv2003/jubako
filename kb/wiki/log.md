@@ -40,3 +40,6 @@ Snow mountains, sea, city, stadium, forest and sky behind 43 games, next to the 
 
 ## [2027-01-01] phase | 0.9.0: carry on with an unfinished game
 All 200 games. Scores are written safely too. See [[decisions/0009-carry-on]].
+
+## [2027-01-01] phase | 0.10.0: play together on one Wi-Fi or hotspot
+101 games, up to ten phones. See [[decisions/0010-play-together]].

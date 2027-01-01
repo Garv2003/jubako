@@ -15,6 +15,7 @@ const Fx := preload("res://shared/fx.gd")
 const Sheet := preload("res://shared/sheet.gd")
 const Mascot := preload("res://shared/mascot.gd")
 const Going := preload("res://shared/going.gd")
+const Room := preload("res://shared/room.gd")
 const Resume := preload("res://shared/resume.gd")
 const Ghost := preload("res://shared/ghost.gd")
 
@@ -157,6 +158,8 @@ func fit(proportions: Vector2) -> Rect2:
 func score(value: Variant) -> void:
 	_asked = 0.0
 	message.text = str(value)
+	if Room.racing and value is int:
+		Room.now.live(value)
 	message.pivot_offset = message.size / 2.0
 	message.scale = Vector2(1.18, 1.18)
 	create_tween().tween_property(message, "scale", Vector2.ONE, 0.14)
@@ -208,6 +211,8 @@ func finish(value: int, headline := "") -> void:
 	var top := Save.submit(id, value)
 	var record := value > before
 	_lost(not record)
+	if Room.racing:
+		Room.now.ended(Room.SCORE, value)
 	play("win" if record else "bad")
 	buzz(60)
 	if headline == "":
@@ -232,7 +237,10 @@ func finish_match(headline: String, detail := "", lost := false) -> void:
 ## Ends a level. `level` is saved as the highest one cleared; the game deals the
 ## following level when `next` fires.
 func cleared(level: int, headline := "CLEARED", detail := "") -> void:
-	Save.submit(id, level)
+	if Room.racing:  # the level of another phone is not reached on this one
+		Room.now.ended(Room.CLEARED)
+	else:
+		Save.submit(id, level)
 	play("win")
 	buzz(30)
 	_open_panel(headline, "", detail, [["NEXT", next.emit], ["AGAIN", retry.emit]], LOOK_BACK, Mascot.Mood.BEAMING)
@@ -270,7 +278,7 @@ func pause(headline := "PAUSED") -> void:
 	_panel.dismissed.connect(_choose.bind(Callable()))
 	get_tree().paused = true
 	# After pausing, which lifts every finger.
-	if _lasted > Going.SHORTEST and not Night.on:
+	if _lasted > Going.SHORTEST and not Night.on and not Room.racing:
 		Going.keep(_game)
 
 
@@ -306,7 +314,7 @@ func _open_panel(headline: String, big: String, detail: String, choices: Array, 
 	if detail != "":
 		_panel.text(Ui.sentence(detail), 32, 0.8)
 	var all := choices + [["MENU", back.emit]]
-	if Night.on:
+	if Night.on or Room.racing:
 		Night.ended = not switches
 		all = choices + [["LEAVE GAME", back.emit]] if switches else [["GO ON", back.emit]]
 	var ready_choices := all.map(func(choice: Array) -> Array:

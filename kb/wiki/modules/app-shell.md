@@ -13,6 +13,7 @@ updated: 2026-12-30
 | `main.gd` | Shows the menu, opens one game at a time (`open_game`, `close_game`), handles Back, and fits the window on phones, tablets and desktops. Opens and closes Party night. |
 | `menu.gd` | Home screen: the game to go on with, two other ways to start ("Pick for me" and Party night), one sideways row of cards per tray, "played lately" and untried games. A tray opens as its own page in its colour. Filters by players and length. |
 | `party_night.gd` | Say who is there, play several games in a row, tap who won, see who wins the night. State lives in `shared/night.gd`. |
+| `together.gd` | Play together: open or join a room on one Wi-Fi, pick games, see who wins. The talking is in `shared/room.gd`. See [[decisions/0010-play-together]]. |
 
 A game is a scene script in `games/<id>/`; the shell knows games only through
 [[modules/games-registry]]. Games talk back with `signal exit_requested`.

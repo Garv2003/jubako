@@ -6,6 +6,10 @@ const Going := preload("res://shared/going.gd")
 const Resume := preload("res://shared/resume.gd")
 const Hud := preload("res://shared/hud.gd")
 const Menu := preload("res://menu.gd")
+const Together := preload("res://together.gd")
+const Save := preload("res://shared/save.gd")
+const Room := preload("res://shared/room.gd")
+const Countdown := preload("res://shared/countdown.gd")
 const PartyNight := preload("res://party_night.gd")
 const Desk := preload("res://shared/desk.gd")
 const Night := preload("res://shared/night.gd")
@@ -22,6 +26,7 @@ const WIDE := Vector2i(960, 1280)  # play area used in landscape windows
 
 var _menu := Menu.new()
 var _night: PartyNight  # while it is on the screen, or a game of it is
+var _together: Together  # the same
 var _quality := Quality.new()
 var _game: Node
 var _curtain := CanvasLayer.new()
@@ -42,6 +47,7 @@ func _ready() -> void:
 	_fit_window()
 	_menu.chosen.connect(open_game)
 	_menu.night.connect(open_night)
+	_menu.together.connect(open_together)
 	add_child(_menu)
 	_curtain.layer = 10
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,11 +90,12 @@ func _fit_window() -> void:
 
 
 func _next_of_list() -> void:
-	if not _list.is_empty() and _game == null and _night == null:
+	if not _list.is_empty() and _game == null and _night == null and _together == null:
 		open_game(_list.pop_front())
 
 
-func open_game(id: String) -> void:
+## `start` is the game as another phone dealt it.
+func open_game(id: String, start := {}) -> void:
 	if _game != null:
 		return
 	var group: Array = Registry.GROUPS[Registry.entry(id)[2]]
@@ -97,18 +104,42 @@ func open_game(id: String) -> void:
 	_rest_menu(true)
 	if _night != null:
 		_night.rest(true)
-	var kept := {} if _night != null else Going.pull(id)
+	if _together != null:
+		_together.rest(true)
+	var kept: Dictionary = start if _together != null else {} if _night != null else Going.pull(id)
+	if kept.has("best"):
+		Save.pretend = {id: kept.best}
 	_start(id, kept)
 	if not kept.is_empty():
 		var wrong := Resume.put(_game, kept)
+		Save.pretend = {}
 		if wrong == "":
-			_game.hud.carry_on()
+			if _together == null:
+				_game.hud.carry_on()
+		elif _together != null:
+			push_warning("%s cannot be played together: %s" % [id, wrong])
+			close_game()
+			return
 		else:
 			push_warning("%s starts afresh: %s" % [id, wrong])
 			_game.free()
 			_start(id, {})
 	_quality.set_playing(true, Registry.calm(id))
+	if _together != null:
+		if _together.room.hosting and _together.room.start(_game).is_empty():
+			close_game()
+			return
+		_count_in()
 	_lift_curtain()
+
+
+func _count_in() -> void:
+	var count := Countdown.new()
+	_game.add_child(count)
+	var hud: Node = _game.hud
+	count.run(func() -> void:
+		if not hud.is_open():
+			get_tree().paused = false)
 
 
 func _start(id: String, kept: Dictionary) -> void:
@@ -138,6 +169,8 @@ func close_game() -> void:
 	if _game == null:
 		return
 	get_tree().paused = false
+	if Room.racing:  # unless it came to its end before
+		Room.now.ended(Room.LOST)
 	_game.queue_free()
 	_game = null
 	_quality.set_playing(false)
@@ -146,6 +179,9 @@ func close_game() -> void:
 	if _night != null:
 		_night.rest(false)
 		_night.back_from_game()
+	elif _together != null:
+		_together.rest(false)
+		_together.back_from_game()
 	else:
 		_rest_menu(false)
 		if not _list.is_empty():
@@ -159,8 +195,25 @@ func _rest_menu(away: bool) -> void:
 		_menu.refresh()
 
 
+func open_together() -> void:
+	if _game != null or _night != null or _together != null:
+		return
+	_rest_menu(true)
+	_together = Together.new()
+	_together.chosen.connect(open_game)
+	_together.go.connect(open_game)
+	_together.left.connect(close_together)
+	add_child(_together)
+
+
+func close_together() -> void:
+	_together.queue_free()
+	_together = null
+	_rest_menu(false)
+
+
 func open_night() -> void:
-	if _game != null or _night != null:
+	if _game != null or _night != null or _together != null:
 		return
 	_rest_menu(true)
 	_night = PartyNight.new()
@@ -180,6 +233,8 @@ func _back() -> void:
 		_game.hud.go_back()
 	elif _night != null:
 		_night.go_back()
+	elif _together != null:
+		_together.go_back()
 	elif not _menu.go_back():
 		get_tree().quit()
 
@@ -193,5 +248,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _game == null and event.is_action_pressed("ui_cancel"):
 		if _night != null:
 			_night.go_back()
+		elif _together != null:
+			_together.go_back()
 		else:
 			_menu.go_back()

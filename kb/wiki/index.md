@@ -42,12 +42,13 @@ Every game: what it is, who can play, what it uses. Made from the code.
 - [[decisions/0001-godot-replaces-react-native]] — Jubako in Godot replaces the React Native Tilt Maze
 - [[decisions/0002-own-android-package]] — Jubako ships as `dev.garvlabs.jubako`
 - [[decisions/0003-builds-on-personal-laptop]] — APKs are built and signed on the owner's personal laptop
-- [[decisions/0004-offline-no-internet]] — no ads, accounts or network; scores stay on the device
+- [[decisions/0004-offline-no-internet]] — no ads, accounts or internet; scores stay on the device (see 0010 for the local network)
 - [[decisions/0005-black-white-one-colour]] — the look
 - [[decisions/0006-no-github-builds]] — checks and builds on the PC only
 - [[decisions/0007-lamp-stage]] — stone under one lamp: which games have it, its parts, and how it stays fast
 - [[decisions/0008-places-made-by-code]] — mountains, sea, sky and cities behind the games, all made by code
 - [[decisions/0009-carry-on]] — every game can be played on later: how it is kept, and what a new game needs
+- [[decisions/0010-play-together]] — phones on one Wi-Fi or hotspot play the same game at once
 
 ## Runbooks
 - [[runbooks/run-and-check]] — play it and run the checks

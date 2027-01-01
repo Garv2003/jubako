@@ -1,24 +1,19 @@
-extends CanvasLayer
+extends "res://shared/menu_page.gd"
 ## A party night: say who is there, play several games in a row, tap who won, and
 ## see who wins the night. What it knows is kept in shared/night.gd.
 
 signal chosen(id: String)
 signal left
 
-const Ui := preload("res://shared/ui.gd")
 const Fx := preload("res://shared/fx.gd")
-const Sfx := preload("res://shared/sfx.gd")
 const Marks := preload("res://shared/marks.gd")
 const Night := preload("res://shared/night.gd")
 const Mascot := preload("res://shared/mascot.gd")
 const Shapes := preload("res://shared/shapes.gd")
-const Settings := preload("res://shared/settings.gd")
 const Registry := preload("res://games/registry.gd")
 
 enum Step { WHO_PLAYS, NEXT, WHO_WON, END }
 
-const WIDE := 672.0
-const GAP := 14
 const ACROSS := 5  # people in a row
 const BEGINNING := 3  # games before it is worth saying who leads
 ## Two people sit beside each other here, not opposite.
@@ -32,12 +27,9 @@ var _length := 1  # which of Night.LENGTHS
 var _seen: Array[String] = []  # offered and not wanted
 var _last := ""  # game counted just before
 var _tint: Color = Registry.GROUPS["Party"][0]
-var _scroll := ScrollContainer.new()
-var _list := VBoxContainer.new()
 var _cells: Array[Button] = []
 var _count_button: Button
 var _fx := Fx.new()
-var _sfx := Sfx.new()
 
 
 ## One person: mark, number, and games won.
@@ -62,35 +54,13 @@ class Cell extends Control:
 
 
 func _ready() -> void:
-	Settings.load_once()
-	Ui.ACCENT = _tint
-	add_child(_sfx)
-	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_scroll.follow_focus = true
-	add_child(_scroll)
-	var centre := HBoxContainer.new()
-	centre.alignment = BoxContainer.ALIGNMENT_CENTER
-	centre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(centre)
-	centre.add_child(_list)
-	_list.custom_minimum_size.x = WIDE
-	_list.add_theme_constant_override("separation", 20)
+	_make(_tint)
 	add_child(_fx)
-	get_viewport().size_changed.connect(_fit)
-	_fit()
 	if Night.going:
 		_count = Night.people
 		show_step(Step.END if Night.over() else Step.NEXT)
 	else:
 		show_step(Step.WHO_PLAYS)
-
-
-func _fit() -> void:
-	var inset := Ui.insets(get_viewport())
-	_scroll.offset_top = inset.position.y
-	_scroll.offset_bottom = -inset.size.y
 
 
 ## Out of the way while a game is played.
@@ -221,13 +191,11 @@ func show_step(to: Step, focus := "") -> void:
 	step = to
 	if step == Step.NEXT and Night.game == "":
 		_draw_game()
-	for old in _list.get_children():
-		_list.remove_child(old)
-		old.queue_free()
+	_clear()
 	_cells.clear()
 	_count_button = null
 	_scroll.scroll_vertical = 0
-	_top()
+	_head("Party night", "Home", go_back)
 	match step:
 		Step.WHO_PLAYS:
 			_show_start()
@@ -237,56 +205,7 @@ func show_step(to: Step, focus := "") -> void:
 			_show_who_won()
 		Step.END:
 			_show_end()
-	var buttons := _list.find_children("*", "Button", true, false)
-	var first: Button = null
-	for button: Button in buttons:
-		if focus != "" and button.text == focus or focus == "" and button.has_meta("first"):
-			first = button
-	if first != null:
-		first.grab_focus(true)
-
-
-func _top() -> void:
-	var space := Control.new()
-	space.custom_minimum_size.y = 12
-	_list.add_child(space)
-	var row := HBoxContainer.new()
-	_list.add_child(row)
-	var title := Ui.label("Party night", 60)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(title)
-	var home := _button("Home", go_back, Ui.Kind.OUTLINE)
-	home.custom_minimum_size = Vector2(150, Ui.TOUCH)
-	home.size_flags_horizontal = Control.SIZE_SHRINK_END
-	home.add_theme_font_size_override("font_size", 30)
-	row.add_child(home)
-
-
-func _button(text: String, action: Callable, kind: Ui.Kind, first := false) -> Button:
-	var node := Ui.button(text, kind)
-	node.custom_minimum_size.x = 0
-	node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	node.pressed.connect(action)
-	if first:
-		node.set_meta("first", true)
-	return node
-
-
-func _row(buttons: Array) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", GAP)
-	for button: Button in buttons:
-		row.add_child(button)
-	_list.add_child(row)
-
-
-func _say(text: String, size := 32, alpha := 0.85) -> Label:
-	var node := Ui.label(text, size, alpha)
-	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	node.custom_minimum_size.x = WIDE
-	_list.add_child(node)
-	return node
+	_focus(focus)
 
 
 ## Everybody with their mark. They are buttons only while the winner is asked for.

@@ -8,7 +8,8 @@ Games sit in coloured trays by what you do in them: steer, tap, aim, think,
 numbers, versus, cards, remember and together. The full list, with who can play
 each game, is [godot/games/registry.gd](godot/games/registry.gd).
 
-No ads, no accounts, no internet. Best scores stay on the device.
+No ads, no accounts, no internet. Best scores stay on the device. Phones on one
+Wi-Fi or hotspot can play together.
 
 ## What is in this repo
 

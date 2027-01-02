@@ -59,6 +59,7 @@ var _world := WorldEnvironment.new()
 var _walls := MeshInstance3D.new()
 var _cat_side := MeshInstance3D.new()
 var _cat_back := MeshInstance3D.new()
+var _cat_was := Vector3.ZERO
 var _lamps: Array[MeshInstance3D] = []
 var _arrows: Array[MeshInstance3D] = []
 var _over := Node2D.new()
@@ -80,8 +81,6 @@ func _ready() -> void:
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_cat_side.mesh = House.cat_side()
-	_cat_back.mesh = House.cat_back()
 	for flames in [1, 3]:
 		var lamp := MeshInstance3D.new()
 		lamp.mesh = House.lantern(flames, Ui.ACCENT)
@@ -91,9 +90,13 @@ func _ready() -> void:
 		var mark := MeshInstance3D.new()
 		mark.mesh = arrow
 		_arrows.append(mark)
-	for node: MeshInstance3D in [_walls, _cat_side, _cat_back] + _lamps + _arrows:
+	for node: MeshInstance3D in [_walls] + _lamps + _arrows:
 		node.material_override = paint
 		add_child(node)
+	for cat: Array in [[_cat_side, 0], [_cat_back, 2]]:
+		cat[0].mesh = House.cat()
+		cat[0].material_override = House.cat_paint(cat[1])
+		add_child(cat[0])
 	Shapes.prepare(_over)
 	_over.draw.connect(_draw_over)
 	add_child(_over)
@@ -509,6 +512,11 @@ func _place_cat(at: Vector3, yaw: float) -> void:
 		node.position = spot
 		node.rotation.y = yaw
 	_cat_side.scale.x = -1.0 if side > 0.0 else 1.0
+	# It walks while it is on its way, two steps in turn.
+	var step := int(Time.get_ticks_msec() / 140) % 2 if spot != _cat_was else 0
+	_cat_was = spot
+	_cat_side.material_override.uv1_offset.x = step * 0.25
+	_cat_back.material_override.uv1_offset.x = 0.5 + step * 0.25
 
 
 func _draw_over() -> void:

@@ -38,6 +38,7 @@ Every game: what it is, who can play, what it uses. Made from the code.
 - [[research/ten-games]] — what was changed in the first ten games, and why
 - [[research/words-for-real-looks]] — how to ask an AI helper for real looks, and what worked here
 - [[research/what-we-lack]] — what to improve next, in order, with sources
+- [[research/how-people-move]] — phases of a kick and a dive, feet that do not slide
 
 ## Decisions
 - [[decisions/0001-godot-replaces-react-native]] — Jubako in Godot replaces the React Native Tilt Maze

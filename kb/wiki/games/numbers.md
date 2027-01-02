@@ -5,7 +5,7 @@ made_by: godot/tests/wiki.gd
 
 # Numbers games
 
-11 games. Made from the code by `tests/wiki.gd`, so do not edit this page:
+12 games. Made from the code by `tests/wiki.gd`, so do not edit this page:
 change the comment at the top of the game and run the tool again.
 
 ## Hot Merge (`hot_merge`)
@@ -107,5 +107,15 @@ always be cleared whole.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Drag a box over numbers that make 10
+- **Uses:** `shapes`, `level_kit`, `save`
+- **Showing hand:** yes
+
+## Merge Orders (`merge_orders`)
+
+Merge Orders: join two alike for the next thing of their chain, and give the
+guests at the counter what they ask for. No clock, and nobody gets angry.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Hint:** Drag a thing onto one like it
 - **Uses:** `shapes`, `level_kit`, `save`
 - **Showing hand:** yes

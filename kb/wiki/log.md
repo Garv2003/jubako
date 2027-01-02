@@ -79,3 +79,6 @@ New home, lists, Party night, Play together and pop-ups. See [[decisions/0013-ho
 
 ## [2027-01-02] change | Four weak old games
 Over the Net: a sculpted cat and bear on a beach (`tools/netters.gd`). When It Looks: a feathered owl and the four players on all fours (`tools/yard.gd`). See Three: houses with ledges and lit windows in a sleeping town. Little Island: turf, sand and rock (`isle.gdshader`). Trap: a lower camera in See Three hides plots from the finger, so it stays at 68 degrees.
+
+## [2027-01-02] change | Real kicks and dives, 216 games
+Spot Kick moves as the studies describe ([[research/how-people-move]]), with a real ball. Loose Knots, Here Cat, Tongue Out and Back to the Door have sculpted animals (`tools/from_above.gd`). Eight new games: Hex Heaps, Screw Loose, Ant Line, Down the Hole, Yarn Ends, Tidy Shelf, Merge Orders, Pile of 3. `hex_heaps/stamp.gd` is also used by Screw Loose, Ant Line and Down the Hole.

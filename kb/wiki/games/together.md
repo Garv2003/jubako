@@ -41,7 +41,7 @@ the kick throws you backwards. Spikes close in from all round, and the last
 cannon left wins. The others keep firing from their corners.
 
 - **Players:** 1 to 4. **One go:** a few minutes.
-- **Uses:** `seats`, `shapes`
+- **Uses:** `seats`, `ice`, `shapes`
 
 ## Low Tide (`low_tide`)
 
@@ -174,7 +174,7 @@ points. Whoever wears the crown scores a point a second, but is slower and
 wider. Touch them to take it. Worn too long, it gets hot and jumps away.
 
 - **Players:** 1 to 4. **One go:** a few minutes.
-- **Uses:** `seats`, `shapes`, `thumb`
+- **Uses:** `seats`, `ice`, `shapes`, `thumb`
 
 ## Land Loop (`land_loop`)
 
@@ -183,7 +183,7 @@ right. Leave your land, draw a loop and come home to own all that is inside.
 Whoever crosses your line on the way sends you home without it.
 
 - **Players:** 1 to 4. **One go:** a few minutes.
-- **Uses:** `seats`, `shapes`, `thumb`
+- **Uses:** `seats`, `ice`, `shapes`, `thumb`
 
 ## All at Once (`all_at_once`)
 
@@ -192,7 +192,7 @@ Press to stop your arrow, hold to make it longer, let go to lock it. When all
 are ready, every piece slides at the same moment. Last one on the floor wins.
 
 - **Players:** 1 to 4. **One go:** a few minutes.
-- **Uses:** `seats`, `shapes`, `discs`, `thumb`
+- **Uses:** `seats`, `ice`, `shapes`, `discs`, `thumb`
 
 ## Keep Up (`keep_up`)
 

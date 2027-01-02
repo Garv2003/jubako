@@ -5,7 +5,7 @@ made_by: godot/tests/wiki.gd
 
 # Think games
 
-42 games. Made from the code by `tests/wiki.gd`, so do not edit this page:
+49 games. Made from the code by `tests/wiki.gd`, so do not edit this page:
 change the comment at the top of the game and run the tool again.
 
 ## All White (`all_white`)
@@ -419,5 +419,71 @@ so a ring of three jams.
 
 - **Players:** 1. **One go:** a few minutes.
 - **Hint:** Drag the cog onto the peg
+- **Uses:** `shapes`, `level_kit`, `save`
+- **Showing hand:** yes
+
+## Hex Heaps (`hex_heaps`)
+
+Hex Heaps: lay one of three heaps on an empty place. Like tops that touch flow
+together, tile by tile, and ten alike go. It ends when no place is empty.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Uses:** `shapes`, `signs`, `level_kit`
+- **Showing hand:** yes
+
+## Screw Loose (`screw_loose`)
+
+Screw Loose: take out screws until every plate has fallen. Each box takes
+three screws of its sign; what fits no box waits in the short spare row.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Uses:** `shapes`, `signs`, `save`, `level_kit`
+- **Showing hand:** yes
+
+## Ant Line (`ant_line`)
+
+Ant Line: a picture made of crumbs. Send a row of ants from a nest: each ant
+takes one crumb of its sign that lies open and carries it home. Ants that find
+none wait on a leaf, and there are only a few leaves.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Uses:** `shapes`, `signs`, `save`, `level_kit`
+- **Showing hand:** yes
+
+## Down a Hole (`down_the_hole`)
+
+Down a Hole: a square full of people in coats with signs. Slide each hole under
+the people of its own sign; a full hole closes and clears the way for others.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Uses:** `shapes`, `signs`, `save`, `level_kit`
+- **Showing hand:** yes
+
+## Yarn Ends (`yarn_ends`)
+
+Yarn Ends: a knitted picture of threads that lie over each other. Pull one
+that nothing lies on: it comes undone stitch by stitch and winds onto the
+spool with its sign. A spool takes three. What fits no spool waits below.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Uses:** `shapes`, `signs`, `level_kit`, `save`
+- **Showing hand:** yes
+
+## Tidy Shelf (`tidy_shelf`)
+
+Tidy Shelf: drag things to free spots. Three alike on one shelf are sold and
+go, and what stands behind comes forward. Nothing is timed.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Uses:** `shapes`, `level_kit`, `save`
+- **Showing hand:** yes
+
+## Pile of 3 (`three_of_a_pile`)
+
+Pile of 3: a heap of things in a box. Tap one and it goes to the tray; three alike
+leave it. The tray holds seven. What is buried cannot be tapped until it is free,
+and the heap really falls in when something is pulled out of it.
+
+- **Players:** 1. **One go:** a few minutes.
 - **Uses:** `shapes`, `level_kit`, `save`
 - **Showing hand:** yes

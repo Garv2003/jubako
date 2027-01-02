@@ -9,6 +9,9 @@ const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Seats := preload("res://shared/seats.gd")
+const Cats := preload("res://games/here_cat/cats.png")  # from tools/from_above.gd
+const SEEN := Rect2(-104, -90, 180, 180)  # round the middle of the cat
+const FUR := Color(1.75, 1.75, 1.75)  # makes up for the grey of the picture
 const Shapes := preload("res://shared/shapes.gd")
 
 const GOAL := 3
@@ -329,35 +332,12 @@ func _draw_cat(cat: Dictionary) -> void:
 	var cross: bool = cat.sulk > 0.0
 	if cross:
 		here += Vector2(sin(time * 60.0) * 4.0, 0)
-	var ink := Ui.ACCENT
-	var way := Vector2.from_angle(cat.way)
-	var side := way.orthogonal()
-	var step := sin(time * 16.0) * 9.0 if cat.walks else 0.0
-	# Tail: swings when happy, stands up like a brush when cross.
-	var tail := PackedVector2Array()
-	for k in 6:
-		var bend := sin(time * (4.0 if not cross else 22.0) - k * 0.7) * k * 3.4
-		tail.append(here - way * (34.0 + k * 11.0) + side * bend)
-	draw_polyline(tail, ink, 24.0 if cross else 13.0)
-	for paw: Vector2 in [Vector2(24, 20), Vector2(-24, 20)]:
-		Shapes.disc(self, here + way * (paw.x + step) + side * paw.y, 10.0, ink)
-		Shapes.disc(self, here + way * (paw.x - step) - side * paw.y, 10.0, ink)
-	Shapes.disc(self, here - way * 20.0, 27.0, ink)
-	Shapes.disc(self, here, 25.0, ink)
-	var head := here + way * 36.0
-	Shapes.disc(self, head, 32.0, Color.BLACK)
-	for turn: float in [-1.0, 1.0]:
-		var root := head + side * turn * 16.0
-		var tip := root + (way * -14.0 + side * turn * 18.0 if cross else way * 8.0 + side * turn * 24.0)
-		draw_colored_polygon(PackedVector2Array([root + way * 13.0, tip, root - way * 13.0]), ink)
-	Shapes.disc(self, head, 26.0, ink)
-	for turn: float in [-1.0, 1.0]:
-		var eye := head + way * 9.0 + side * turn * 10.0
-		if cross:
-			draw_line(eye - way * 5.0 + side * turn * 5.0, eye + way * 6.0 - side * turn * 5.0, Color.BLACK, 6.0)
-		else:
-			Shapes.disc(self, eye, 5.5, Color.BLACK)
-	Shapes.disc(self, head + way * 21.0, 4.0, Color.BLACK)
+	var frame := 2 if cross else int(time * 7.0) % 2 if cat.walks else 0
+	draw_set_transform(here + Vector2(5, 9), cat.way, Vector2.ONE)
+	draw_texture_rect_region(Cats, SEEN, Rect2(frame * 192.0, 0, 192, 192), Color(0, 0, 0, 0.45))
+	draw_set_transform(here, cat.way + sin(time * 16.0) * (0.05 if cat.walks else 0.0), Vector2.ONE)
+	draw_texture_rect_region(Cats, SEEN, Rect2(frame * 192.0, 0, 192, 192), FUR * Ui.ACCENT)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Asleep in somebody's lap, breathing, with a purr spreading round it.
@@ -370,14 +350,6 @@ func _draw_curled(here: Vector2) -> void:
 	var turned: bool = winner in [1, 2] and seats.human.count(true) > 1
 	var big := 1.8 * minf(1.0, 0.5 + clock * 4.0)
 	draw_set_transform(here, PI if turned else 0.0, Vector2(big, big))
-	Shapes.disc(self, Vector2.ZERO, 56.0 * puff, Color.BLACK)
-	Shapes.ring(self, Vector2.ZERO, 50.0 * puff, 0.6, Ui.ACCENT)
-	var head := Vector2(0, 26)
-	Shapes.disc(self, head, 29.0, Color.BLACK)
-	for turn: float in [-1.0, 1.0]:
-		draw_colored_polygon(PackedVector2Array([
-			head + Vector2(turn * 4.0, -17), head + Vector2(turn * 24.0, -28), head + Vector2(turn * 22.0, -4)]), Ui.ACCENT)
-	Shapes.disc(self, head, 23.0, Ui.ACCENT)
-	for turn: float in [-1.0, 1.0]:
-		draw_line(head + Vector2(turn * 5.0, 0), head + Vector2(turn * 15.0, 0), Color.BLACK, 5.0)
+	Shapes.shadow(self, Vector2(3, 8), 62.0, 0.7)
+	draw_texture_rect_region(Cats, Rect2(-62.0 * puff, -62.0 * puff, 124.0 * puff, 124.0 * puff), Rect2(576, 0, 192, 192), FUR * Ui.ACCENT)
 	draw_set_transform(Vector2.ZERO)

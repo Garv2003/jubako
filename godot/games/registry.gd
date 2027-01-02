@@ -55,7 +55,8 @@ const RACE := [
 	"secret_letters", "four_groups", "one_lies", "join_pairs", "loose_knots", "turn_the_room", "fold_flat",
 	"even_split", "three_of_me", "walk_through", "take_them_all", "little_island", "odd_shape",
 	"two_flippers", "soft_landing", "heavy_feather", "swing_load", "lift_duty", "keep_them_up", "chain_bloom",
-	"all_the_way", "patch_by_patch", "spot_rules", "bend_the_light", "camp_site", "lamp_each_room", "gear_up", "make_a_ten"]
+	"all_the_way", "patch_by_patch", "spot_rules", "bend_the_light", "camp_site", "lamp_each_room", "gear_up", "make_a_ten",
+	"hex_heaps", "screw_loose", "ant_line", "down_the_hole", "yarn_ends", "tidy_shelf", "three_of_a_pile", "merge_orders"]
 
 ## Not for a party night: all win or lose together, or nobody wins at all.
 const NO_NIGHT := ["long_rope", "table_lift", "one_way_each", "crossroads", "three_part_beast", "line_up", "two_ends"]
@@ -125,6 +126,7 @@ const LIST := [
 	["see_three", "See Three", "Numbers", "City %d"],
 	["all_four", "All Four", "Numbers", "Best %d"],
 	["make_a_ten", "Make a Ten", "Numbers", "Best %d"],
+	["merge_orders", "Merge Orders", "Numbers", "Best %d"],
 	["flip_side", "Flip Side", "Versus", "Beat level %d", [1, 2]],
 	["four_fall", "Four Fall", "Versus", "Beat level %d", [1, 2]],
 	["fenced_in", "Fenced In", "Versus", "Beat level %d", [1, 2]],
@@ -213,6 +215,13 @@ const LIST := [
 	["camp_site", "Camp Site", "Think", "Camp %d"],
 	["lamp_each_room", "Lamp Rooms", "Think", "House %d"],
 	["gear_up", "Gear Up", "Think", "Box %d"],
+	["hex_heaps", "Hex Heaps", "Think", "Best %d"],
+	["screw_loose", "Screw Loose", "Think", "Board %d"],
+	["ant_line", "Ant Line", "Think", "Picture %d"],
+	["down_the_hole", "Down a Hole", "Think", "Square %d"],
+	["yarn_ends", "Yarn Ends", "Think", "Picture %d"],
+	["tidy_shelf", "Tidy Shelf", "Think", "Shop %d"],
+	["three_of_a_pile", "Pile of 3", "Think", "Heap %d"],
 	["odd_shape", "Odd Shape", "Tap", "Best %d"],
 	["two_flippers", "Two Flippers", "Tap", "Best %d"],
 	["soft_landing", "Soft Land", "Tap", "Best %d"],

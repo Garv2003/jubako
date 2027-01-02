@@ -27,6 +27,8 @@ const WIDEST := 3.25  # where a full drag aims: just past the post
 const TALLEST := 2.6
 const REACH := 2.55  # how far hands get to a side
 const DIVE_TIME := 0.42
+const HANG := 0.20  # seconds in the air at full stretch
+const FALL := 0.30  # and until it lies on the grass
 const ARMS := 0.6  # a ball this near the body or hands is stopped
 const SWIPE := 46.0
 const PULL := 190.0  # finger travel to the very corner
@@ -48,6 +50,7 @@ var hud := Hud.new()
 var duel := Duel.new()
 var _since := 9.0  # since the aim last changed its mind
 var _held_x := 0.0
+var _time := 0.0  # never goes back, for breathing and hopping
 var _fingers := {}  # finger -> {side, from}
 var _plan := {}  # what the computer means to do
 var _pressed: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
@@ -57,7 +60,6 @@ var _keeper := Figure.new()
 var _ball: MeshInstance3D
 var _lawn: MeshInstance3D
 var _skins: Array[StandardMaterial3D] = []  # of the ball: edge and white
-var _patches: Array[MeshInstance3D] = []
 var _mark: MeshInstance3D
 var _net: Array[MeshInstance3D] = []
 var _tints: Array[StandardMaterial3D] = []
@@ -99,15 +101,18 @@ func _build() -> void:
 	add_child(_keeper)
 	_skins = [Ui.paint(Color.BLACK), Ui.paint(Color.WHITE)]
 	_skins[1].render_priority = 1
-	_ball = Ui.ball(BALL, _skins[1])
+	# It is dressed here, so the surroundings leave it as it is.
+	var leather := _skins[1]
+	leather.albedo_texture = _leather()
+	leather.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	leather.roughness = 0.4
+	leather.emission_enabled = true
+	leather.emission = Color(0.16, 0.16, 0.16)
+	leather.set_meta("real", true)
+	_ball = Ui.ball(BALL, leather)
 	var rim := _skins[0]
 	rim.cull_mode = BaseMaterial3D.CULL_FRONT
-	_ball.add_child(Ui.ball(BALL * 1.25, rim))
-	for way: Vector3 in [Vector3.UP, Vector3.LEFT, Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD]:
-		var patch := Ui.ball(0.07, Ui.paint(Color.BLACK))
-		patch.position = way * BALL * 0.75
-		_ball.add_child(patch)
-		_patches.append(patch)
+	_ball.add_child(Ui.ball(BALL * 1.10, rim))
 	add_child(_ball)
 	_mark = MeshInstance3D.new()
 	var torus := TorusMesh.new()
@@ -119,6 +124,45 @@ func _build() -> void:
 	_mark.material_override = Ui.paint(Ui.ACCENT)
 	_mark.rotation.x = PI / 2.0
 	add_child(_mark)
+
+
+## The cover of a football, unrolled: twelve black pentagons and the seams between
+## twenty white hexagons.
+static func _leather() -> ImageTexture:
+	var gold := (1.0 + sqrt(5.0)) / 2.0
+	var fives: Array[Vector3] = []
+	var sixes: Array[Vector3] = []
+	for a: float in [-1.0, 1.0]:
+		for b: float in [-gold, gold]:
+			fives.append_array([Vector3(0, a, b).normalized(), Vector3(a, b, 0).normalized(), Vector3(b, 0, a).normalized()])
+			sixes.append_array([Vector3(0, a / gold, b).normalized(), Vector3(a / gold, b, 0).normalized(), Vector3(b, 0, a / gold).normalized()])
+		for b: float in [-1.0, 1.0]:
+			for c: float in [-1.0, 1.0]:
+				sixes.append(Vector3(a, b, c).normalized())
+	var cover := Image.create_empty(192, 96, true, Image.FORMAT_RGB8)
+	for y in 96:
+		for x in 192:
+			var around := (x + 0.5) / 192.0 * TAU
+			var down := (y + 0.5) / 96.0 * PI
+			var p := Vector3(sin(around) * sin(down), cos(down), cos(around) * sin(down))
+			# The nearest two patches: pentagons are a little smaller.
+			var best := -2.0
+			var next := -2.0
+			var black := false
+			for i in 32:
+				var near := p.dot(fives[i]) - 0.018 if i < 12 else p.dot(sixes[i - 12])
+				if near > best:
+					next = best
+					best = near
+					black = i < 12
+				elif near > next:
+					next = near
+			var tone := 0.04 if black else 0.95
+			if not black and best - next < 0.016:
+				tone = 0.42
+			cover.set_pixel(x, y, Color(tone, tone, tone))
+	cover.generate_mipmaps()
+	return ImageTexture.create_from_image(cover)
 
 
 func _block(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
@@ -201,6 +245,7 @@ func advance(delta: float) -> void:
 		return
 	clock += delta
 	_since += delta
+	_time += delta
 	if dived >= 0.0:
 		dived += delta
 	if not duel.two and phase != Phase.REST:
@@ -237,11 +282,22 @@ func _kick() -> void:
 	hud.buzz(20)
 
 
-## Hands and middle of the keeper, on the goal line.
+## Hands and middle of the keeper, on the goal line. Who dives too early lies on
+## the grass when the ball comes.
 func keeper_at() -> Array[Vector2]:
 	var share := ease(clampf(dived / DIVE_TIME, 0.0, 1.0), 0.6) if dived >= 0.0 else 0.0
 	var hands := Vector2(0, 1.35).lerp(dive, share) if dived >= 0.0 else Vector2(0, 1.35)
-	return [hands, Vector2(hands.x * 0.55, lerpf(0.95, clampf(hands.y * 0.75 + 0.1, 0.35, 1.6), share))]
+	var middle := Vector2(hands.x * 0.55, lerpf(0.95, clampf(hands.y * 0.75 + 0.1, 0.35, 1.6), share))
+	var down := fallen()
+	if down > 0.0:
+		hands.y = lerpf(hands.y, minf(hands.y, 0.30), down * down)
+		middle.y = lerpf(middle.y, 0.26, down * down)
+	return [hands, middle]
+
+
+## From 0 in the air to 1 on the grass. Without a side it stays on its feet.
+func fallen() -> float:
+	return clampf((dived - DIVE_TIME - HANG) / FALL, 0.0, 1.0) if absf(dive.x) >= 0.5 else 0.0
 
 
 func _arrive() -> void:
@@ -383,19 +439,17 @@ func _notification(what: int) -> void:
 
 func refresh() -> void:
 	_look()
-	# The runner: from the left, leaning where the aim is.
-	var run := clampf(clock / RUN_TIME, 0.0, 1.0) if phase == Phase.RUN else 0.0 if phase == Phase.READY else 1.0
-	var pace := sin(clock * 15.0) * 0.7 if phase == Phase.RUN else 0.0
-	if phase == Phase.FLY:
-		pace = -1.1 * (1.0 - clock / FLY_TIME)
-	_runner.position = Vector3(lerpf(-1.3, -0.32, run), 0.98 + absf(pace) * 0.05, lerpf(SPOT + 3.6, SPOT + 0.4, run))
-	_runner.rotation = Vector3(-0.12 * run, 0, -lean * 0.5)
-	_runner.move(pace, 0.1 if phase != Phase.REST or result != "goal" else 1.0)
+	var when := clock - READY_TIME if phase == Phase.READY else clock
+	if phase != Phase.READY and phase != Phase.RUN:
+		when = RUN_TIME + clock + (FLY_TIME if phase == Phase.REST or phase == Phase.OVER else 0.0)
+	var mood := 0.0 if result == "" else 1.0 if result == "goal" else -1.0
+	_runner.kick(when, lean, Vector3(0, 0, SPOT), mood, _time)
 	var body := keeper_at()
-	var up := (body[0] - body[1]).normalized()
-	_keeper.position = Vector3(body[1].x, body[1].y, 0.3)
-	_keeper.rotation.z = Vector2.UP.angle_to(Vector2(up.x, -up.y)) * -1.0
-	_keeper.move(0.12 if dived < 0.0 else 0.3, 0.35 if dived < 0.0 else 1.0)
+	var line := Vector3(0, 0, 0.3)
+	if dived < 0.0:
+		_keeper.wait(line, _time, clampf((when - RUN_TIME + 0.34) / 0.30, 0.0, 1.0))
+	else:
+		_keeper.stretch(line, body[0], body[1], dived, DIVE_TIME, fallen(), dive.x)
 	_ball.position = _ball_at()
 	_ball.rotation.x = -clock * 14.0 if phase == Phase.FLY else 0.0
 	# Only shown when no person is keeping: it would give the kick away.
@@ -432,8 +486,6 @@ func _look() -> void:
 	if _skins[0].no_depth_test != behind:
 		for skin in _skins:
 			skin.no_depth_test = behind
-		for patch in _patches:
-			patch.visible = not behind
 	if behind:
 		# From far and high, so the kicker shows above the bar and is not tiny.
 		_camera.position = Vector3(0, 8.7, -15.6)

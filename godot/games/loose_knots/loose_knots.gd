@@ -9,6 +9,7 @@ const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Save := preload("res://shared/save.gd")
+const Faces := preload("res://shared/people/faces.gd")
 const Kit := preload("res://shared/level_kit.gd")
 const Net := preload("res://games/loose_knots/net.gd")
 
@@ -483,16 +484,11 @@ func _draw() -> void:
 		_draw_knot(_held)
 
 
-## A round knot with two loose ends for hair.
+## An animal holds the ropes: glad when nothing crosses, sorry when it is caught.
 func _draw_knot(knot: int) -> void:
 	var at := _seen(knot)
 	var r := KNOT * (1.25 if knot == _held else 1.0)
-	var ink := Ui.ACCENT if knot == _held else Color.WHITE
-	var droop := 0.35 if worried[knot] else 0.0
-	Shapes.disc(self, at, r + 6.0, Color(0.09, 0.09, 0.09))
-	for side: float in [-1.0, 1.0]:
-		var tip := at + Vector2(side * (0.5 + droop), -1.42 + droop * 1.3) * r
-		draw_line(at + Vector2(side * 0.25, -0.8) * r, tip, ink, r * 0.2)
-		Shapes.disc(self, tip, r * 0.17, ink)
-	Shapes.disc(self, at, r, ink)
-	Kit.face(self, at, r, -1.0 if worried[knot] else 1.0, Color.BLACK)
+	Shapes.shadow(self, at + Vector2(0, 9), r * 1.5, 0.7)
+	Shapes.disc(self, at, r * 1.16, Ui.ACCENT if knot == _held else Color(0.16, 0.16, 0.16))
+	Shapes.disc(self, at, r * 1.16 - 5.0, Color(0.06, 0.06, 0.06))
+	Faces.draw(self, Faces.PLAYERS[(knot + level) % 10], at - Vector2(0, r * 0.18), r * 1.18, false, 1 if worried[knot] else 0)

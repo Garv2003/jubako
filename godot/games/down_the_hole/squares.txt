@@ -1,0 +1,120 @@
+5x5 ...aa...aa..aaa...aa..... a0111
+5x5 ...aa.ee.a..eea..eea..... e3411 a3111
+5x6 .##ff.aaffaaaa.aaa.f#...f..... f2411 a4211
+5x6 .#cddc...dcc##dc..ddc..d...... c2121 d4511
+6x6 .f..bbff.bbbfff.a.b#aaa.b.a...#...#. a1412 f2511 b3011
+6x7 ...#.##....ddcc#dddcc..a#c...a....da....dd d0522 a3121 c2411
+6x7 ..##..#c.a..cccaa.f#aa.f..aa.ff....f#.c#.f f5112 c1511 a1611
+6x7 edaa...#aa....aae.d#eee.d.eee#dd....dd.... a0112 d4111 e2511
+6x7 a..c..a..abbff.#b.fff#..#.....a...cc....#. b1022 a5212 c2411 f1611
+6x7 ..ccca..caaa..c#...#cc.ca...e#a.#ee...ee.# c4221 e4311 a1111
+6x7 .bba..de#a..dd...#d...aaee.#a#.e.b.....##. e2221 b4111 d5011 a0511
+6x7 ...ccc...ccc.daac..d#a..e........e.##.de.. e1422 d3421 a0311 c0111
+6x7 .....c.#d#dcc.##d.b..c..bb....caaaa...bbb. c2421 d1011 a4311 b4011
+6x7 faaee.ff#ee#.#dd.e#.d#.e......f.ea........ d3621 a5011 f3411 e4211
+6x7 #fff.#..fff##aa.dd...ddd.##..d..a......... a3422 f1621 d0311
+6x7 b...bbb#a..dbaaa.#.eeeeb....#..d.....dd... d2521 b4112 e1411 a5411
+6x7 ..ff..d..fffd#e.#..bbd.#db..ee.b......e#.. e5512 f2421 d4511 b0311
+6x7 b#.#..bbaa.f..aa..c#.a..c##a..cc..e.fffee. e4222 a4012 f2521 c5611 b5011
+6x7 .bb.ad..b.aabb..a##dd..#..ee.##cee.#cc...c a0121 c2221 d2611 b3111 e4511
+6x8 ddd..e...af#..aaff.#afff#.ef.deee..d..e..d.....d d3021 f1121 a4411 e4611
+6x8 ddd...ddbb#c..bccc....cc....ea..e#aa..e#.#...... a2322 e1512 b0312 c1211 d3011
+6x8 ....aa.#...a.fffff..#dff..dd.....d....##.#eeebbb d0412 b0321 a1411 f4411 e4511
+6x8 .d##...dd....d..c.....ece.aaece..a.#.f#a.#.ffaa# c2321 f3121 d2511 e1411 a0311
+6x8 .##bb....b..c..b....a.f...aaf..d.cf..d..f.ddddc# c4122 f0512 b2621 d1211 a1311
+6x8 .........ccfd.#dcf..fffff..ffdf#..ff.#.aaa#.aa.. d2412 a1312 f3011 c5011
+6x8 daab..dddb..#e....#f#.#.ff.a.#ff...b.a...e....ee f3212 b5112 a4011 d3611 e4611
+6x8 fffff#.c.e#a.ccebb..cebb.....#.ad...#add#..#dd.. d3422 b0212 c1421 a5511 f0511 e4711
+6x8 bb..ddab....aafffda...dde.c.dd#.cc.e....#e.#..d. b4121 f1312 c3011 d3311 a4511 e3111
+6x8 c.#dddccdddd...efb....ff##.e#....a....baa.d.bb.e f2412 e2212 b3311 c1511 a4711 d1611
+6x8 ....aa##...a#bf..d#ffb....fb#..d.bb.ddd..c....cc b3122 d5412 a2721 c0411 f2511
+6x8 .#f.b#...e.a...#aadce..a.cc#bdff.bbdf#..b.e#..bb a2721 e2512 f0111 b3611 c5611 d4311
+7x8 .....a#dd...aadd#f..ad...#.a.e..ccceeff....e.ff.fbbbbb.. f5721 a5512 c5211 d6511 b3411 e5311
+7x8 .a..dd..a.d.d#.a.eee.....ee...ddff#...ffc.bb...c#.b...c# d3622 f2021 c0421 b0011 a6211 e4111
+7x8 ....#...#dcb...ddbbbceaaa#cce......e.a.#ff..a.fff..#.ff. a5121 c2421 d6011 b5411 e2011 f0211
+7x8 fb....#fbbaa..f#baaa#fdd.##c.#d...c....d.c.a.dd.cbbb.... b3312 a3021 d2011 f3711 c5611
+7x8 eeeaabb..e....b..dd..b.ad..#...d...#.#...c..ff..ca.ffffc e5122 f3121 c4421 d1111 a2411 b4311
+7x8 ..faa..........#..bff..c#bffecc#bbf.ac..b.ee#..bddd...dd f3112 c4121 a4511 d0211 b2711 e6111
+7x8 dc#b....c.bb......eef#ca.eff##a.e.f..a.#.f.aab..c...bdd. d5121 b0112 a4011 c3211 e0511 f2111
+7x8 .#.......ccee.#aaaa.ed......d..#aacd.#.a.#bbbff.#b.bf... d1322 e3321 b3021 f5211 c3511 a2011
+7x8 bbb#cccaab.ccca......a......aa..dd...b.#dd..b#eed.eeeee. b1212 a4212 d3311 e1611 c5211
+7x8 f.eeea..dd.e....ddd..ccc#daacc...#..b#.f..bb...ff.b..f#. d6412 b3421 c5211 e4611 f5511 a0711
+7x8 ...#.c.dd..aa..df.ab.ccf.bb.aaa..ee....eee..#..e....f### a0622 f1521 d3421 c1011 b0011 e6611
+7x8 ..b.ddb..b#.d#.#..bff..#.bef...c.ef..#c#e....cee...ccaaa b0521 a6512 d1011 e4411 f0211 c1111
+7x8 ..aaa...aa......eed#....edd.c#..d..cb..d..bbbccffbbbb.#f c3412 d0221 a0311 e1011 f6411 b3111
+7x8 .#e.b....e....b.e....ddd.bbe..#...efffa..e#ffaaee.#..aaa f4122 a5412 b1112 e1411 d3011
+7x8 #..d...f.ddbb....ddb.aa##..f.aaa#..eee.#ccd.e..cc...ff.. f1112 b4021 d6211 c2211 e6711 a5411
+7x8 a.fffb#a.fcbbde.fccbde#bc..d.#...b..#..a..#...a.......e# e1012 c5512 b4311 d0711 f4711 a1211
+7x8 cdf..bdcff..bbccb..bbec#...aeee.aaa.....d..#..........#. d3022 e0521 b3321 f4211 a2711 c5611
+7x8 cc..f.#aa..dddaa#...e#a.eeee....b.e..b#bbc....bcc..ff... f2012 c4721 e5411 b6711 d3611 a3011
+7x8 baaccff.b##.fcbbb..b#...cc..b.e....cee..#.cce..aa...#.aa b3221 a0721 f0311 c0111 e4111
+7x8 .b#...cbbb.....#..aaa.ff.e#a.ffaecc..##e.....d...#eddd.. d5622 b1621 c3212 f6111 a3111 e0511
+7x8 ..#bb....aab.d.aaeedd.cc.edb.c..ebb...ff.....ff.....#..# b5522 a0412 c1012 e0611 d0211 f4711
+7x8 ff.....f.b.#..fbb.cccaabb.cc.aa.dee.##..ee......d.#..ddd b0621 e2021 d1111 f3211 c4611 a5611
+7x8 #d....#f.##.eeff.feee...fe...c...dd.ccaaad..b...#.bb.... c4622 d2421 a4021 e2311 b2211 f2011
+7x8 ..#..#a...#.aa...a.aa.d.ddf.#d.ddff.....ffbb.ee#fbbb.ee# d2512 b2312 e0011 f3511 a0311
+7x8 .c...e......e.caa...fcca#f....d.fbb..daf.b..daf.b...##ee b3122 f0412 e5512 c0711 a5311 d6011
+7x8 .....#f#..d......ddd#...bbb....ee.cb....ccf.e.aaaff#.aaa e1122 b5121 d3512 f5411 c0411 a4011
+7x8 .cdeeaaf.deecaffd#.c.f.....#.b..a......#.#..bb.#..bbbbb. f2412 b1321 e1511 d0711 a0411 c3311
+7x8 ..c....c.#ba..cc#ba....bb#.f.ebb##feeadd.f..add..#.....f f1012 b3021 c2711 d0311 e6611 a6211
+7x8 #.ffdddba...d#bad..d..aaf..b......bdccc...d.....f...#..f c4322 f3122 b1721 d4721 a1011
+7x8 .....aa.cc.aaa##ff...a.fff..bb..ee.abccedd#...ed....#e.. e2421 d2621 c5211 f0011 a4011 b6611
+7x8 ...c#.#...cf#....cf.eaacc#..aee.a...ee.c....bbddd.bbb#f. b5321 a3412 e5511 f1611 d0511 c2111
+7x8 ...#f##bb.d..#beaaa.....aaf#..ee.ff.c.....ccc..dd#.b..d. c0322 b4121 a4521 d3711 f4411 e3511
+7x8 c#bbb.#ccb..f.cc.......d....ddd.f.a.f..f..a#..f..a..ceee e3222 f1721 b6212 d3111 a5611 c0511
+7x8 ....cbe#..#.eef....eeff.f....fff.bb.aaa.#b..aaacc..aaaa# b1612 e0412 f0711 c6311 a1211
+7x8 .#acc...#a.cbb....cbb..d#....dd..aaee...f#e..ffff.....f# a3422 e5321 b2721 d0411 c0111 f1711
+7x8 ...d....ddd.#...bbb..#c.bb#.cc.ff.#c...f...ff.#aa.aa#eee a2412 d0612 b2311 f1511 c3611 e6011
+7x8 ....dd#..b.dbb.c..db..cc......#.....eee.b.#aa.d..aaaffff e3322 c5421 a5321 f6211 b0511 d3111
+7x8 ..#c...e.bc..aee#cfaa.e.cff.....f#....#b..d...b..ddbbb.. e4022 b0421 f5512 d0511 c3411 a3611
+7x8 bbb##..dddd.....#e.ba...a..c..#..cc..eaaac#ee.aa.eee.aa. e5121 d3612 b1511 a6711 c3411
+7x8 ....f.....#..dbbaa.f#b..a.ff..##eee..cccee.#dc.#f..dd..f e1012 a4121 b1711 d1311 c5711 f0611
+7x8 .....fb.....fcb.#a.....#.....dddd..a..ed.#bbeeeeabcc..f. b3022 a5322 c4221 f1521 d2111 e3711
+7x8 d#aaaa.d........#..c.bb..cc.fbbcc..ff..c.#d.d.ee#d.dd.e. b1121 f5421 c1211 a6711 e5111 d1711
+7x8 ..ff..d#.c..dd..c...#.#cc#..b.f...ae.fab.ae#fabb.eeff... b1412 f3421 a5411 e6611 c3211 d4711
+7x8 ..#.aa..bb##aa..aaaab......e.....ee..#..fffffcf#...ccc.# b3422 f3321 c1212 a0111 e1011
+7x8 .#f..aa.....a...d..c..dd..cfe...#..eee.b..aa.#.bbdf.cccc a5422 b1112 c2121 f4011 e4611 d4111
+7x8 aa..e...a..efffa#fffbee..#bbee#..#b.e....c..dd.cc..d.... c3012 f4721 b1611 a2111 e0611 d0111
+7x8 a..f.eeaa.f.ee....#.f....d.f.#.dd..c...db#ccc#bbb.....a# e2222 b1721 c4012 f2411 d2011 a2111
+7x8 ...c#d...bcc..e..#.a.ee...addd..fa.bbfff..eb.e##.#..e#b. a2321 f0021 e2611 c6011 d2711 b5111
+7x8 eeeee#.e.ee.cce..e...cc.eaa.ddbe.a.d#..c#..b......b....d a2622 b2521 e2212 d1111 c6411
+7x8 .#............b.aaab...eee.fc#ae..fcf.cd#..f.#d...f.dddb a4022 e6512 b2612 f0111 d0311 c0011
+7x8 ....f.ce##.ff....dff.ee#d.....ddaa.#.bca.c...bbcc...bbb# d1412 b0612 c3011 f5511 a1711 e0211
+7x8 c....#.c.e.b..c#eeb..c..#b...d..ea.edd.aaae..#.f#..#ffff c3012 e3412 d4011 b6411 f6011 a4611
+7x8 d.....ed......dd...#.aa...e#af..eeeaff..bb....#c...ccbcc a4022 c2022 b0721 e3312 d6611 f6111
+7x8 cc..aa.ccc#...cc.edddccceddd.#.e.bb...e..b.##...a....cca a4621 c4121 b5511 e4511 d0711
+7x8 eeeaa..e......e...ff..b..f#....ddd#.cccbb#..#ccaa...c#aa a2212 c2121 e0411 f5111 b2711 d0311
+7x8 d#...#.f..#e.bffeee.bf.cc..#.aac#..aaaddd.#...........bb a1622 f4321 d5112 b6011 e2111 c1311
+7x8 .b.#.e#bb.....bdd.c..eef.ccc..ffcaa..#f..a..bf......f..d f5122 d3212 c1612 a2111 b0511 e1411
+7x8 ..#..f....c.ff.accff.aaac#...e.....eee#f.b..ddddb..dd.#b d5412 f0112 c5311 a4111 e4711 b0411
+7x8 f......ff..#ddb.#.d.#b...ee.b#..ee.b...eedbb..aad#...aaa e2422 d1321 a4021 f5211 b6411
+7x8 .a#....aaff#.b#aaf...bb#....cc......c#f.eecc....#c.dddde d4021 b3621 a5311 e4211 c3011 f1711
+7x8 a...d..a.eed....beed....e.#..f#.cccbf.dcc.bf....a.f...a# a5022 e0212 f1021 c2311 b1311 d6211
+7x8 fffbba.f.fbaa.cdfaa...d..#...#.....d.........c#e.#..ceee d5222 c2321 a4521 f5411 e3411 b0311
+7x8 #.b.....bb..c...b.#c.dd..cc#a.f#.cdaff..ddab#.eeead..... c0221 d6112 e3511 f0111 b3111 a2711
+7x8 eeaaaa.eee....e#e....a#.....#...#ff.bb#aff.bb.ddf...#ddf f3121 d6212 b3411 a2411 e5211
+7x8 ##..ae.b.aaa..bb...ee.cd..c..cddff...ddfff..#.........e. b3622 c3222 a5121 f0412 d2711 e3011
+7x8 #b..b.f...eb......cccff#bcc.f..b.aa.ddd.aa.dd.e..#.d#e.. e0221 d2221 c6611 a1111 b2011 f6111
+7x8 ..b.d..bbbff...#df#.#f.....#f.cc#.ef.cca...eccaa..edd... d0612 a3321 c0211 e6511 f4711 b5311
+7x8 .e..#ccf.##fcc...ff.d...#..dbbbdd..#......b...aaabee.#a. c0222 d1512 f5421 b2211 e5211 a5311
+7x8 ee.#dddee.#d......d.......aa....f.ac...faa.#cff.acccfa.a a2422 e5121 f5612 c0211 d0411
+7x8 ....f.e.ccffce..cffde.cc#fdd.aa.bbd#a..bb.......#d.#.... f2021 d0621 c3511 a5011 e0311 b3611
+7x8 aac..bbacc..d..e.#dd.#eefdd....f##......a....ffa...b.#a. b3022 c2512 f1512 a6311 d4511 e6111
+7x8 bbbb#..fbb.#..ff....aff...aa....###.....dd.cc...deec#aed e1521 f4621 b2211 a6111 c2311 d2411
+7x8 e......aa.fcc.ae..cc.ae#ec.#d...dd.....dd..bb#....b.dff. b2422 a1412 e5621 c3211 f2711 d2111
+7x8 ..e#..#..ee..b.ff..abfff.aabf....abf....a...#caa..ccca#. a3422 c1421 f0021 e3211 b1111
+7x8 .aabeeeb#..a.ebb#...a..dddffc.dd.f.c.#....c#....#ee....e e4221 a2121 c5611 f5511 d6411 b5111
+7x8 ...a....bbe#ff..be.f#a#dd.fa#.dd......c...de#cc.#deec... b4421 c1521 f6711 a0211 e4511 d1411
+7x8 .e..ff.#.....b....bbbc....#.cc..dddd....d#.aa..ef.aa.eef e3522 b2022 c2312 d3312 a6011 f3211
+7x8 .d..add.dcaa.d..#aabd...e.bb..#....fee.cc#f.e....fbe#.c. c3512 d4312 f4611 e5111 b5611 a0311
+7x8 #.e.bba..ebbae.d...aadd.#.aa#d.....dd#c.#...bcccc.bbc... a2421 b4721 e1611 c2211 d0611
+7x8 a#e...#.eef...#..fff.dddbbb.#..#aabcc..bbbc#.....c...... f2522 d3721 e5621 c1411 a6311 b3011
+7x8 .....dd.#a...dc.affcbeea.fc.ee.fff.#e.b#...e..b......b.. e5522 f2412 d5721 b6311 a2711 c4111
+7x8 e..cccbeef.acb.ef.abb..fffab..#f......b.d....#.d#....#dd f1612 e0521 d0411 a2711 b3111 c2011
+7x8 ......fb....ff......fccbb#..ccc#ddde.#dd.dee.aa...a#...# b2122 c5512 f5321 a4211 d1111 e5011
+7x8 .ac.#..a..a#.##...fff..b...#c.aa#..caa.dd.cbbb.ddcbbb..d c1221 f1121 b5311 a3511 d0011
+7x8 #..e.bb.aa.c..ddd#...ddd#....cee..fbc...ffbb.....bae.... a2522 b5121 d4612 c3111 e4211 f4011
+7x8 .a..dd......d.....e..b..ee#..b.#e..fffcc#..ffc#b..aaabb. a2022 f0612 e6212 d1111 c6411 b1311
+7x8 dd##a..d..aa..dd.e.........b.#.#..bccc..bbfff#e..ff.eeee c3321 f5221 b4211 d6111 e5611 a2411
+7x8 e..bbb...cccff..cc.ff##a#..e.a.eaae#.d....#....d.e.a#.d. f1621 e4321 b1211 a1511 d3511 c2411
+7x8 cccfb..ccffb...afbbbb...#...dd.a...d..a..#dd......d....# c4322 f5022 d1521 b2612 a2411

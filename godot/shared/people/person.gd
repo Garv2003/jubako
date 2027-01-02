@@ -8,6 +8,7 @@ var look := ShaderMaterial.new()
 var _bones := Skeleton3D.new()
 var _body := MeshInstance3D.new()
 var _found := {}
+var _ends := {}  # where each bone begins and ends at rest
 
 
 func setup(mesh: Mesh, tint: Color) -> void:
@@ -18,6 +19,7 @@ func setup(mesh: Mesh, tint: Color) -> void:
 	for name: String in all:
 		_found[name] = _bones.add_bone(name)
 		joints[name] = all[name][0]
+	_ends = all
 	for name: String in all:
 		var side := name.right(1) if name.right(1) in ["L", "R"] else ""
 		var above: String = UNDER.get(name.trim_suffix(side), "")
@@ -41,6 +43,40 @@ func setup(mesh: Mesh, tint: Color) -> void:
 
 func turn(name: String, by: Vector3) -> void:
 	_bones.set_bone_pose_rotation(_found[name], Quaternion.from_euler(by))
+
+
+func pose(name: String, to: Quaternion) -> void:
+	_bones.set_bone_pose_rotation(_found[name], to)
+
+
+## A bone from the one it hangs on, as it is now.
+func joint(name: String) -> Transform3D:
+	return _bones.get_bone_pose(_found[name])
+
+
+## Turns for an upper and a lower bone that bring their end to `goal`, or as near
+## as they reach. `under` is the bone they hang on, in the same space as the goal;
+## `hinge` the axis the lower one bends round. With `by` the limb goes round that
+## side, which keeps an arm sane when it points up.
+func solve(upper: String, lower: String, last: String, under: Transform3D, goal: Vector3, hinge: Vector3, by := Vector3.ZERO) -> Array:
+	var above := upper.trim_suffix("L").trim_suffix("R")
+	var base: Vector3 = _ends["hips" if above == "leg" else "chest"][0]
+	var from: Vector3 = _ends[upper][0]
+	var middle: Vector3 = _ends[lower][0]
+	var tip: Vector3 = _ends[last][0] if last != "" else _ends[lower][1]
+	var a := middle - from
+	var b := tip - middle
+	var to := under.affine_inverse() * goal - (from - base)
+	var long := clampf(to.length(), absf(a.length() - b.length()) + 0.02, a.length() + b.length() - 0.002)
+	var bend := acos(clampf((long * long - a.length_squared() - b.length_squared()) / (2.0 * a.length() * b.length()), -1.0, 1.0))
+	var along := a.normalized()
+	var axis := (hinge - along * hinge.dot(along)).normalized()
+	var low := Quaternion(b.normalized(), along.rotated(axis, bend))
+	var whole := (a + low * b).normalized()
+	var aim := to.normalized()
+	if by == Vector3.ZERO:
+		return [Quaternion(whole, aim), low]
+	return [Quaternion(by, aim) * Quaternion(whole, by), low]
 
 
 ## Another skin over the same bones, such as one with its eyes shut.

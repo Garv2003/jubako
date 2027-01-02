@@ -321,45 +321,25 @@ func _picture(sheet: Sheet, at: Vector3, way: int, which: int) -> void:
 			sheet.box(-0.13, -0.05, 0.26, 0.1, w)
 
 
-## Pictures that stand in the corridor and turn to the eye.
-static func cat_side() -> ArrayMesh:
-	var sheet := Sheet.new()
-	var w := Color.WHITE
-	var k := Color.BLACK
-	# A black edge keeps it clear of the walls.
-	for layer in 2:
-		var ink: Color = [k, w][layer]
-		var more: float = [0.035, 0.0][layer]
-		sheet.disc(0.05, 0.3, 0.27 + more, 0.16 + more, ink)
-		sheet.disc(-0.24, 0.5, 0.16 + more, 0.15 + more, ink)
-		sheet.tri(Vector2(-0.39 - more, 0.74 + more), Vector2(-0.38 - more, 0.52), Vector2(-0.23, 0.6), ink)
-		sheet.tri(Vector2(-0.1 + more, 0.74 + more), Vector2(-0.25, 0.6), Vector2(-0.1 + more, 0.52), ink)
-		for x: float in [-0.16, -0.05, 0.12, 0.23]:
-			sheet.box(x - more, 0, 0.065 + more * 2.0, 0.3, ink)
-		for i in 8:
-			sheet.disc(0.29 + sin(i * 0.45) * 0.09, 0.34 + i * 0.055, 0.04 + more, 0.05 + more, ink)
-		sheet.lift(0.02)
-	sheet.disc(-0.32, 0.52, 0.024, 0.032, k)
-	sheet.disc(-0.21, 0.52, 0.024, 0.032, k)
-	sheet.tri(Vector2(-0.3, 0.46), Vector2(-0.24, 0.46), Vector2(-0.27, 0.43), k)
-	return sheet.mesh()
+## The cat stands in the corridor as a picture and turns to the eye.
+static func cat() -> QuadMesh:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.2, 1.2)
+	quad.center_offset = Vector3(0, 0.57, 0)
+	return quad
 
 
-static func cat_back() -> ArrayMesh:
-	var sheet := Sheet.new()
-	var w := Color.WHITE
-	var k := Color.BLACK
-	for layer in 2:
-		var ink: Color = [k, w][layer]
-		var more: float = [0.035, 0.0][layer]
-		sheet.disc(0, 0.22, 0.19 + more, 0.22 + more, ink)
-		sheet.disc(0, 0.5, 0.16 + more, 0.15 + more, ink)
-		sheet.tri(Vector2(-0.16 - more, 0.74 + more), Vector2(-0.16 - more, 0.52), Vector2(-0.02, 0.61), ink)
-		sheet.tri(Vector2(0.16 + more, 0.74 + more), Vector2(0.02, 0.61), Vector2(0.16 + more, 0.52), ink)
-		sheet.lift(0.02)
-	for i in 8:
-		sheet.disc(sin(i * 0.8) * 0.06, 0.06 + i * 0.05, 0.035, 0.04, Color(0.6, 0.6, 0.6))
-	return sheet.mesh()
+## `first` is the frame it starts with: 0 seen from the side, 2 from behind.
+static func cat_paint(first: int) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.albedo_color = Color(1.3, 1.3, 1.3)
+	paint.albedo_texture = preload("res://games/back_to_door/cat.png")  # from tools/from_above.gd
+	paint.uv1_scale = Vector3(0.25, 1, 1)
+	paint.uv1_offset.x = first * 0.25
+	return paint
 
 
 ## A lantern with one flame, or a stand with three.

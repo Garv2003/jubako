@@ -10,6 +10,7 @@ const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Seats := preload("res://shared/seats.gd")
+const Frogs := preload("res://games/tongue_out/frogs.png")  # from tools/from_above.gd
 const Shapes := preload("res://shared/shapes.gd")
 const Thumb := preload("res://shared/thumb.gd")
 const Table := preload("res://shared/round_table.gd")
@@ -87,7 +88,7 @@ func _ready() -> void:
 	seats.started.connect(_begin)
 	seats.pressed.connect(_on_press)
 	# Now, so that nothing stutters later.
-	for what: String in ["dots", "wings", "fly", "wasp", "frog", "dizzy"]:
+	for what: String in ["dots", "wings", "fly", "wasp"]:
 		_stamp_ready(what)
 	restart()
 	Scenes.set_up(self)
@@ -527,17 +528,17 @@ func _draw_frog(seat: int, unit: float) -> void:
 	var tall := 1.0 + hop * 0.18
 	var facing := look(seat)
 	draw_set_transform(here, facing, Vector2(tall, tall))
-	_stamp("dizzy" if hiccup[seat] > 0.0 else "frog", Vector2.ZERO, size * 1.7, Color.WHITE)
+	var box := Rect2(size * -2.05, size * -1.75, size * 3.5, size * 3.5)
+	draw_texture_rect_region(Frogs, box, Rect2(192.0 if hiccup[seat] > 0.0 else 0.0, 0, 192, 192), Color(1.7, 1.7, 1.7))
 	draw_set_transform(Vector2.ZERO)
 	# The mark stays upright for its owner.
-	Seats.mark(self, seat, here - Vector2.from_angle(facing) * size * 0.28, size * 0.42, Color.BLACK, Color.WHITE)
+	Seats.mark(self, seat, here - Vector2.from_angle(facing) * size * 0.95, size * 0.42, Color.BLACK, Color.WHITE)
 
 
 ## Many small shapes would be slow to draw one by one, so each animal is one
 ## picture, made once: strokes from a to b with a radius, one over the other, in
 ## a box from -1 to 1. The lower half mirrors the upper.
 static func _strokes(what: String) -> Array:
-	var skin := Color(0.6, 0.6, 0.6)
 	match what:
 		"dots":
 			return [[-0.8, 0, -0.8, 0, 0.075, Color.WHITE], [-0.4, 0, -0.4, 0, 0.065, Color.WHITE], [0, 0, 0, 0, 0.055, Color.WHITE],
@@ -550,11 +551,7 @@ static func _strokes(what: String) -> Array:
 			return [[-0.55, 0, -0.62, 0, 0.17, Color.WHITE], [-0.62, 0, -0.76, 0, 0.1, Color.WHITE], [-0.76, 0, -0.93, 0, 0.045, Color.WHITE],
 				[-0.3, 0, 0.35, 0, 0.29, Color.WHITE], [-0.34, 0, -0.34, 0.3, 0.06, Color.BLACK], [-0.08, 0, -0.08, 0.3, 0.06, Color.BLACK],
 				[0.18, 0, 0.18, 0.3, 0.06, Color.BLACK]]
-	var frog := [[-0.24, 0.3, -0.44, 0.76, 0.09, skin], [-0.44, 0.76, -0.06, 0.85, 0.075, skin], [0.24, 0.35, 0.5, 0.71, 0.06, skin],
-		[0, 0, 0, 0, 0.66, Color.BLACK], [0, 0, 0, 0, 0.59, Color.WHITE],
-		[0.42, 0.36, 0.42, 0.36, 0.32, Color.BLACK], [0.42, 0.36, 0.42, 0.36, 0.25, Color.WHITE]]
-	frog.append([0.3, 0.36, 0.56, 0.36, 0.04, Color.BLACK] if what == "dizzy" else [0.47, 0.36, 0.47, 0.36, 0.12, Color.BLACK])
-	return frog
+	return []
 
 
 func _stamp(what: String, middle: Vector2, half: float, tone: Color) -> void:

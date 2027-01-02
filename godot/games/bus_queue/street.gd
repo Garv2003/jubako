@@ -68,14 +68,12 @@ class Bus extends Node3D:
 		turn.rotation.x = LEAN
 		add_child(turn)
 		stage.put(it.mesh(), skin, turn)
-		var head := Clay.new()
-		head.ball(Vector3(0, 0.08, 0), Vector3(0.15, 0.15, 0.06), Color(0.9, 0.9, 0.9))
-		head.ball(Vector3(0, -0.17, 0), Vector3(0.22, 0.10, 0.05), Color(0.6, 0.6, 0.6))
-		for side: float in [-1.0, 1.0]:
-			head.ball(Vector3(0.05 * side, 0.09, 0.055), Vector3(0.02, 0.028, 0.012), BLACK)
-		var mesh := head.mesh()
+		var look := ShaderMaterial.new()
+		look.shader = preload("res://shared/people/person.gdshader")
 		for i in seats:
-			var one := stage.put(mesh, skin, turn)
+			var one := stage.put(preload("res://shared/people/seated.res"), look, turn)
+			one.scale = Vector3(0.64, 0.64, 0.20)  # flat, to fit behind the glass
+			one.rotation.y = PI
 			one.position = Vector3(1.58 + i * 0.78, 0.84, 0.05)
 			heads.append(one)
 

@@ -23,6 +23,7 @@ date: 2027-01-01
 - The table is one flat shader without `TIME`: wood or cloth, a lamp, and the moon through a window. Nothing in it moves, so a calm game can still rest and save the battery. Do not add `TIME` to it.
 - Cars, lorries and football players are in `motor.gd`. The alpha of a corner says what it is made of (car paint, cloth, glass, metal, lamp), so a whole car is one mesh and one draw call. `Place.dress` leaves these paints alone.
 - People are sculpted by `tools/people.gd` and saved as `.res` in `shared/people/`, as it takes seconds to make one. Change the tool and run it again; never edit the `.res`. Keep one under 10,000 triangles, 2,400 when many are seen: shadows draw them twice.
+- Flat games use pictures of sculpted things: `tools/hands.gd` makes `shared/hands.png`, `tools/visitor.gd` the child of From Here, both through `tools/photo.gd`. Hands are white, so that a game can tint them. They cost one draw call each.
 
 ## Cost
 

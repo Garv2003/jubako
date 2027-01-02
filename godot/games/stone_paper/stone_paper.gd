@@ -236,7 +236,7 @@ func _draw() -> void:
 		var at := _hand(side)
 		if showing > 0.0 and not opened:
 			at.y -= absf(sin((showing - LOOK) / SHAKE * PI * 3.0)) * 34.0 * (1.0 if side == 0 else -1.0)
-		_show_hand(at, picks[side] if open else 0, tone, 1.05 if duel.two else 1.35, side == 1)
+		_show_hand(at, picks[side] if open else 0, tone, 1.05 if duel.two else 1.25, side == 1)
 		_face(side)
 		_beside(side, tone, open)
 		if side == 0 or duel.two:
@@ -247,12 +247,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## The two fingers of the scissors need a clear gap to read as two.
 func _show_hand(at: Vector2, what: int, ink: Color, size: float, down := false) -> void:
 	Hands.draw(self, at, FINGERS[what], ink, size, down)
-	if what == 2:
-		var way := Vector2(size, -size if down else size)
-		draw_line(at + Vector2(-24, -98) * way, at + Vector2(-24, -4) * way, Color.BLACK, maxf(5.0, 8.0 * size))
 
 
 func _beside(side: int, tone: Color, open: bool) -> void:
@@ -275,7 +271,7 @@ func _pad(side: int, tone: Color) -> void:
 			draw_rect(box, tone)
 		draw_rect(box.grow(-3.0), Ui.DIM if waiting else tone, false, 5.0)
 		var ink := Color.BLACK if marked else Ui.DIM if waiting else Color.WHITE
-		_show_hand(box.position + Vector2(107, box.size.y * 0.5 + 2.0), what, ink, 0.66)
+		_show_hand(box.position + Vector2(103, box.size.y * 0.5 - 14.0), what, ink, 0.70)
 		_text(Vector2(box.get_center().x, box.end.y - 18.0), NAMES[what], 30, ink)
 
 

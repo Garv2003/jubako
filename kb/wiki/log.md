@@ -52,3 +52,6 @@ Back It Up, Drift Ring, Swing Load, Spot Kick, Crossroads, Over the Net, Keep Th
 
 ## [2027-01-01] phase | 0.13.0: people with one skin, faces, hands and bones
 Spot Kick, Ski Line, Shove, Feel Your Way, Bus Queue. New `tools/people.gd`, `tools/sculpt.gd`, `shared/people/`. See [[research/words-for-real-looks]].
+
+## [2027-01-02] phase | 0.14.0: sculpted hands, a child, a burglar cat, guards and bus passengers
+Stone Paper Scissors, Hand Cricket, From Here, Soft Shoes, Bus Queue. See [[decisions/0008-places-made-by-code]].

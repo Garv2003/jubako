@@ -2,7 +2,7 @@ extends Node3D
 ## Somebody made by tools/people.gd, with bones under one skin. Stands with the
 ## feet on y = 0 and looks along -z. Turn a bone with `turn("legL", ...)`.
 
-const UNDER := {"chest": "hips", "head": "chest", "arm": "chest", "fore": "arm", "leg": "hips", "shin": "leg", "foot": "shin"}
+const UNDER := {"chest": "hips", "head": "chest", "arm": "chest", "fore": "arm", "leg": "hips", "shin": "leg", "foot": "shin", "tail": "hips"}
 
 var look := ShaderMaterial.new()
 var _bones := Skeleton3D.new()
@@ -23,6 +23,8 @@ func setup(mesh: Mesh, tint: Color) -> void:
 		var above: String = UNDER.get(name.trim_suffix(side), "")
 		if above != "" and joints.has(above + side):
 			above += side
+		elif above != "" and not joints.has(above):
+			above = "hips"  # somebody small has fewer bones
 		if above != "":
 			_bones.set_bone_parent(_found[name], _found[above])
 		var rest := Transform3D(Basis.IDENTITY, joints[name] - (joints[above] if above != "" else Vector3.ZERO))
@@ -39,3 +41,8 @@ func setup(mesh: Mesh, tint: Color) -> void:
 
 func turn(name: String, by: Vector3) -> void:
 	_bones.set_bone_pose_rotation(_found[name], Quaternion.from_euler(by))
+
+
+## Another skin over the same bones, such as one with its eyes shut.
+func change(mesh: Mesh) -> void:
+	_body.mesh = mesh

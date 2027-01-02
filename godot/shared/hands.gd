@@ -1,12 +1,11 @@
 extends RefCounted
-## A hand seen from the back, for games played with hands. Drawn from discs and
-## lines, so it is cheap. Call Shapes.prepare(canvas) first.
+## A hand with the palm towards us, for games played with hands. The pictures in
+## hands.png are made by tools/hands.gd: white, so that any colour can be laid on.
 
-const Shapes := preload("res://shared/shapes.gd")
-
-const ACROSS := [-36.0, -12.0, 12.0, 36.0]  # index to little finger
-const LONG := [62.0, 76.0, 68.0, 48.0]
-const THICK := 21.0
+const SHEET := preload("res://shared/hands.png")
+const CELL := Vector2i(320, 416)
+## What one picture shows, in the measure of `draw`.
+const BOX := Rect2(-100, -116, 200, 260)
 ## Fingers up for each number, thumb last. Six is the thumb alone.
 const COUNT := [
 	[false, false, false, false, false],
@@ -20,28 +19,15 @@ const COUNT := [
 
 
 ## `up` lists which fingers are stretched, as in COUNT. `size` 1 is about 200
-## high. `down` points the fingers towards the bottom of the screen.
+## high. `down` turns the hand round, for somebody on the other side.
 static func draw(canvas: CanvasItem, at: Vector2, up: Array, color: Color, size := 1.0, down := false) -> void:
-	var way := Vector2(size, -size if down else size)
-	var thumb_tip := Vector2(-76, -30) if up[4] else Vector2(-14, 48)
-	if up[4]:
-		_finger(canvas, at, way, Vector2(-34, 44), thumb_tip, color)
-	Shapes.tile(canvas, at + Vector2(0, 40) * way, 100.0 * size, 0.24, color)
-	for i in 4:
-		var tip: float = -10.0 - LONG[i] if up[i] else -8.0
-		_finger(canvas, at, way, Vector2(ACROSS[i], 22), Vector2(ACROSS[i], tip), color)
-	if not up[4]:
-		_finger(canvas, at, way, Vector2(-40, 50), thumb_tip, color)
-
-
-static func _finger(canvas: CanvasItem, at: Vector2, way: Vector2, from: Vector2, to: Vector2, color: Color) -> void:
-	var a := at + from * way
-	var b := at + to * way
-	# A black edge keeps neighbours apart.
-	for edge in [5.0, 0.0]:
-		var wide: float = (THICK + edge) * way.x
-		var ink := Color.BLACK if edge > 0.0 else color
-		canvas.draw_line(a, b, ink, wide)
-		Shapes.disc(canvas, b, wide / 2.0, ink)
-		if edge == 0.0:
-			Shapes.disc(canvas, a, wide / 2.0, ink)
+	# The sheet has smaller copies of itself for small hands.
+	if canvas.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var box := Rect2(at + BOX.position * size, BOX.size * size)
+	if down:
+		# A size below nothing mirrors the picture, both ways is half a turn.
+		box = Rect2(at - BOX.position * size - BOX.size * size, -BOX.size * size)
+	# In plain black no finger could be seen.
+	var ink := color if color.get_luminance() > 0.1 else Color(0.20, 0.20, 0.20, color.a)
+	canvas.draw_texture_rect_region(SHEET, box, Rect2(Vector2(CELL.x * COUNT.find(up), 0), CELL), ink)

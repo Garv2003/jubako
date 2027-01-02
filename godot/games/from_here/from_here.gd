@@ -9,6 +9,7 @@ const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
 const Shapes := preload("res://shared/shapes.gd")
+const VISITOR := preload("res://games/from_here/visitor.png")  # made by tools/visitor.gd
 const Pictures := preload("res://games/from_here/pictures.gd")
 
 enum { TURN, NAME, GLIDE, SEEN }
@@ -429,28 +430,16 @@ func _draw_visitor(feet: Vector2) -> void:
 	var glad := phase == SEEN or phase == GLIDE and _lands
 	var hop := absf(sin(_time * 8.0)) * 14.0 if phase == SEEN and _time < 1.2 else 0.0
 	var at := feet - Vector2(0, hop)
-	for side: float in [-18.0, 18.0]:
-		draw_line(at + Vector2(side, -30), at + Vector2(side, 0), Color.WHITE, 12.0)
-	Shapes.bar(self, Rect2(at.x - 44, at.y - 118, 88, 96), 30.0, Color.WHITE)
-	if glad:
-		for side: float in [-1.0, 1.0]:
-			draw_line(at + Vector2(side * 38, -92), at + Vector2(side * 74, -142), Color.WHITE, 13.0)
-	else:
-		draw_line(at + Vector2(40, -90), at + Vector2(62, -62), Color.WHITE, 13.0)
-		draw_line(at + Vector2(62, -62), at + Vector2(34, -128), Color.WHITE, 13.0)
 	var lean := 0.0 if glad else lost * 0.5
-	var head := at + Vector2(0, -118) + Vector2(0, -44).rotated(lean)
-	Shapes.disc(self, head, 58.0, Color.BLACK)
-	Shapes.disc(self, head, 52.0, Color.WHITE)
-	for side: float in [-1.0, 1.0]:
-		Shapes.disc(self, head + Vector2(side * 18, -8).rotated(lean), 7.5 if not glad else 9.0, Color.BLACK)
-	if glad:
-		Shapes.disc(self, head + Vector2(0, 18), 13.0, Color.BLACK)
-	else:
-		draw_line(head + Vector2(-9, 18).rotated(lean), head + Vector2(9, 18 + lost * 5.0).rotated(lean), Color.BLACK, 5.0)
-	# A tuft of hair.
-	for x: float in [-10.0, 0.0, 10.0]:
-		draw_line(head + Vector2(x * 0.6, -50).rotated(lean), head + Vector2(x * 1.6, -68).rotated(lean), Color.WHITE, 6.0)
+	var field := hud.fit(FIELD)
+	var by := Vector2.ONE * field.size.x / FIELD.x
+	var cell := Vector2(360, 360)
+	var mood := 1 if glad else 0
+	draw_texture_rect_region(VISITOR, Rect2(at - Vector2(100, 185), Vector2(200, 200)), Rect2(Vector2(360 * mood, 0), cell))
+	# The head turns round the neck.
+	draw_set_transform(field.position + (at + Vector2(0, -112)) * by, lean, by)
+	draw_texture_rect_region(VISITOR, Rect2(-100, -150, 200, 200), Rect2(Vector2(360 * (2 + mood), 0), cell))
+	draw_set_transform(field.position, 0.0, by)
 
 
 func _star(at: Vector2, r: float) -> void:

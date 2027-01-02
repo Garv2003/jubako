@@ -159,6 +159,8 @@ func make() -> ArrayMesh:
 
 ## Fewer triangles where the skin is nearly flat, then only the corners in use.
 func _thin() -> void:
+	if want * 3 >= order.size():
+		return
 	var tool := SurfaceTool.new()
 	var parts := []
 	parts.resize(Mesh.ARRAY_MAX)
@@ -167,7 +169,7 @@ func _thin() -> void:
 	parts[Mesh.ARRAY_INDEX] = order
 	tool.create_from_arrays(parts)
 	var less := tool.generate_lod(slack, want * 3)
-	if less.is_empty() or want * 3 >= order.size():
+	if less.is_empty():
 		return
 	var place := {}
 	var old := [points, normals, inks, joints, pulls]

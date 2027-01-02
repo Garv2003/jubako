@@ -14,9 +14,9 @@ const SHINY := 0.6
 const SHINE := 0.5
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var wanted := OS.get_cmdline_user_args()
-	for who: String in ["footballer", "keeper", "worker", "skier", "rider0", "rider1", "rider2", "rider3", "rider4", "rider5"]:
+	for who: String in ["footballer", "keeper", "worker", "skier", "rider0", "rider1", "rider2", "rider3", "rider4", "rider5", "cat", "guard", "guard_asleep", "seated"]:
 		if wanted.is_empty() or who in wanted:
 			var began := Time.get_ticks_msec()
 			var it: Sculpt = _rider(int(who.right(1))) if who.begins_with("rider") else call(who)
@@ -69,10 +69,16 @@ func _head(it: Sculpt, neck_too := true) -> Sculpt.Layer:
 
 
 ## Eyes, brows and mouth, laid on the finished face.
-func _features(it: Sculpt, face: Sculpt.Layer, brows := true) -> void:
+func _features(it: Sculpt, face: Sculpt.Layer, brows := true, mood := "smile") -> void:
 	var fine := Clay.new()
 	for side: float in [-1.0, 1.0]:
 		var at := it.touch(Vector3(side * 0.058, 1.686, -0.30), Vector3.BACK, [face])
+		if mood == "asleep":
+			for i in 6:
+				var from := it.touch(at + Vector3(-0.032 + i * 0.0107, -0.012 + pow(-0.032 + i * 0.0107, 2.0) * 12.0, -0.08), Vector3.BACK, [face])
+				var to := it.touch(at + Vector3(-0.032 + (i + 1) * 0.0107, -0.012 + pow(-0.032 + (i + 1) * 0.0107, 2.0) * 12.0, -0.08), Vector3.BACK, [face])
+				fine.pill(from, to, 0.0085, grey(0.10, HAIR))
+			continue
 		fine.ball(at + Vector3(0, 0, 0.014), Vector3(0.031, 0.033, 0.026), grey(0.97, SHINY))
 		fine.ball(at + Vector3(-side * 0.003, 0, -0.0055), Vector3(0.0175, 0.0205, 0.0085), grey(0.05, SHINY))
 		fine.ball(at + Vector3(-0.007, 0.009, -0.0135), Vector3(0.0055, 0.0055, 0.003), Color(1, 1, 1, SHINY))
@@ -88,11 +94,18 @@ func _features(it: Sculpt, face: Sculpt.Layer, brows := true) -> void:
 				var p := it.touch(at + Vector3(side * x * 1.25, 0.062 - x * x * 9.0 + (0.006 if side > 0 else 0.0), -0.08), Vector3.BACK, [face])
 				return p + Vector3(0, 0, -0.002)
 			fine.pill(brow.call(a), brow.call(b), 0.0072 - absf(i - 2.0) * 0.0010, grey(0.24, HAIR))
+	if mood == "open":
+		var mouth := it.touch(Vector3(0, 1.600, -0.30), Vector3.BACK, [face])
+		fine.ball(mouth, Vector3(0.040, 0.034, 0.010), grey(0.05, PLAIN))
+		fine.ball(mouth + Vector3(0, 0.020, -0.004), Vector3(0.028, 0.009, 0.009), grey(0.97, SHINY))
+		it.stick(fine, ["head"])
+		return
+	var bend := 11.0 if mood == "smile" else -3.0
 	# A smile that goes up more on one side.
 	var last := Vector3.ZERO
 	for i in 9:
 		var x := -0.036 + i * 0.0095
-		var p := it.touch(Vector3(x, 1.592 + x * x * 11.0 + x * 0.06, -0.30), Vector3.BACK, [face]) + Vector3(0, 0, 0.001)
+		var p := it.touch(Vector3(x, 1.592 + x * x * bend + x * 0.06, -0.30), Vector3.BACK, [face]) + Vector3(0, 0, 0.001)
 		if i > 0:
 			fine.pill(last, p, 0.0052, grey(0.13, PLAIN))
 		last = p
@@ -470,4 +483,194 @@ func _rider(kind: int) -> Sculpt:
 	plate.box(Vector3(0, 0.34, -0.20), Vector3(0.50, 0.44, 0.04), 0.0, grey(0.50, PLAIN))
 	plate.box(Vector3(0, 0.34, -0.215), Vector3(0.46, 0.40, 0.04), 0.0, Color(1, 1, 1, PLAIN))
 	it.stick(plate, [])
+	return it
+
+
+## The burglar of Soft Shoes: a cat with the mask of a thief.
+func cat() -> Sculpt:
+	var it := Sculpt.new()
+	it.want = 6000
+	it.bones = {
+		"hips": [Vector3(0, 0.26, 0), Vector3(0, 0.45, 0), 0.15],
+		"head": [Vector3(0, 0.58, 0), Vector3(0, 0.90, 0), 0.20],
+		"tail": [Vector3(0, 0.27, 0.15), Vector3(0.05, 0.50, 0.50), 0.05],
+		"legL": [Vector3(-0.10, 0.22, 0), Vector3(-0.11, 0.05, -0.03), 0.07],
+		"legR": [Vector3(0.10, 0.22, 0), Vector3(0.11, 0.05, -0.03), 0.07],
+	}
+	var fur := func(p: Vector3) -> float:
+		return 0.003 * sin(p.y * 70.0 + 3.0 * sin(p.x * 30.0)) * sin(p.x * 50.0 + p.z * 40.0)
+	var coat := it.layer(grey(0.96, CLOTH), 0.016, ["hips", "head"], fur)
+	coat.egg(Vector3(0, 0.36, 0), Vector3(0.185, 0.205, 0.160))
+	coat.egg(Vector3(0, 0.50, 0), Vector3(0.140, 0.130, 0.125), 0.03)
+	coat.egg(Vector3(0, 0.765, 0), Vector3(0.265, 0.205, 0.215), 0.02)
+	coat.egg(Vector3(0.13, 0.70, -0.07), Vector3(0.110, 0.095, 0.110), 0.03).both()
+	coat.limb(Vector3(0.150, 0.880, 0.01), Vector3(0.215, 1.060, 0.01), 0.088, 0.018, 0.02).both()
+	coat.egg(Vector3(0.185, 0.965, -0.065), Vector3(0.036, 0.062, 0.030), 0.008).cut()
+	coat.egg(Vector3(-0.185, 0.965, -0.065), Vector3(0.036, 0.062, 0.030), 0.008).cut()
+	coat.limb(Vector3(0.145, 0.535, -0.01), Vector3(0.205, 0.415, -0.09), 0.056, 0.048, 0.02).both()
+	var pale := it.layer(grey(0.95, PLAIN), 0.014, ["hips", "head"])
+	pale.egg(Vector3(0, 0.37, -0.072), Vector3(0.118, 0.160, 0.100))
+	pale.egg(Vector3(0.046, 0.685, -0.190), Vector3(0.062, 0.046, 0.050), 0.01).both()
+	pale.egg(Vector3(0, 0.645, -0.165), Vector3(0.050, 0.035, 0.050), 0.012)
+	pale.egg(Vector3(0.212, 0.390, -0.115), Vector3(0.055, 0.050, 0.055), 0.004).both()
+	var mask := it.layer(grey(0.16, PLAIN), 0.014, ["head"])
+	mask.egg(Vector3(0, 0.795, 0), Vector3(0.272, 0.190, 0.224))
+	mask.block(Vector3(0, 1.00, 0), Vector3(0.5, 0.130, 0.5), 0.0, 0.006).cut()
+	mask.block(Vector3(0, 0.600, 0), Vector3(0.5, 0.130, 0.5), 0.0, 0.006).cut()
+	mask.limb(Vector3(0, 0.80, 0.22), Vector3(0.10, 0.70, 0.33), 0.030, 0.024, 0.01).both()
+	var fine := Clay.new()
+	for side: float in [-1.0, 1.0]:
+		var at := it.touch(Vector3(side * 0.100, 0.795, -0.5), Vector3.BACK, [mask, coat])
+		fine.ball(at + Vector3(0, 0, 0.012), Vector3(0.060, 0.056, 0.030), grey(0.98, SHINY))
+		fine.ball(at + Vector3(-side * 0.008, 0, -0.012), Vector3(0.020, 0.044, 0.012), grey(0.04, SHINY))
+		fine.ball(at + Vector3(-0.012, 0.018, -0.022), Vector3(0.010, 0.010, 0.005), Color(1, 1, 1, SHINY))
+		for lift: float in [-0.022, 0.022]:
+			fine.pill(Vector3(side * 0.09, 0.685, -0.215), Vector3(side * 0.28, 0.685 + lift, -0.20), 0.0055, grey(0.9, PLAIN))
+	fine.ball(Vector3(0, 0.712, -0.238), Vector3(0.026, 0.018, 0.016), grey(0.06, SHINY))
+	it.stick(fine, ["head"])
+	for side: float in [-1.0, 1.0]:
+		var end := "L" if side < 0 else "R"
+		it.layer(grey(0.96, CLOTH), 0.016, ["hips", "leg" + end], fur).limb(Vector3(side * 0.100, 0.24, 0), Vector3(side * 0.108, 0.09, 0), 0.085, 0.064)
+		it.layer(grey(0.95, PLAIN), 0.015, ["leg" + end]).egg(Vector3(side * 0.112, 0.048, -0.045), Vector3(0.076, 0.050, 0.108))
+	var long := it.layer(grey(0.96, CLOTH), 0.016, ["tail"], fur)
+	var tip := it.layer(grey(0.95, PLAIN), 0.016, ["tail"])
+	var from := Vector3(0, 0.27, 0.12)
+	for i in 7:
+		var to := Vector3(sin(i * 0.55) * 0.10, 0.29 + 0.05 * i + 0.006 * i * i, 0.12 + 0.075 * (i + 1) - 0.006 * i * i)
+		(tip if i == 6 else long).limb(from, to, 0.050 + 0.002 * i, 0.052 + 0.002 * i, 0.01)
+		from = to
+	return it
+
+
+func guard() -> Sculpt:
+	return _watchman(false)
+
+
+func guard_asleep() -> Sculpt:
+	return _watchman(true)
+
+
+## A stout man with a moustache, a tie, a badge and a peaked cap.
+func _watchman(asleep: bool) -> Sculpt:
+	var it := Sculpt.new()
+	it.want = 4500
+	it.bones = {
+		"hips": [Vector3(0, 0.26, 0), Vector3(0, 0.34, 0), 0.17],
+		"chest": [Vector3(0, 0.38, 0), Vector3(0, 0.55, 0), 0.17],
+		"head": [Vector3(0, 0.62, 0), Vector3(0, 0.95, 0), 0.20],
+		"legL": [Vector3(-0.10, 0.24, 0), Vector3(-0.11, 0.05, 0), 0.07],
+		"legR": [Vector3(0.10, 0.24, 0), Vector3(0.11, 0.05, 0), 0.07],
+	}
+	it.zoom = 1.36
+	it.move = Vector3(0, -1.475, 0)
+	var face := _head(it, false)
+	_hair(it, true)
+	_features(it, face, true, "asleep" if asleep else "flat")
+	var lip := it.layer(grey(0.20, HAIR), 0.012, ["head"])
+	lip.limb(Vector3(0.008, 1.632, -0.176), Vector3(0.060, 1.618, -0.146), 0.021, 0.014, 0.004).both()
+	lip.limb(Vector3(0.060, 1.618, -0.146), Vector3(0.088, 1.636, -0.120), 0.014, 0.006, 0.004).both()
+	var cap := it.layer(grey(0.80, PLAIN), 0.014, ["head"])
+	cap.egg(Vector3(0, 1.895, 0.020), Vector3(0.222, 0.062, 0.222))
+	cap.limb(Vector3(0, 1.82, 0.015), Vector3(0, 1.845, 0.015), 0.145, 0.135, 0.02)
+	cap.block(Vector3(0, 1.62, 0), Vector3(0.4, 0.20, 0.4), 0.0, 0.006).cut()
+	var band := it.layer(grey(0.16, SHINY), 0.014, ["head"])
+	band.egg(Vector3(0, 1.815, 0.015), Vector3(0.170, 0.026, 0.178))
+	band.egg(Vector3(0, 1.800, -0.150), Vector3(0.118, 0.013, 0.092), 0.008)
+	it.layer(grey(0.97, SHINY), 0.011, ["head"]).egg(Vector3(0, 1.868, -0.196), Vector3(0.028, 0.032, 0.016))
+	it.zoom = 1.0
+	it.move = Vector3.ZERO
+	var folds := func(p: Vector3) -> float:
+		return 0.004 * sin(p.y * 60.0 + 3.0 * sin(p.x * 13.0))
+	var coat := it.layer(grey(0.84, PLAIN), 0.016, ["hips", "chest"], folds)
+	coat.egg(Vector3(0, 0.44, 0), Vector3(0.225, 0.190, 0.175))
+	coat.egg(Vector3(0, 0.33, -0.02), Vector3(0.235, 0.140, 0.190), 0.04)
+	coat.limb(Vector3(-0.185, 0.545, 0), Vector3(-0.275, 0.370, -0.03), 0.072, 0.064, 0.02)
+	coat.limb(Vector3(0.185, 0.545, 0), Vector3(0.235, 0.450, -0.15), 0.072, 0.064, 0.02)
+	coat.limb(Vector3(0.235, 0.450, -0.15), Vector3(0.225, 0.440, -0.20), 0.064, 0.062, 0.01)
+	var hands := it.layer(SKIN, 0.014, ["chest"])
+	hands.egg(Vector3(-0.285, 0.300, -0.045), Vector3(0.052, 0.065, 0.058))
+	hands.egg(Vector3(0.222, 0.438, -0.265), Vector3(0.058, 0.060, 0.056))
+	it.layer(grey(0.95, PLAIN), 0.014, ["chest"]).egg(Vector3(0, 0.560, -0.085), Vector3(0.085, 0.070, 0.085))
+	var belt := it.layer(grey(0.14, SHINY), 0.014, ["hips"])
+	belt.egg(Vector3(0, 0.30, -0.018), Vector3(0.243, 0.150, 0.198))
+	belt.block(Vector3(0, 0.52, 0), Vector3(0.5, 0.20, 0.5), 0.0, 0.003).cut()
+	belt.block(Vector3(0, 0.07, 0), Vector3(0.5, 0.20, 0.5), 0.0, 0.003).cut()
+	var fine := Clay.new()
+	fine.ball(Vector3(0, 0.295, -0.215), Vector3(0.036, 0.026, 0.012), grey(0.95, SHINY))
+	var tie := it.touch(Vector3(0, 0.56, -0.6), Vector3.BACK, [coat, it.layers[-3]])
+	fine.pill(tie, it.touch(Vector3(0, 0.38, -0.6), Vector3.BACK, [coat]), 0.024, grey(0.10, PLAIN))
+	fine.ball(it.touch(Vector3(-0.105, 0.505, -0.6), Vector3.BACK, [coat]), Vector3(0.036, 0.042, 0.014), grey(0.98, SHINY))
+	it.stick(fine, ["chest"])
+	for side: float in [-1.0, 1.0]:
+		var end := "L" if side < 0 else "R"
+		it.layer(grey(0.66, PLAIN), 0.016, ["hips", "leg" + end], folds).limb(Vector3(side * 0.100, 0.24, 0), Vector3(side * 0.108, 0.09, 0), 0.096, 0.080)
+		it.layer(grey(0.18, SHINY), 0.015, ["leg" + end]).egg(Vector3(side * 0.112, 0.050, -0.045), Vector3(0.078, 0.052, 0.118))
+	return it
+
+
+## Somebody seen in the window of a bus, from the chest up; the chin is at 0.
+func seated() -> Sculpt:
+	var it := Sculpt.new()
+	it.want = 1800
+	it.move = Vector3(0, -1.60, 0)
+	var face := _head(it)
+	_hair(it)
+	_features(it, face)
+	it.move = Vector3.ZERO
+	var coat := it.layer(grey(0.62, PLAIN), 0.018)
+	coat.egg(Vector3(0, -0.30, 0), Vector3(0.225, 0.155, 0.130))
+	return it
+
+
+## The child of From Here without a head: with the arms up, or a hand at the chin.
+func child(glad: bool) -> Sculpt:
+	var it := Sculpt.new()
+	it.want = 999999
+	var folds := func(p: Vector3) -> float:
+		return 0.0045 * sin(p.y * 58.0 + 3.0 * sin(p.x * 13.0))
+	for side: float in [-1.0, 1.0]:
+		it.layer(SKIN, 0.012).limb(Vector3(side * 0.085, 0.24, 0), Vector3(side * 0.092, 0.10, 0), 0.050, 0.044)
+		it.layer(grey(0.95, PLAIN), 0.012).limb(Vector3(side * 0.091, 0.125, 0), Vector3(side * 0.092, 0.07, 0), 0.055, 0.054)
+		var shoe := it.layer(grey(0.66, SHINY), 0.012)
+		shoe.egg(Vector3(side * 0.105, 0.045, -0.05), Vector3(0.072, 0.050, 0.110))
+	var shorts := it.layer(grey(0.62, PLAIN), 0.012, [], folds)
+	shorts.egg(Vector3(0, 0.300, 0), Vector3(0.175, 0.095, 0.145))
+	shorts.limb(Vector3(0.082, 0.27, 0), Vector3(0.092, 0.185, 0), 0.088, 0.090, 0.01).both()
+	shorts.block(Vector3(0, 0.07, 0), Vector3(0.4, 0.10, 0.4), 0.0, 0.006).cut()
+	var wool := it.layer(grey(0.90, PLAIN), 0.012, [], folds)
+	wool.egg(Vector3(0, 0.455, 0), Vector3(0.180, 0.155, 0.145))
+	wool.egg(Vector3(0, 0.370, 0), Vector3(0.190, 0.085, 0.155), 0.03)
+	var skin := it.layer(SKIN, 0.010)
+	skin.limb(Vector3(0, 0.50, 0), Vector3(0, 0.68, 0), 0.065, 0.060)
+	# [shoulder, elbow, wrist, which way the fingers point], the right one of the picture first.
+	var arms := [[Vector3(-0.150, 0.530, 0), Vector3(-0.285, 0.600, -0.03), Vector3(-0.365, 0.735, -0.05), Vector3(-0.25, 0.97, 0)],
+			[Vector3(0.150, 0.530, 0), Vector3(0.285, 0.600, -0.03), Vector3(0.365, 0.735, -0.05), Vector3(0.25, 0.97, 0)]]
+	if not glad:
+		arms = [[Vector3(-0.150, 0.530, 0), Vector3(-0.250, 0.395, -0.06), Vector3(-0.120, 0.530, -0.215), Vector3(0.35, 0.94, 0)],
+				[Vector3(0.150, 0.530, 0), Vector3(0.235, 0.400, -0.06), Vector3(0.020, 0.365, -0.200), Vector3(-1, 0.05, 0)]]
+	for arm: Array in arms:
+		wool.limb(arm[0], arm[1], 0.066, 0.060, 0.02)
+		wool.limb(arm[1], arm[2], 0.060, 0.054, 0.012)
+		var way: Vector3 = (arm[3] as Vector3).normalized()
+		var palm: Vector3 = arm[2] + way * 0.055
+		skin.egg(palm, Vector3(0.046, 0.046, 0.030), 0.01)
+		var side := Vector3(way.y, -way.x, 0)
+		for i in 4:
+			var out := (way + side * (i - 1.5) * (0.28 if glad else 0.08)).normalized()
+			skin.limb(palm + side * (i - 1.5) * 0.021, palm + side * (i - 1.5) * 0.021 + out * (0.085 if glad else 0.065), 0.0145, 0.0125, 0.004)
+		var inward := 1.0 if palm.x < 0 else -1.0
+		skin.limb(palm, palm + (way * 0.5 + side * inward).normalized() * 0.072, 0.017, 0.013, 0.006)
+	return it
+
+
+## Its head, with the middle at 0.
+func child_head(glad: bool) -> Sculpt:
+	var it := Sculpt.new()
+	it.want = 999999
+	it.zoom = 1.72
+	it.move = Vector3(0, -1.70 * 1.72, 0)
+	var face := _head(it, false)
+	_hair(it)
+	it.layers[-1].ink = grey(0.66, HAIR)  # the room is black
+	_features(it, face, true, "open" if glad else "flat")
 	return it

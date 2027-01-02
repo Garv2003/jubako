@@ -4,7 +4,7 @@
 |---|---|
 | [plan.md](plan.md) | The current plan: ship Jubako on Android and retire Tilt Maze (the React Native app is already removed) |
 | [making-games.md](making-games.md) | How a game is built and the bar it must clear (script shape, shared kit, look, feel, speed, input, tests) |
-| [game-designs.md](game-designs.md), [part 2](game-designs-2.md), [part 3](game-designs-3.md) | Designs for the games, built and still to build |
+| [game-designs.md](game-designs.md), [part 2](game-designs-2.md), [part 3](game-designs-3.md), [part 4](game-designs-4.md) | Designs for the games, built and still to build |
 
 The knowledge base in [`../kb/wiki/`](../kb/wiki/index.md) explains how the app
 is put together, why it is that way, and how to run, check and release it.

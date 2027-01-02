@@ -405,7 +405,7 @@ func skier() -> Sculpt:
 
 ## Six people who wait for a bus, each with a plate in front for the sign. Many
 ## are seen at once and small, so they have few triangles and no bones.
-func _rider(kind: int) -> Sculpt:
+func _rider(kind: int, fan := false) -> Sculpt:
 	var it := Sculpt.new()
 	it.want = 2400
 	it.zoom = 1.34
@@ -473,12 +473,26 @@ func _rider(kind: int) -> Sculpt:
 	var coat := it.layer(grey(tone, PLAIN), 0.018)
 	coat.egg(Vector3(0, 0.43, 0), Vector3(0.205, 0.190, 0.155))
 	coat.egg(Vector3(0, 0.26, 0), Vector3(0.225, 0.140, 0.175), 0.04)
-	coat.limb(Vector3(0.155, 0.525, 0), Vector3(0.275, 0.390, -0.03), 0.072, 0.066, 0.03).both()
-	coat.limb(Vector3(0.275, 0.390, -0.03), Vector3(0.265, 0.315, -0.150), 0.066, 0.058, 0.02).both()
-	it.layer(SKIN, 0.016).egg(Vector3(0.262, 0.300, -0.215), Vector3(0.050, 0.058, 0.055)).both()
+	if fan:
+		# In the stands: every other one has both arms up, all wear a scarf.
+		var up := kind % 2 == 0
+		var elbow := Vector3(0.31, 0.60, -0.03) if up else Vector3(0.275, 0.390, -0.03)
+		var wrist := Vector3(0.33, 0.83, -0.05) if up else Vector3(0.10, 0.40, -0.21)
+		coat.limb(Vector3(0.155, 0.525, 0), elbow, 0.072, 0.066, 0.03).both()
+		coat.limb(elbow, wrist, 0.066, 0.056, 0.02).both()
+		it.layer(SKIN, 0.016).egg(wrist + (Vector3(0, 0.07, 0) if up else Vector3(-0.04, 0.02, -0.03)), Vector3(0.050, 0.058, 0.050)).both()
+		var scarf := it.layer(Color.WHITE, 0.016)
+		scarf.egg(Vector3(0, 0.585, -0.01), Vector3(0.155, 0.060, 0.145))
+		scarf.limb(Vector3(0.07, 0.56, -0.14), Vector3(0.085, 0.27, -0.175), 0.050, 0.055)
+	else:
+		coat.limb(Vector3(0.155, 0.525, 0), Vector3(0.275, 0.390, -0.03), 0.072, 0.066, 0.03).both()
+		coat.limb(Vector3(0.275, 0.390, -0.03), Vector3(0.265, 0.315, -0.150), 0.066, 0.058, 0.02).both()
+		it.layer(SKIN, 0.016).egg(Vector3(0.262, 0.300, -0.215), Vector3(0.050, 0.058, 0.055)).both()
 	it.layer(grey(0.28, PLAIN), 0.018).limb(Vector3(0.095, 0.20, 0), Vector3(0.100, 0.07, 0), 0.080, 0.070).both()
 	var shoes := it.layer(grey(0.20, SHINY), 0.016)
 	shoes.egg(Vector3(0.105, 0.045, -0.050), Vector3(0.076, 0.050, 0.115)).both()
+	if fan:
+		return it
 	var plate := Clay.new()
 	plate.box(Vector3(0, 0.34, -0.20), Vector3(0.50, 0.44, 0.04), 0.0, grey(0.50, PLAIN))
 	plate.box(Vector3(0, 0.34, -0.215), Vector3(0.46, 0.40, 0.04), 0.0, Color(1, 1, 1, PLAIN))

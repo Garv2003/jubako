@@ -23,7 +23,7 @@ func _init(cell: Vector2i) -> void:
 
 ## `box` is what is seen, in hundredths of two units and with y down, as in a
 ## game. With `turned` the back of the thing is at the camera.
-func take(mesh: Mesh, box: Rect2, turned: bool, fade := 0.0) -> Image:
+func take(mesh: Mesh, box: Rect2, turned: bool, fade := 0.0, tint := Color.WHITE) -> Image:
 	var eye := Camera3D.new()
 	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
 	eye.size = box.size.y / 200.0
@@ -35,6 +35,7 @@ func take(mesh: Mesh, box: Rect2, turned: bool, fade := 0.0) -> Image:
 	var look := ShaderMaterial.new()
 	look.shader = preload("res://shared/people/person.gdshader")
 	look.set_shader_parameter("edge", 0.12)
+	look.set_shader_parameter("tint", tint)
 	node.material_override = look
 	add_child(node)
 	for k in 4:

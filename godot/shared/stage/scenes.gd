@@ -10,9 +10,123 @@ const Clay := preload("res://shared/stage/clay.gd")
 const MOON := Vector3(0.27, 0.16, -1.0)
 
 
+enum { GRASS, EARTH, SNOW, PAVING, WOOD, CLOTH }
+## Flat games that only need something real to lie on: [what, how bright, where
+## the lamp is, mown stripes].
+const LIES_ON := {
+	"hand_cricket": [GRASS, 0.25, Vector2(0.5, 0.42), 5.0],
+	"stone_paper": [WOOD, 0.17, Vector2(0.38, 0.36)],
+	"word_search": [WOOD, 0.17, Vector2(0.64, 0.4)],
+	"sinkhole": [EARTH, 0.2, Vector2(0.5, 0.5)],
+	"dial_in": [WOOD, 0.17, Vector2(0.3, 0.48)],
+	"ricochet": [PAVING, 0.19, Vector2(0.7, 0.52)],
+	"bank_shot": [CLOTH, 0.17, Vector2(0.5, 0.42)],
+	"thread_pair": [CLOTH, 0.17, Vector2(0.38, 0.36)],
+	"all_white": [PAVING, 0.19, Vector2(0.64, 0.4)],
+	"snug_fit": [WOOD, 0.17, Vector2(0.5, 0.5)],
+	"safe_steps": [GRASS, 0.25, Vector2(0.3, 0.48)],
+	"way_out": [PAVING, 0.19, Vector2(0.7, 0.52)],
+	"black_ice": [SNOW, 0.17, Vector2(0.5, 0.42)],
+	"leakproof": [EARTH, 0.2, Vector2(0.38, 0.36)],
+	"even_odds": [WOOD, 0.17, Vector2(0.64, 0.4)],
+	"hot_merge": [WOOD, 0.17, Vector2(0.5, 0.5)],
+	"inkling": [WOOD, 0.17, Vector2(0.3, 0.48)],
+	"island_hop": [EARTH, 0.2, Vector2(0.7, 0.52)],
+	"six_pack": [CLOTH, 0.17, Vector2(0.5, 0.42)],
+	"drop_and_double": [WOOD, 0.17, Vector2(0.38, 0.36)],
+	"one_crown": [CLOTH, 0.17, Vector2(0.64, 0.4)],
+	"weigh_up": [WOOD, 0.17, Vector2(0.5, 0.5)],
+	"one_fence": [GRASS, 0.25, Vector2(0.3, 0.48)],
+	"all_four": [CLOTH, 0.17, Vector2(0.7, 0.52)],
+	"face_off": [CLOTH, 0.17, Vector2(0.5, 0.42)],
+	"hair_trigger": [EARTH, 0.2, Vector2(0.38, 0.36)],
+	"nowhere_left": [SNOW, 0.11, Vector2(0.64, 0.4)],
+	"sent_there": [PAVING, 0.11, Vector2(0.5, 0.5)],
+	"long_way_round": [PAVING, 0.11, Vector2(0.3, 0.48)],
+	"through_gap": [PAVING, 0.19, Vector2(0.7, 0.52)],
+	"arms_length": [EARTH, 0.11, Vector2(0.5, 0.42)],
+	"junk_mail": [WOOD, 0.17, Vector2(0.38, 0.36)],
+	"barely_there": [PAVING, 0.19, Vector2(0.64, 0.4)],
+	"two_ends": [CLOTH, 0.17, Vector2(0.5, 0.5)],
+	"corner_hare": [GRASS, 0.25, Vector2(0.3, 0.48)],
+	"let_me_out": [PAVING, 0.11, Vector2(0.7, 0.52)],
+	"round_the_bend": [PAVING, 0.11, Vector2(0.5, 0.42)],
+	"blackout": [WOOD, 0.17, Vector2(0.38, 0.36)],
+	"ghost_step": [PAVING, 0.19, Vector2(0.64, 0.4)],
+	"shifty_pairs": [CLOTH, 0.17, Vector2(0.5, 0.5)],
+	"what_changed": [WOOD, 0.17, Vector2(0.3, 0.48)],
+	"follow_that": [GRASS, 0.25, Vector2(0.7, 0.52)],
+	"copy_tune": [WOOD, 0.17, Vector2(0.5, 0.42)],
+	"one_more_room": [PAVING, 0.11, Vector2(0.38, 0.36)],
+	"pour_over": [WOOD, 0.17, Vector2(0.64, 0.4)],
+	"arrow_tangle": [PAVING, 0.19, Vector2(0.5, 0.5)],
+	"right_door": [PAVING, 0.19, Vector2(0.3, 0.48)],
+	"short_lines": [EARTH, 0.2, Vector2(0.7, 0.52)],
+	"stand_guard": [GRASS, 0.25, Vector2(0.5, 0.42)],
+	"from_here": [WOOD, 0.17, Vector2(0.38, 0.36)],
+	"one_letter": [WOOD, 0.17, Vector2(0.64, 0.4)],
+	"winding_words": [WOOD, 0.17, Vector2(0.5, 0.5)],
+	"secret_letters": [WOOD, 0.17, Vector2(0.3, 0.48)],
+	"four_groups": [CLOTH, 0.17, Vector2(0.7, 0.52)],
+	"one_lies": [WOOD, 0.17, Vector2(0.5, 0.42)],
+	"join_pairs": [EARTH, 0.2, Vector2(0.38, 0.36)],
+	"loose_knots": [WOOD, 0.17, Vector2(0.64, 0.4)],
+	"turn_the_room": [PAVING, 0.19, Vector2(0.5, 0.5)],
+	"even_split": [CLOTH, 0.17, Vector2(0.3, 0.48)],
+	"three_of_me": [PAVING, 0.19, Vector2(0.7, 0.52)],
+	"walk_through": [PAVING, 0.19, Vector2(0.5, 0.42)],
+	"take_them_all": [CLOTH, 0.17, Vector2(0.38, 0.36)],
+	"odd_shape": [CLOTH, 0.17, Vector2(0.64, 0.4)],
+	"two_flippers": [CLOTH, 0.17, Vector2(0.5, 0.5)],
+	"not_me": [GRASS, 0.25, Vector2(0.3, 0.48)],
+	"which_me": [GRASS, 0.25, Vector2(0.7, 0.52)],
+	"one_way_each": [PAVING, 0.19, Vector2(0.5, 0.42)],
+	"finger_tangle": [CLOTH, 0.17, Vector2(0.38, 0.36)],
+	"you_cut": [WOOD, 0.17, Vector2(0.64, 0.4)],
+	"in_your_head": [CLOTH, 0.17, Vector2(0.5, 0.5)],
+	"peek_throw": [SNOW, 0.17, Vector2(0.3, 0.48)],
+	"corner_flip": [PAVING, 0.19, Vector2(0.7, 0.52)],
+	"hot_crown": [GRASS, 0.25, Vector2(0.5, 0.42)],
+	"land_loop": [GRASS, 0.25, Vector2(0.38, 0.36)],
+	"all_at_once": [EARTH, 0.2, Vector2(0.64, 0.4)],
+	"same_same": [CLOTH, 0.17, Vector2(0.5, 0.5)],
+	"going_going": [WOOD, 0.17, Vector2(0.3, 0.48)],
+	"tongue_out": [GRASS, 0.25, Vector2(0.7, 0.52)],
+	"copy_of_copy": [WOOD, 0.17, Vector2(0.5, 0.42)],
+	"one_line_each": [WOOD, 0.17, Vector2(0.38, 0.36)],
+	"three_part_beast": [WOOD, 0.17, Vector2(0.64, 0.4)],
+	"who_drew_it": [WOOD, 0.17, Vector2(0.5, 0.5)],
+	"eyes_shut": [WOOD, 0.17, Vector2(0.3, 0.48)],
+	"five_strokes": [WOOD, 0.17, Vector2(0.7, 0.52)],
+	"blank_one": [CLOTH, 0.17, Vector2(0.5, 0.42)],
+	"loose_plank": [WOOD, 0.17, Vector2(0.38, 0.36)],
+	"whats_in_box": [WOOD, 0.17, Vector2(0.64, 0.4)],
+	"lowest_alone": [CLOTH, 0.17, Vector2(0.5, 0.5)],
+	"how_many_of_us": [CLOTH, 0.17, Vector2(0.3, 0.48)],
+	"hide_and_peek": [GRASS, 0.25, Vector2(0.7, 0.52)],
+	"held_high": [CLOTH, 0.17, Vector2(0.5, 0.42)],
+	"word_by_word": [WOOD, 0.17, Vector2(0.38, 0.36)],
+	"say_it_like": [CLOTH, 0.17, Vector2(0.64, 0.4)],
+	"somewhere_between": [WOOD, 0.17, Vector2(0.5, 0.5)],
+	"name_that_many": [CLOTH, 0.17, Vector2(0.3, 0.48)],
+	"say_and_pass": [GRASS, 0.25, Vector2(0.7, 0.52)],
+	"line_up": [GRASS, 0.25, Vector2(0.5, 0.42)],
+	"best_to_worst": [WOOD, 0.17, Vector2(0.38, 0.36)],
+	"real_or_made_up": [WOOD, 0.17, Vector2(0.64, 0.4)],
+	"add_a_beat": [CLOTH, 0.17, Vector2(0.5, 0.5)],
+	"full_brim": [WOOD, 0.17, Vector2(0.3, 0.48)],
+}
+
+
 static func set_up(game: Node) -> void:
 	var scenes := new()
-	scenes.call(game.hud.id, game)
+	var on: Array = LIES_ON.get(game.hud.id, [])
+	if on.is_empty():
+		scenes.call(game.hud.id, game)
+	elif on[0] >= WOOD:
+		scenes._table(game, on[1], on[0] == CLOTH, 1.0, on[2])
+	else:
+		scenes._outside(game, on)
 
 
 func _add(game: Node, node: Node3D, at := Vector3.ZERO) -> Node3D:
@@ -54,7 +168,7 @@ func _high_up(game: Node3D, camera: Camera3D, deep: float, follow := Vector3(1, 
 
 
 func back_it_up(game: Node3D) -> void:
-	_add(game, Place.ground(Vector2(70, 70), Color(0.16, 0.16, 0.16)), Vector3(0, -0.1, 0))
+	_add(game, Place.field(Vector2(70, 70), Color(0.34, 0.34, 0.34)), Vector3(0, -0.1, 0))
 	_add(game, Place.forest(8.0, 15.0, 60, 0.9, 215.0, 0.0), Vector3(0, -0.1, -2))
 	_add(game, Place.lamp(Vector3(-4.5, 7, -8), Vector3(0, 0, -4), 40.0, 1.6))
 	_add(game, Place.lamp(Vector3(4.5, 7, 7), Vector3(0, 0, 3), 42.0, 1.2))
@@ -89,7 +203,7 @@ func downdraft(game: Node3D) -> void:
 
 
 func drift_ring(game: Node3D) -> void:
-	_add(game, Place.ground(Vector2(60, 60), Color(0.115, 0.115, 0.115), Place.Drifts), Vector3(0, -0.05, 0))
+	_add(game, Place.field(Vector2(60, 60), Color(0.34, 0.34, 0.34)), Vector3(0, -0.05, 0))
 	_add(game, Place.forest(8.2, 15.0, 70, 0.55, 360.0, 0.0), Vector3(0, -0.05, 0))
 	var bush := Place.forest(0.1, 1.1, 7, 0.28, 360.0, 0.0, 8)
 	_add(game, bush, Vector3(0, -0.05, -0.2))
@@ -125,7 +239,7 @@ func full_coat(game: Node3D) -> void:
 
 
 func gathering_snow(game: Node3D) -> void:
-	_add(game, Place.ground(Vector2(120, 120), Color(0.36, 0.36, 0.36), Place.Drifts, 1.0), Vector3(0, 0.0, 0))
+	_add(game, Place.ground(Vector2(120, 120), Color(0.56, 0.56, 0.56), Place.Powder, 1.0), Vector3(0, 0.0, 0))
 	_add(game, Place.forest(44.0, 56.0, 70, 1.8), Vector3.ZERO)
 	var flakes := Place.drift(Vector3(16, 10, 18), 110, Vector3(0.6, -1.5, 0.4), 0.05)
 	game.add_child(flakes)
@@ -193,7 +307,7 @@ func low_pass(game: Node3D) -> void:
 	far.add_child(Place.mountains(85.0, 220.0, 62.0))
 	game.add_child(far)
 	far.position.y = -3.0
-	var ground := Place.ground(Vector2(260, 190), Color(0.34, 0.34, 0.34), Place.Drifts)
+	var ground := Place.ground(Vector2(260, 190), Color(0.50, 0.50, 0.50), Place.Powder)
 	ground.position = Vector3(0, -0.06, -80)
 	game.add_child(ground)
 	Place.unseen(game._ground)
@@ -246,12 +360,11 @@ func skipstone(game: Node3D) -> void:
 
 
 func spot_kick(game: Node3D) -> void:
-	_add(game, Place.ground(Vector2(70, 80), Color(0.20, 0.20, 0.20), Place.Drifts), Vector3(0, -0.02, 0))
-	# The mower goes up and comes back.
-	var mown := Clay.new()
-	for i in 9:
-		mown.box(Vector3(0, -0.015, -4.5 + i * 2.6), Vector3(40, 0.02, 1.3), 0.0, Color(0.27, 0.27, 0.27))
-	_put(game, mown.mesh(), [Vector3.ZERO], Color.WHITE, false)
+	var stripe := Vector2(0, 1.0 / 2.6)
+	var worn := [[0.0, 0.5, 1.9, 0.9], [0.0, 8.0, 0.55, 0.8], [-0.9, 10.6, 0.9, 0.55]]
+	_add(game, Place.field(Vector2(70, 80), Color(0.48, 0.48, 0.48), stripe, worn), Vector3(0, -0.005, 0))
+	_add(game, Place.blades(Rect2(-5.2, -1.5, 10.4, 15.0), 3600, 0.085, Color(0.48, 0.48, 0.48), stripe, [[0.0, 0.5, 1.5], [0.0, 8.0, 0.35]]))
+	Place.unseen(game._lawn)
 	# The stands, full of people.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6
@@ -262,25 +375,30 @@ func spot_kick(game: Node3D) -> void:
 		steps.box(Vector3(0, 0.45, -1.0), Vector3(44, 0.9, 0.15), 0.0, Color(0.5, 0.5, 0.5))
 		var turn := Basis(Vector3.UP, PI if end < 0 else 0.0)
 		_put(game, steps.mesh(), [Transform3D(turn, Vector3(0, 0, end * 13.0 + (6.0 if end > 0 else 0.0)))], Color.WHITE, false)
-		var body := Clay.new()  # few corners, as there are hundreds
-		body.cone(Vector3.ZERO, 0.26, 0.75, Color(0.8, 0.8, 0.8), 6)
-		body.cone(Vector3(0, 0.52, 0), 0.15, 0.2, Color.WHITE, 6)
-		body.cone(Vector3(0, 0.84, 0), 0.15, -0.14, Color.WHITE, 6)
+		var card := QuadMesh.new()  # a picture of a person, as there are hundreds
+		card.size = Vector2(1.5, 1.5)
+		card.center_offset = Vector3(0, 0.65, 0)
 		var crowd := MultiMesh.new()
 		crowd.transform_format = MultiMesh.TRANSFORM_3D
 		crowd.use_colors = true
-		crowd.mesh = body.mesh()
+		crowd.use_custom_data = true
+		crowd.mesh = card
 		crowd.instance_count = 420
 		for i in 420:
 			var row := i % 9
-			var at := Vector3(rng.randf_range(-21, 21), 1.0 + row * 1.0, 0.8 * row)
-			crowd.set_instance_transform(i, Transform3D(turn, Vector3(0, 0, end * 13.0 + (6.0 if end > 0 else 0.0))) * Transform3D(Basis().scaled(Vector3.ONE * 1.2), at))
-			var tone := rng.randf_range(0.06, 0.26)
-			crowd.set_instance_color(i, Ui.ACCENT.darkened(0.6) if rng.randf() < 0.16 else Color(tone, tone, tone))
+			var at := Vector3((i / 9 - 23 + 0.5 * (row % 2) + rng.randf_range(-0.14, 0.14)) * 0.92, 1.0 + row, 0.8 * row - 0.2)
+			# The cards face the pitch, which is where the camera is.
+			crowd.set_instance_transform(i, Transform3D(turn, Vector3(0, 0, end * 13.0 + (6.0 if end > 0 else 0.0))) * Transform3D(Basis(Vector3.UP, PI), at))
+			var tone := rng.randf_range(0.35, 0.95)
+			crowd.set_instance_color(i, Color(tone, tone, tone))
+			crowd.set_instance_custom_data(i, Color(rng.randi() % 6, rng.randf(), 1.0 if rng.randf() < 0.45 else 0.0, 0))
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = crowd
-		node.material_override = Ui.paint(Color.WHITE)
-		node.material_override.vertex_color_use_as_albedo = true
+		var look := ShaderMaterial.new()
+		look.shader = preload("res://shared/stage/crowd.gdshader")
+		look.set_shader_parameter("fans", preload("res://shared/stage/fans.png"))
+		look.set_shader_parameter("accent", Ui.ACCENT)
+		node.material_override = look
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		game.add_child(node)
 	_add(game, Place.lamp(Vector3(-9, 12, 6), Vector3(0, 0, 3), 42.0, 1.5))
@@ -421,7 +539,7 @@ func turntable(game: Node3D) -> void:
 
 
 func when_it_looks(game: Node3D) -> void:
-	_add(game, Place.ground(Vector2(60, 60), Color(0.14, 0.14, 0.14), Place.Drifts), Vector3(0, -0.45, 0))
+	_add(game, Place.field(Vector2(60, 60), Color(0.36, 0.36, 0.36)), Vector3(0, -0.45, 0))
 	_add(game, Place.forest(7.2, 13.0, 80, 0.9, 360.0, 0.25), Vector3(0, -0.45, 0))
 	Place.dress(game, {"sun": Vector3(-50, -40, 0), "power": 0.5, "fill": 0.30, "grain": 0.5, "reach": 60.0, "lift": 1.6})
 
@@ -545,7 +663,7 @@ func low_tide(game: Node) -> void:
 
 func short_putt(game: Node) -> void:
 	_from_above(game)
-	_add(game, Place.ground(Vector2(40, 40), Color(0.17, 0.17, 0.17), Place.Drifts))
+	_add(game, Place.field(Vector2(40, 40), Color(0.30, 0.30, 0.30), Vector2(0.55, 0.55)))
 
 
 func here_cat(game: Node) -> void:
@@ -553,17 +671,38 @@ func here_cat(game: Node) -> void:
 	_add(game, Place.wood_floor(Vector2(40, 40), Color(0.24, 0.24, 0.24), 0.8))
 
 
-# ---- A table at night under a flat board ----
+## Ground under the drawing. It stands still, like a table.
+func _outside(game: Node, on: Array) -> void:
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shared/stage/outside.gdshader")
+	paint.set_shader_parameter("ground", [Place.Grass, Place.Soil, Place.Powder, Place.Soil][on[0]])
+	paint.set_shader_parameter("soil", Place.Soil)
+	paint.set_shader_parameter("branch", preload("res://shared/stage/branch.png"))
+	paint.set_shader_parameter("kind", on[0])
+	paint.set_shader_parameter("tint", on[1])
+	paint.set_shader_parameter("lamp", on[2])
+	paint.set_shader_parameter("mown", on[3] if on.size() > 3 else 0.0)
+	paint.set_shader_parameter("turn", float(hash(game.hud.id) % 628) / 100.0)
+	paint.set_shader_parameter("accent", Ui.ACCENT)
+	_under(game, paint)
 
-## Wood or cloth under the drawing, with a lamp over it and the moon coming in
-## through a window. It stands still, so a calm game can go on resting.
-func _table(game: Node, tint := 0.15, cloth := false, moon := 1.0, lamp := Vector2(0.5, 0.42)) -> void:
+
+func _under(game: Node, paint: ShaderMaterial) -> void:
 	var under := CanvasLayer.new()
 	under.layer = -10
 	game.add_child(under)
 	var top := ColorRect.new()
 	top.set_anchors_preset(Control.PRESET_FULL_RECT)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.material = paint
+	under.add_child(top)
+
+
+# ---- A table at night under a flat board ----
+
+## Wood or cloth under the drawing, with a lamp over it and the moon coming in
+## through a window. It stands still, so a calm game can go on resting.
+func _table(game: Node, tint := 0.15, cloth := false, moon := 1.0, lamp := Vector2(0.5, 0.42)) -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shared/stage/table.gdshader")
 	paint.set_shader_parameter("relief", Place.Relief)
@@ -573,8 +712,7 @@ func _table(game: Node, tint := 0.15, cloth := false, moon := 1.0, lamp := Vecto
 	paint.set_shader_parameter("moon", moon)
 	paint.set_shader_parameter("lamp", lamp)
 	paint.set_shader_parameter("accent", Ui.ACCENT)
-	top.material = paint
-	under.add_child(top)
+	_under(game, paint)
 
 
 func ludo(game: Node) -> void:
@@ -754,19 +892,23 @@ func in_stroke(game: Node) -> void:
 
 func long_rope(game: Node) -> void:
 	_from_above(game)
-	_add(game, Place.ground(Vector2(40, 40), Color(0.15, 0.15, 0.15), Place.Drifts))
+	_add(game, Place.earth(Vector2(40, 40), Color(0.24, 0.24, 0.24), 2.6))
 
 
 func two_a_side(game: Node) -> void:
 	_from_above(game)
-	_add(game, Place.ground(Vector2(40, 40), Color(0.15, 0.15, 0.15), Place.Drifts))
+	_add(game, Place.field(Vector2(40, 40), Color(0.27, 0.27, 0.27), Vector2(0, 0.9)))
 
 
 func crossroads(game: Node) -> void:
 	_from_above(game)
-	_add(game, Place.ground(Vector2(40, 40), Color(0.13, 0.13, 0.13)))
+	_add(game, Place.field(Vector2(40, 40), Color(0.27, 0.27, 0.27)))
 
 
 func recoil_room(game: Node) -> void:
 	_from_above(game)
 	_add(game, Place.ground(Vector2(40, 40), Color(0.13, 0.13, 0.13)))
+
+
+func two_step(game: Node) -> void:
+	_valley(game, 0.86, Vector3.ZERO, 62.0, 0.35, 0.6)

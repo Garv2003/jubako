@@ -5,6 +5,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Pass := preload("res://shared/pass.gd")
@@ -64,6 +65,7 @@ func _ready() -> void:
 	_decks = [Evening.Deck.new("easy", Words.EASY, rng), Evening.Deck.new("middle", Words.MIDDLE, rng), Evening.Deck.new("tricky", Words.TRICKY, rng)]
 	get_viewport().size_changed.connect(_resized)
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:

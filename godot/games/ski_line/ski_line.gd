@@ -82,7 +82,7 @@ func _ready() -> void:
 	add_child(_slope)
 	_night()
 	_many(_mark_mesh, _flat_mesh(0.12, 1.0, 0.2), MARKS, Ui.paint(Color(0.20, 0.20, 0.20)))
-	_many(_tree_mesh, Slope.fir(), TREES, Stage.paint(Color.WHITE, 0.3, 0.8, true))
+	_many(_tree_mesh, Place.fir(), TREES, Place.bark(1.0))
 	trees.resize(TREES)
 	for i in GATES:
 		var paint := Stage.paint(Color.WHITE, 0.0, 0.5, true)
@@ -379,7 +379,7 @@ func _night() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(130, 100)
 	_snow.mesh = plane
-	_snow.material_override = Place.snow(Color(0.50, 0.50, 0.50))
+	_snow.material_override = Place.snow(Color(0.62, 0.62, 0.62))
 	var flakes := Place.drift(Vector3(26, 14, 34), 130, Vector3(0.8, -1.8, 5.0), 0.07)
 	flakes.position = Vector3(0, 5, -8)
 	_far_flakes.add_child(flakes)

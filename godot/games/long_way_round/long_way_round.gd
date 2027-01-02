@@ -3,6 +3,7 @@ extends "res://shared/board_duel.gd"
 ## fence, and a fence may bend the way but never close it. The plates count how
 ## many steps each side still has to go.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/long_way_round/rules.gd")
 const SLIDE := 0.18
 const RIM := 0.075  # the strip of spare fences above and below, as a share of the width
@@ -25,6 +26,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("long_way_round", "The Long Way Round", "Reach the far side. Step or build")
+	Scenes.set_up(self)
 
 
 func proportions() -> Vector2:

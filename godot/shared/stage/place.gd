@@ -15,6 +15,9 @@ const Look := preload("res://shared/stage/mountains.png")
 const Tall := preload("res://shared/stage/mountains_tall.png")
 const Drifts := preload("res://shared/stage/drifts.png")
 const Relief := preload("res://shared/stage/relief.png")
+const Grass := preload("res://shared/stage/grass.png")
+const Soil := preload("res://shared/stage/soil.png")
+const Powder := preload("res://shared/stage/powder.png")
 
 static var _ranges := {}  # the same mountains are only made once
 
@@ -50,7 +53,7 @@ static func mountains(near := 90.0, far := 210.0, tall := 62.0, wide := 150.0, s
 static func snow(tint := Color(0.62, 0.62, 0.62)) -> ShaderMaterial:
 	var paint := ShaderMaterial.new()
 	paint.shader = SnowLook
-	paint.set_shader_parameter("relief", Drifts)
+	paint.set_shader_parameter("relief", Powder)
 	paint.set_shader_parameter("tint", tint)
 	return paint
 
@@ -166,35 +169,195 @@ static func forest(near: float, far: float, count := 60, size := 1.0, wide := 36
 	rng.seed = number
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = fir(snowy)
+	many.mesh = fir()
 	many.instance_count = count
 	for i in count:
 		var way := deg_to_rad(((i + rng.randf()) / count - 0.5) * wide)
 		var r := lerpf(near, far, sqrt(rng.randf()))
 		var big := size * rng.randf_range(0.75, 1.4)
 		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(big, big * rng.randf_range(0.9, 1.3), big)), Vector3(sin(way) * r, 0, -cos(way) * r)))
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.roughness = 1.0
-	var node := _many(many, paint)
+	var node := _many(many, bark(snowy, false, Color(0.50, 0.50, 0.50).lerp(Color(0.30, 0.30, 0.30), 1.0 - snowy)))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return node
 
 
-static func fir(snowy := 1.0) -> ArrayMesh:
-	var it := Clay.new()
-	var green := Color(0.16, 0.16, 0.16)
-	var top := green.lerp(Color(0.92, 0.92, 0.92), snowy)
-	it.cone(Vector3.ZERO, 0.2, 2.0, green, 6)
-	if snowy > 0.5:
-		it.cone(Vector3.ZERO, 0.8, 0.22, top, 9)
-	for tier in 4:
-		var low := 0.45 + tier * 0.62
-		var wide := 1.10 - tier * 0.23
-		it.star(Vector3(0, low, 0), wide, 1.15, 8, 0.72, tier * 0.5, green)
-		if snowy > 0.0:
-			it.star(Vector3(0, low + 0.17, 0), wide * 0.90, 1.05, 8, 0.58, tier * 0.5, top)
-	return it.mesh()
+## A fir of cards with needles on them, in five tiers that hang down.
+static func fir() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_trunk(tool, 3.0, 0.11)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2
+	for tier in 8:
+		var part := tier / 7.0
+		var high := lerpf(0.55, 2.95, part)
+		var long := lerpf(1.25, 0.30, pow(part, 0.9))
+		var count := 8 - int(part * 3.5)
+		for i in count:
+			var way := TAU * (i + tier * 0.5 + rng.randf_range(-0.12, 0.12)) / count
+			var out := Vector3(sin(way), 0, cos(way))
+			_card(tool, Vector3(0, high, 0), out, long * rng.randf_range(0.88, 1.1), lerpf(0.42, 0.85, part), long * 0.42)
+	# The top is two small ones that stand up.
+	for i in 2:
+		var out := Vector3(1 - i, 0, i)
+		var side := out * 0.16
+		_quad(tool, [Vector3(0, 2.85, 0) - side, Vector3(0, 3.45, 0) - side, Vector3(0, 2.85, 0) + side, Vector3(0, 3.45, 0) + side], out.cross(Vector3.UP), 0.3)
+	return tool.commit()
+
+
+## A branch from `from` along `out`: it falls by `drop` of its length, lifts its
+## tip a little, and both halves hang down from the middle.
+static func _card(tool: SurfaceTool, from: Vector3, out: Vector3, long: float, drop: float, wide: float) -> void:
+	var side := out.cross(Vector3.UP)
+	var middle := from + out * long * 0.55 + Vector3.DOWN * long * drop * 0.66
+	var tip := from + out * long + Vector3.DOWN * long * drop
+	for half: float in [-1.0, 1.0]:
+		var hang := side * wide * half + Vector3.DOWN * wide * 0.42
+		var lit := (Vector3.UP * 0.75 + out * 0.55 + side * half * 0.35).normalized()
+		for part in 2:
+			var a := from if part == 0 else middle
+			var b := middle if part == 0 else tip
+			for k: int in [0, 1, 2, 2, 1, 3]:
+				var along := (part + (k & 1)) / 2.0
+				tool.set_color(Color.WHITE)
+				tool.set_normal(lit)
+				tool.set_uv(Vector2(along, 0.5 - half * 0.28 * (k >> 1)))
+				tool.set_uv2(Vector2(1, along))
+				tool.add_vertex((b if k & 1 else a) + (hang if k >> 1 else Vector3.ZERO))
+
+
+static func _quad(tool: SurfaceTool, corners: Array, lit: Vector3, sway: float) -> void:
+	for k: int in [0, 1, 2, 2, 1, 3]:
+		tool.set_color(Color.WHITE)
+		tool.set_normal((lit + Vector3.UP * 0.4).normalized())
+		tool.set_uv(Vector2(k & 1, 0.22 + 0.56 * (k >> 1)))
+		tool.set_uv2(Vector2(1, sway))
+		tool.add_vertex(corners[k])
+
+
+static func _trunk(tool: SurfaceTool, high: float, thick: float, from := Vector3.ZERO, to := Vector3.ZERO) -> void:
+	var top := to if to != Vector3.ZERO else from + Vector3.UP * high
+	var along := (top - from).normalized()
+	var side := along.cross(Vector3.BACK if absf(along.z) < 0.9 else Vector3.UP).normalized()
+	for i in 7:
+		for k: int in [0, 1, 2, 2, 1, 3]:
+			var out := side.rotated(along, TAU * (i + (k >> 1)) / 7.0)
+			tool.set_color(Color.WHITE)
+			tool.set_normal(out)
+			tool.set_uv(Vector2.ZERO)
+			tool.set_uv2(Vector2.ZERO)
+			tool.add_vertex((top if k & 1 else from) + out * thick * (0.25 if k & 1 else 1.0))
+
+
+## A tree with leaves: a trunk, five limbs and a round crown of twigs.
+static func oak(number := 1) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = number
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_trunk(tool, 1.7, 0.17)
+	for i in 5:
+		var way := TAU * (i + rng.randf() * 0.5) / 5.0
+		_trunk(tool, 0, 0.08, Vector3(0, 0.85 + i * 0.12, 0), Vector3(sin(way) * 0.85, 1.9 + rng.randf() * 0.5, cos(way) * 0.85))
+	var middle := Vector3(0, 2.15, 0)
+	for i in 64:
+		# Evenly round a ball, most of them near its skin.
+		var y := 1.0 - 1.75 * (i + 0.5) / 64.0
+		var way := i * 2.39996
+		var out := Vector3(cos(way) * sqrt(1.0 - y * y), y, sin(way) * sqrt(1.0 - y * y))
+		var at := middle + out * Vector3(1.15, 0.95, 1.15) * rng.randf_range(0.62, 1.0)
+		var face := (out + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.3, 0.6), rng.randf_range(-0.6, 0.6))).normalized()
+		var a := face.cross(Vector3.UP).normalized().rotated(face, rng.randf() * TAU) * 0.52
+		var b := face.cross(a)
+		for k: int in [0, 1, 2, 2, 1, 3]:
+			var corner := Vector2(k & 1, k >> 1)
+			tool.set_color(Color.WHITE * (0.72 + 0.28 * y))
+			tool.set_normal(out)
+			tool.set_uv(corner)
+			tool.set_uv2(Vector2(1, 1))
+			tool.add_vertex(at + a * (corner.x * 2.0 - 1.0) + b * (corner.y * 2.0 - 1.0))
+	return tool.commit()
+
+
+## What a fir() or, with `leafy`, an oak() is painted with.
+static func bark(snowy := 0.0, leafy := false, tint := Color(0.50, 0.50, 0.50)) -> ShaderMaterial:
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shared/stage/tree.gdshader")
+	paint.set_shader_parameter("card", load("res://shared/stage/%s.png" % ("leaves" if leafy else "branch")))
+	paint.set_shader_parameter("snowy", snowy)
+	paint.set_shader_parameter("tint", tint)
+	return paint
+
+
+## Grass from above. `stripe` points across mown stripes and is as long as there
+## are stripes in a unit; `worn` lists [x, z, how wide, how bare] of earth.
+static func field(wide: Vector2, tint := Color(0.46, 0.46, 0.46), stripe := Vector2.ZERO, worn := []) -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = wide
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shared/stage/field.gdshader")
+	paint.set_shader_parameter("grass", Grass)
+	paint.set_shader_parameter("soil", Soil)
+	paint.set_shader_parameter("tint", tint)
+	paint.set_shader_parameter("stripe", stripe)
+	var bare := PackedVector4Array()
+	for i in 4:
+		bare.append(Vector4(worn[i][0], worn[i][1], worn[i][2], worn[i][3]) if i < worn.size() else Vector4.ZERO)
+	paint.set_shader_parameter("worn", bare)
+	return _node(plane, paint)
+
+
+static func earth(wide: Vector2, tint := Color(0.40, 0.40, 0.40), size := 1.8, rough := 1.0) -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = wide
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shared/stage/earth.gdshader")
+	paint.set_shader_parameter("soil", Soil)
+	paint.set_shader_parameter("tint", tint)
+	paint.set_shader_parameter("size", size)
+	paint.set_shader_parameter("rough", rough)
+	return _node(plane, paint)
+
+
+## Blades that stand up in `where`. Weak phones get a third of them. `free` lists
+## [x, z, how wide] where nothing grows.
+static func blades(where: Rect2, count := 2600, high := 0.10, tint := Color(0.46, 0.46, 0.46), stripe := Vector2.ZERO, free := []) -> MultiMeshInstance3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 6:
+		var way := rng.randf() * TAU
+		var root := Vector3(rng.randf_range(-0.07, 0.07), 0, rng.randf_range(-0.07, 0.07))
+		var side := Vector3(cos(way), 0, sin(way)) * 0.0065
+		var lean := Vector3(-sin(way), 0, cos(way)) * rng.randf_range(0.15, 0.6)
+		var tall := rng.randf_range(0.55, 1.0)
+		var tone := rng.randf_range(0.7, 1.15)
+		var middle := root + (Vector3.UP * 0.55 + lean * 0.3) * tall * high
+		var tip := root + (Vector3.UP + lean) * tall * high
+		for corner: Array in [[root - side, 0.0], [middle - side * 0.8, 0.55], [root + side, 0.0], [root + side, 0.0], [middle - side * 0.8, 0.55], [middle + side * 0.8, 0.55], [middle - side * 0.8, 0.55], [tip, 1.0], [middle + side * 0.8, 0.55]]:
+			tool.set_color(Color(tone, tone, tone))
+			tool.set_uv(Vector2(0, corner[1]))
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(corner[0])
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = tool.commit()
+	if (Engine.get_main_loop() as SceneTree).root.scaling_3d_scale < 0.95:
+		count /= 3
+	many.instance_count = count
+	for i in count:
+		var at := Vector2.ZERO
+		for again in 12:
+			at = where.position + Vector2(rng.randf(), rng.randf()) * where.size
+			if not free.any(func(one: Array) -> bool: return at.distance_to(Vector2(one[0], one[1])) < one[2] * rng.randf_range(0.7, 1.1)):
+				break
+		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.25)), Vector3(at.x, 0, at.y)))
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shared/stage/blade.gdshader")
+	paint.set_shader_parameter("tint", tint)
+	paint.set_shader_parameter("stripe", stripe)
+	return _many(many, paint)
 
 
 static func _many(many: MultiMesh, paint: Material) -> MultiMeshInstance3D:

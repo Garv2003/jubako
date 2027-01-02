@@ -4,6 +4,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
@@ -52,6 +53,7 @@ func _ready() -> void:
 	hud.next.connect(func() -> void: deal(level + 1))
 	level = Save.best("word_search") + 1
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:

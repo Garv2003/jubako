@@ -4,6 +4,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const GridInput := preload("res://shared/grid_input.gd")
@@ -54,6 +55,7 @@ func _ready() -> void:
 	add_child(_input)
 	deal(Save.best("safe_steps") + 1)
 	refresh()
+	Scenes.set_up(self)
 
 
 ## The same board again, but turned round, so a loss gives nothing away.

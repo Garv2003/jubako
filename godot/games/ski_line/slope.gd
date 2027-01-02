@@ -1,22 +1,9 @@
 extends RefCounted
-## What is on the slope at night: firs under snow and gates.
+## What is on the slope at night: the gates.
 
 const Clay := preload("res://shared/stage/clay.gd")
 const SNOW := Color(0.92, 0.92, 0.92)
 const BLACK := Color(0.03, 0.03, 0.03)
-
-
-static func fir() -> ArrayMesh:
-	var it := Clay.new()
-	it.cone(Vector3.ZERO, 0.2, 2.0, Color(0.20, 0.20, 0.20), 6)
-	it.cone(Vector3.ZERO, 0.8, 0.22, SNOW, 9)
-	for tier in 4:
-		var low := 0.45 + tier * 0.62
-		var wide := 1.10 - tier * 0.23
-		# Branches like a star, and a smaller star of snow on them.
-		it.star(Vector3(0, low, 0), wide, 1.15, 8, 0.72, tier * 0.5, Color(0.20, 0.20, 0.20))
-		it.star(Vector3(0, low + 0.17, 0), wide * 0.90, 1.05, 8, 0.58, tier * 0.5, SNOW)
-	return it.mesh()
 
 
 ## The flag hangs inwards over the fast lane, to the right if `way` is 1.

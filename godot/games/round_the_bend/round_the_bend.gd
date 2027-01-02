@@ -2,6 +2,7 @@ extends "res://shared/old_board.gd"
 ## Round the Bend: step one point, or race along a line and round a corner loop
 ## to take a piece. The way of every capture is drawn before and after it.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/round_the_bend/rules.gd")
 const OUT := [0.0, 0.72, 1.35]  # how far the loops of line 1 and 2 stick out
 const BEND := [0.0, 0.55, 1.0]  # and how round they are
@@ -56,6 +57,7 @@ func _ready() -> void:
 		"Step to any free point beside you. Take a piece by racing along a line and round a corner loop. "
 		+ "Take them all, or have more left at the end.\n"
 		+ "Known as Surakarta, after the city in Indonesia.")
+	Scenes.set_up(self)
 
 
 func refresh() -> void:

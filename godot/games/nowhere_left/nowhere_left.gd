@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Nowhere Left: step to a tile beside you, then knock out any empty tile. Who
 ## cannot step any more has lost.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/nowhere_left/rules.gd")
 const SLIDE := 0.16
 const FALL := 0.32
@@ -20,6 +21,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("nowhere_left", "Nowhere Left", "Step, then knock out a tile")
+	Scenes.set_up(self)
 
 
 func turned() -> void:

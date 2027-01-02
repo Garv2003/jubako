@@ -18,9 +18,9 @@ void fragment() {
 	vec2 p = place.xz;
 	float away = length(VERTEX);
 	// Ripples lie across the wind and are longer than they are deep.
-	vec3 drift = texture(relief, p * vec2(0.035, 0.11)).rgb;
-	vec3 fine = texture(relief, p * 0.45).rgb;
-	vec2 slope = (drift.rg - 0.5) * 0.75 + (fine.rg - 0.5) * 0.35 * smoothstep(40.0, 5.0, away);
+	vec3 drift = texture(relief, p * vec2(0.045, 0.075)).rgb;
+	vec3 fine = texture(relief, p.yx * 0.31).rgb;
+	vec2 slope = (drift.rg - 0.5) * 0.9 + (fine.rg - 0.5) * 0.55 * smoothstep(40.0, 5.0, away);
 	NORMAL = normalize((VIEW_MATRIX * vec4(slope.x, 1.0, slope.y, 0.0)).xyz);
 	vec2 cell = floor(p * 26.0);
 	float pick = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);

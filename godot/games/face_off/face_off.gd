@@ -4,6 +4,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Duel := preload("res://shared/duel.gd")
@@ -51,6 +52,7 @@ func _ready() -> void:
 	hud.setup(self, "face_off", "FACE OFF", "")
 	duel.setup(self, hud, 5)
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:

@@ -5,6 +5,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 
@@ -45,6 +46,7 @@ var _trail := PackedVector2Array()
 func _ready() -> void:
 	hud.setup(self, "two_step", "TWO STEP", "TAP WHEN IT CROSSES THE NEXT TILE")
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:

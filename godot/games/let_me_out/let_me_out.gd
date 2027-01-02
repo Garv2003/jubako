@@ -2,6 +2,7 @@ extends "res://shared/old_board.gd"
 ## Let Me Out: a king and four guards break out of a ring of eight hunters.
 ## They slide like rooks, the king only two squares. The two sides swap parts after every match.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/let_me_out/rules.gd")
 const MAN := 0
 const KING := 1
@@ -23,6 +24,7 @@ func _ready() -> void:
 		"The king steps one or two squares and wins on a corner. The hunters win by catching him. "
 		+ "Close a piece in from two opposite sides to catch it, the king in the middle from all four.\n"
 		+ "From Northern Europe. The exact rules are a modern rebuild, and the king's one or two steps are our own.")
+	Scenes.set_up(self)
 
 
 func _hunters() -> int:

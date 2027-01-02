@@ -17,7 +17,7 @@ Wi-Fi or hotspot can play together.
 - `docs/`: the plan, the game-making guide and game designs. Index: [docs/README.md](docs/README.md).
 - `kb/wiki/`: how the app is put together, the decisions behind it, and how to run, check and release it. Start at [kb/wiki/index.md](kb/wiki/index.md). AI helpers start at [CLAUDE.md](CLAUDE.md).
 - `docs/making-games.md`: how a game is built and what it must live up to.
-- `docs/game-designs.md`, `docs/game-designs-2.md` and `docs/game-designs-3.md`: game designs.
+- `docs/game-designs.md`, `docs/game-designs-2.md`, `docs/game-designs-3.md` and `docs/game-designs-4.md`: game designs.
 
 The original React Native Tilt Maze was removed on 2026-12-30; its game lives
 on inside Jubako as Tilt Maze in the Steer tray. Its old releases (`tiltmaze`)

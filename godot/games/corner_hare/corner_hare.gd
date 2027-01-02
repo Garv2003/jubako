@@ -2,6 +2,7 @@ extends "res://shared/old_board.gd"
 ## Corner the Hare: three hounds step up the board, the hare goes anywhere.
 ## Trap it, or slip past. The two sides swap parts after every match.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/corner_hare/rules.gd")
 const HOUND := 0
 const HARE := 1
@@ -23,6 +24,7 @@ func _ready() -> void:
 		"Three hounds trap the hare, or it slips past them. Hounds never go back. "
 		+ "Ten waits or sideways steps in a row and the hare wins.\n"
 		+ "An old board game from Europe. Waiting is our own rule.")
+	Scenes.set_up(self)
 
 
 func _hounds() -> int:

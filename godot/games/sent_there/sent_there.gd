@@ -2,6 +2,7 @@ extends "res://shared/board_duel.gd"
 ## Sent There: nine small boards of three in a row make a big one. The square
 ## you take sends the rival to the small board in the same place.
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/sent_there/rules.gd")
 const DROP := 0.18
 
@@ -16,6 +17,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	open_duel("sent_there", "Sent There", "Your square picks the rival's next board")
+	Scenes.set_up(self)
 
 
 func turned() -> void:

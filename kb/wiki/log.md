@@ -55,3 +55,6 @@ Spot Kick, Ski Line, Shove, Feel Your Way, Bus Queue. New `tools/people.gd`, `to
 
 ## [2027-01-02] phase | 0.14.0: sculpted hands, a child, a burglar cat, guards and bus passengers
 Stone Paper Scissors, Hand Cricket, From Here, Soft Shoes, Bus Queue. See [[decisions/0008-places-made-by-code]].
+
+## [2027-01-02] phase | 0.15.0: real grass, snow, earth and trees, and a place for all 200 games
+New `tools/ground.gd` and `tools/fans.gd`. See [[decisions/0008-places-made-by-code]]. Designs for the next 50 games are in `docs/game-designs-4.md`.

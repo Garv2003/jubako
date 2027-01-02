@@ -55,6 +55,7 @@ var _camera := Camera3D.new()
 var _runner := Figure.new()
 var _keeper := Figure.new()
 var _ball: MeshInstance3D
+var _lawn: MeshInstance3D
 var _skins: Array[StandardMaterial3D] = []  # of the ball: edge and white
 var _patches: Array[MeshInstance3D] = []
 var _mark: MeshInstance3D
@@ -77,9 +78,9 @@ func _build() -> void:
 	add_child(_camera)
 	var white := Ui.paint(Color.WHITE)
 	var grey := Ui.paint(Color(0.4, 0.4, 0.4))
-	var grass := Ui.block(Vector3(16, 0.1, 21), Ui.paint(Color(0.1, 0.1, 0.1)))
-	grass.position = Vector3(0, -0.06, 5)
-	add_child(grass)
+	_lawn = Ui.block(Vector3(16, 0.1, 21), Ui.paint(Color(0.1, 0.1, 0.1)))
+	_lawn.position = Vector3(0, -0.06, 5)
+	add_child(_lawn)
 	for x: float in [-HALF - 0.07, HALF + 0.07]:
 		_block(Vector3(0.14, HIGH + 0.14, 0.14), Vector3(x, HIGH / 2.0 + 0.07, 0), white)
 	_block(Vector3(HALF * 2.0 + 0.28, 0.14, 0.14), Vector3(0, HIGH + 0.07, 0), white)
@@ -93,7 +94,6 @@ func _build() -> void:
 	_block(Vector3(11, 0.01, 0.08), Vector3(0, 0, 4), grey)
 	for x: float in [-5.5, 5.5]:
 		_block(Vector3(0.08, 0.01, 4), Vector3(x, 0, 2), grey)
-	_block(Vector3(0.12, 0.012, 0.12), Vector3(0, 0, SPOT), white)
 	_tints = [Ui.lit(Ui.ACCENT), Ui.lit(Color.WHITE)]
 	add_child(_runner)
 	add_child(_keeper)

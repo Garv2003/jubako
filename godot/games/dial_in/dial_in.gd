@@ -5,6 +5,7 @@ extends Node2D
 
 signal exit_requested
 
+const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 
@@ -48,6 +49,7 @@ var _ghost := Vector2.ZERO  # the mark just hit: start angle and signed width
 func _ready() -> void:
 	hud.setup(self, "dial_in", "DIAL IN", "TAP WHEN THE HAND IS ON THE MARK")
 	restart()
+	Scenes.set_up(self)
 
 
 func restart() -> void:

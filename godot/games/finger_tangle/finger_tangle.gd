@@ -313,9 +313,7 @@ func _draw_shape(seat: int) -> void:
 		for i in 3:
 			Shapes.disc(self, here + to * (WIDE + 24.0 + i * 20.0), 6.0 - i, Color.WHITE)
 	var tone := Color.WHITE if held else Ui.ACCENT
-	Shapes.disc(self, here, WIDE + 9.0, Color.BLACK)
-	Shapes.ring(self, here, WIDE + 5.0, 0.14, tone)
-	Seats.mark(self, seat, here, 36.0, tone)
+	Seats.token(self, seat, here, WIDE + 6.0, tone)
 	if phase == PLAY and not held:
 		# How long there is to come back.
 		draw_arc(here, WIDE + 22.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(1.0 - lost[seat] / GRACE, 0.0, 1.0), 40, Ui.ACCENT, 9.0)

@@ -374,7 +374,4 @@ func _draw_one(seat: int, at: Vector2, turn: float, big := 1.0) -> void:
 	var ink := Color.WHITE if away[seat] > 0.0 or not seats.out[seat] else Color(0.6, 0.6, 0.6)
 	for foot: float in [-1.0, 1.0]:
 		Shapes.disc(self, at + side * foot * 22.0 * big + way * (10.0 + swing * foot), 14.0 * big, ink)
-	Shapes.disc(self, at, 37.0 * big, Color.BLACK)
-	Shapes.disc(self, at, 33.0 * big, ink)
-	Shapes.disc(self, at, 28.0 * big, Color.BLACK)
-	Seats.mark(self, seat, at, 18.0 * big, ink)
+	Seats.token(self, seat, at, 36.0 * big, ink)

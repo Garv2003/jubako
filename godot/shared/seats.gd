@@ -17,12 +17,14 @@ const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Save := preload("res://shared/save.gd")
 const Night := preload("res://shared/night.gd")
+const Faces := preload("res://shared/people/faces.gd")
+const LEAST := 14.0  # a smaller mark is only the sign
 const Shapes := preload("res://shared/shapes.gd")
 
 const COUNT := 4
 const PAD := Vector2(208, 150)
 const KEYS := [KEY_Z, KEY_Q, KEY_P, KEY_M]
-const NAMES := ["Disc", "Square", "Triangle", "Diamond"]
+const NAMES := ["Cat", "Rabbit", "Bear", "Duck"]  # as Faces.PLAYERS
 
 var waiting := true  # in the lobby
 var held: Array[bool] = [false, false, false, false]
@@ -145,9 +147,44 @@ func finish() -> void:
 	_hud.finish_match(line, "%d points" % top, not won)
 
 
+## The animal of a seat with its sign on a small badge, or only the sign where
+## there is no room for more.
+static func mark(canvas: CanvasItem, seat: int, at: Vector2, radius: float, ink := Color.WHITE, back := Color.BLACK) -> void:
+	if radius < LEAST:
+		symbol(canvas, seat, at, radius, ink, back)
+		return
+	player(canvas, seat, at, radius, ink)
+	var spot := at + Vector2(0.86, 0.80) * radius
+	Shapes.disc(canvas, spot, radius * 0.60, ink)
+	Shapes.disc(canvas, spot, radius * 0.52, back)
+	symbol(canvas, seat, spot, radius * 0.34, ink, back)
+
+
+## The animal of a seat on a heavy lit stone with a rim in `ink`.
+static func token(canvas: CanvasItem, seat: int, at: Vector2, size: float, ink := Color.WHITE) -> void:
+	Shapes.shadow(canvas, at + Vector2(0.10, 0.18) * size, size * 1.22, 0.65 * ink.a)
+	Shapes.lit(canvas, at, size, ink)
+	Shapes.lit(canvas, at, size * 0.84, Color(0.20, 0.21, 0.24, ink.a))
+	mark(canvas, seat, at, size * 0.60, ink)
+
+
+## Its picture in ice or water. Draw these before all tokens.
+static func mirror(canvas: CanvasItem, seat: int, at: Vector2, size: float) -> void:
+	canvas.draw_set_transform(at + Vector2(0, size * 1.72), 0.0, Vector2(1, -0.85))
+	Shapes.disc(canvas, Vector2.ZERO, size * 0.96, Color(1, 1, 1, 0.10))
+	player(canvas, seat, Vector2.ZERO, size * 0.62, Color(1, 1, 1, 0.26))
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## Only the animal. It is dark when `ink` is.
+static func player(canvas: CanvasItem, seat: int, at: Vector2, radius: float, ink := Color.WHITE, sorry := false) -> void:
+	var dim := Color(0.45, 0.45, 0.45) if ink.is_equal_approx(Ui.DIM) else Color.WHITE
+	Faces.draw(canvas, Faces.PLAYERS[seat], at, radius * 1.42, false, int(sorry), Color(dim, ink.a))
+
+
 ## Solid disc, hollow square, striped triangle, diamond with a dot: told apart
 ## by shape, never by colour.
-static func mark(canvas: CanvasItem, seat: int, at: Vector2, radius: float, ink := Color.WHITE, back := Color.BLACK) -> void:
+static func symbol(canvas: CanvasItem, seat: int, at: Vector2, radius: float, ink := Color.WHITE, back := Color.BLACK) -> void:
 	match seat:
 		0:
 			Shapes.disc(canvas, at, radius, ink)

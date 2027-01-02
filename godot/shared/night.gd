@@ -8,7 +8,7 @@ const Save := preload("res://shared/save.gd")
 const FEWEST := 2
 const MOST := 10
 const LENGTHS := [3, 5, 7]
-const NAMES := ["Disc", "Square", "Triangle", "Diamond", "Cross", "Ring", "Star", "Heart", "Moon", "Hourglass"]
+const NAMES := ["Cat", "Rabbit", "Bear", "Duck", "Pig", "Owl", "Frog", "Panda", "Dog", "Lion"]  # as Faces.PLAYERS
 const SECTION := "night"
 
 static var on := false  # the game that is open belongs to the night
@@ -70,7 +70,7 @@ static func over() -> bool:
 	return played.size() >= rounds
 
 
-## "Star wins the night", or who shares it.
+## "Frog wins the night", or who shares it.
 static func headline() -> String:
 	var best := leaders()
 	if best.is_empty():

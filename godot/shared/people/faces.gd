@@ -1,12 +1,14 @@
 extends RefCounted
-## Eight animals, calm or found out, with or without a hat. The pictures come from
+## Ten animals, calm or found out, with or without a hat. The pictures come from
 ## tools/heads.gd.
 
 const Heads := preload("res://shared/people/heads.png")
 const CELL := 192.0
 const HAT := 8  # the picture after the animals
 
-enum { CAT, DOG, RABBIT, PIG, BEAR, OWL, FROG, DUCK }
+enum { CAT, DOG, RABBIT, PIG, BEAR, OWL, FROG, DUCK, LION = 9, PANDA }
+## Who plays for which seat: neighbours differ most in outline.
+const PLAYERS := [CAT, RABBIT, BEAR, DUCK, PIG, OWL, FROG, PANDA, DOG, LION]
 const NAMES := ["cat", "dog", "rabbit", "pig", "bear", "owl", "frog", "duck"]
 ## Where a hat sits, in shares of the picture from its middle.
 const BROW := [-0.20, -0.20, -0.06, -0.20, -0.22, -0.17, -0.17, -0.20]

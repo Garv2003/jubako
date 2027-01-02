@@ -119,7 +119,7 @@ func night(main: Node) -> void:
 			main._menu._party.pressed.emit()
 			await process_frame
 	say(main._night.step == main._night.Step.END and Night.wins == [1, 0, 3, 0], "the end, won %s" % [Night.wins])
-	say(Night.headline() == "Triangle wins the night", Night.headline())
+	say(Night.headline() == "Bear wins the night", Night.headline())
 	await shot("night_end")
 	root.size = Vector2i(1280, 720)
 	await shot("night_wide")

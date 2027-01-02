@@ -80,7 +80,7 @@ func _night(t: RefCounted) -> void:
 	Night.restore()
 	t.check(Night.wins == [0, 1, 1] and Night.people == 3 and Night.rounds == 3, "a night is kept")
 	t.check(Night.game == "ludo" and Night.played == ["not_me"] and not Night.over(), "with its games")
-	t.check(Night.headline() == "Square and Triangle share the night", "equals share it")
+	t.check(Night.headline() == "Rabbit and Bear share the night", "equals share it")
 	Night.going = false
 	Night.store()
 	Night.restore()

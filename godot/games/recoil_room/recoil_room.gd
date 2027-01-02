@@ -9,6 +9,7 @@ const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Seats := preload("res://shared/seats.gd")
+const Ice := preload("res://shared/ice.gd")
 const Shapes := preload("res://shared/shapes.gd")
 
 # Lengths: 1 is the size of the room at first, from the middle to the spikes.
@@ -303,13 +304,17 @@ func _draw() -> void:
 	if phase == LOBBY:
 		return
 	var unit := _unit()
+	Ice.disc(self, seats.field().get_center(), wall(clock if phase == FIGHT else _end) * unit + 27.0, 0.0)
+	for seat in Seats.COUNT:
+		if alive[seat]:
+			Seats.mirror(self, seat, place(at[seat]), BODY * unit)
 	_draw_spikes(unit)
 	for ball in balls:
 		var here := place(ball.at)
 		for k in 3:
 			Shapes.disc(self, here - ball.by * unit * 0.028 * (k + 1), BALL * unit * (0.8 - k * 0.2), Color.WHITE)
-		Shapes.disc(self, here, BALL * unit + 5.0, Color.BLACK)
-		Shapes.disc(self, here, BALL * unit, Ui.ACCENT)
+		Shapes.shadow(self, here + Vector2(4, 7), BALL * unit * 1.3)
+		Shapes.sphere(self, here, BALL * unit, Ui.ACCENT)
 	for seat in Seats.COUNT:
 		_draw_cannon(seat, unit)
 	for pop in _pops:
@@ -357,7 +362,4 @@ func _draw_cannon(seat: int, unit: float) -> void:
 		# The shot is ready.
 		Shapes.disc(self, here + way * long, size * 0.36 + 4.0, Color.BLACK)
 		Shapes.disc(self, here + way * long, size * 0.36, Ui.ACCENT)
-	Shapes.disc(self, here, size + 5.0, Color.BLACK)
-	Shapes.disc(self, here, size, ink)
-	Shapes.disc(self, here, size - 5.0, Color.BLACK)
-	Seats.mark(self, seat, here, size * 0.58, ink)
+	Seats.token(self, seat, here, size, ink)

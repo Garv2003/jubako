@@ -12,7 +12,7 @@ date: 2027-01-01
 
 - **What is played:** everybody plays the same game from the same start, each on their own screen. The best score wins the round, or the fastest to clear the level. 101 games for one person do this without code of their own (`RACE` in `registry.gd`).
 - **Who decides:** the phone that opened the room. It deals the game and sends it whole, with the reader of [[decisions/0009-carry-on]].
-- **Who is who:** marks (Disc, Square and so on), given in order. No names are asked for or sent.
+- **Who is who:** animals (Cat, Rabbit and so on, see [[decisions/0012-players-are-animals]]), given in order. No names are asked for or sent.
 
 ## How phones find each other
 

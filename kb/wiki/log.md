@@ -70,3 +70,6 @@ Lift Duty (guests from `tools/fans.gd -- guests`), Short Lines (houses from `too
 
 ## [2027-01-02] phase | Eight sculpted animal heads
 Cat, dog, rabbit, pig, bear, owl, frog and duck, calm and found out, for One Is Lying and Corner the Hare: `tools/heads.gd`, `shared/people/faces.gd`. Dark fur needs a tone of 0.6 or more, or it drowns in the night.
+
+## [2027-01-02] decision | Players are animals, on lit stones, on ice
+Seen by every game with seats or marks; a frozen lake in four games, a wooden rowing boat, and a carved chess set on marble. See [[decisions/0012-players-are-animals]].

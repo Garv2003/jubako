@@ -364,8 +364,4 @@ func _draw_over() -> void:
 	for seat in Seats.COUNT:
 		var here := _screen(CORNERS[seat] * (HALF + 0.1))
 		var up := crew.held[seat]
-		Shapes.disc(_over, here, 41.0, Color.BLACK)
-		Shapes.disc(_over, here, 36.0, Color.WHITE)
-		if not up:
-			Shapes.disc(_over, here, 31.0, Color.BLACK)
-		Seats.mark(_over, seat, here, 19.0, Color.BLACK if up else Color.WHITE, Color.WHITE if up else Color.BLACK)
+		Seats.token(_over, seat, here, 46.0 if up else 40.0, Ui.ACCENT if up else Color.WHITE)

@@ -475,9 +475,9 @@ func _draw_plate(side: int) -> void:
 ## The two sides: a solid disc and a ring.
 func draw_piece(side: int, at: Vector2, radius: float) -> void:
 	if side == 0:
-		Shapes.disc(self, at, radius, Ui.ACCENT)
+		Shapes.stone(self, at, radius, Ui.ACCENT)
 	else:
-		Shapes.ring(self, at, radius * 0.98, 0.35, Color.WHITE)
+		Shapes.stone(self, at, radius, Color(0.20, 0.20, 0.22), true)
 
 
 func rounded(rect: Rect2, fill: Color, radius: float, edge := Color.BLACK, width := 0) -> void:

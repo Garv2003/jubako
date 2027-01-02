@@ -370,9 +370,6 @@ func _draw_one(seat: int) -> void:
 	var out := Vector2.from_angle(spot_angle(seat) + spin)
 	for foot: float in [-1.0, 1.0]:
 		Shapes.disc(self, here + out.orthogonal() * foot * size * 0.55 - out * size * (0.75 if high <= 0.0 else 0.45), size * 0.34, ink)
-	Shapes.disc(self, here, size + 5.0, Color.BLACK)
-	Shapes.disc(self, here, size, Ui.ACCENT if _flash[seat] > 0.0 else ink)
-	Shapes.disc(self, here, size - 6.0, Color.BLACK)
 	draw_set_transform(here, spin)
-	Seats.mark(self, seat, Vector2.ZERO, size * 0.55, ink)
+	Seats.token(self, seat, Vector2.ZERO, size, Ui.ACCENT if _flash[seat] > 0.0 else ink)
 	draw_set_transform(Vector2.ZERO)

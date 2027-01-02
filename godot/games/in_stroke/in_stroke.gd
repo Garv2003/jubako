@@ -329,6 +329,14 @@ func _draw_course() -> void:
 			PackedColorArray([Color.WHITE]), PackedVector2Array())
 
 
+var _hull := PackedVector2Array()
+var _shade := PackedVector2Array()
+var _fan := PackedInt32Array()
+var _seams := PackedVector2Array()
+var _lights := PackedVector2Array()
+var _ribs := PackedVector2Array()
+
+
 func _draw_boat(boat: int) -> void:
 	var here := _boat_at(boat)
 	var turn := yaw[boat] * 0.6
@@ -342,16 +350,55 @@ func _draw_boat(boat: int) -> void:
 	for seat in Seats.COUNT:
 		if Crew.side(seat) == boat:
 			_draw_oar(seat)
-	var hull := PackedVector2Array([Vector2(118, 0), Vector2(70, 32), Vector2(-74, 32), Vector2(-96, 0), Vector2(-74, -32), Vector2(70, -32)])
-	draw_colored_polygon(hull, Color.WHITE)
-	var inside := PackedVector2Array()
-	for point in hull:
-		inside.append(point * Vector2(0.9, 0.78))
-	draw_colored_polygon(inside, Color.BLACK)
+	_draw_hull()
 	for seat in Seats.COUNT:
 		if Crew.side(seat) == boat:
-			Seats.mark(self, seat, Vector2(_bench(seat) - _lean(seat) * 9.0, 0), 20.0, Ui.ACCENT if _splash[boat] > 0.5 else Color.WHITE)
+			var sits := Vector2(_bench(seat) - _lean(seat) * 9.0, 0)
+			Shapes.shadow(self, sits + Vector2(4, 7), 27.0, 0.75)
+			Seats.mark(self, seat, sits, 22.0, Ui.ACCENT if _splash[boat] > 0.5 else Color.WHITE)
 	draw_set_transform(Vector2.ZERO)
+
+
+## A wooden rowing boat from above: planks, ribs, two benches and a thick rim.
+func _draw_hull() -> void:
+	if _hull.is_empty():
+		for i in 49:
+			var x := lerpf(-98.0, 120.0, i / 48.0)
+			_hull.append(Vector2(x, _half(x)))
+		for i in range(48, -1, -1):
+			_hull.append(Vector2(_hull[i].x, -_hull[i].y))
+		for i in range(1, _hull.size() - 1):
+			_fan.append_array([0, i, i + 1])
+		for point in _hull:
+			_shade.append(point * 1.06 + Vector2(5, 10))
+		for k in range(-3, 4):
+			for i in range(2, 42, 4):
+				for j: int in [i, i + 4]:
+					_seams.append(Vector2(_hull[j].x, _hull[j].y * k / 3.6))
+					_lights.append(_seams[-1] + Vector2(0, 1.9))
+		for x: float in [-72.0, 4.0, 76.0]:
+			_ribs.append_array([Vector2(x, -_half(x)), Vector2(x, _half(x))])
+	# The dark of the water right beside it, then the wood.
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _fan, _shade, PackedColorArray([Color(0, 0, 0, 0.55)]))
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _fan, _hull, PackedColorArray([Color(0.25, 0.25, 0.25)]))
+	draw_multiline(_seams, Color(0.12, 0.12, 0.12), 2.2)
+	draw_multiline(_lights, Color(0.36, 0.36, 0.36), 1.6)
+	draw_multiline(_ribs, Color(0.42, 0.42, 0.42), 4.0)
+	for x: float in [-36.0, 36.0]:
+		var wide := _half(x)
+		draw_rect(Rect2(x - 11.0, -wide, 26, wide * 2.0), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(x - 13.0, -wide, 24, wide * 2.0), Color(0.62, 0.62, 0.62))
+		draw_rect(Rect2(x - 13.0, -wide, 3, wide * 2.0), Color(0.85, 0.85, 0.85))
+	var rim := _hull.duplicate()
+	rim.append(_hull[0])
+	draw_polyline(rim, Color(0.10, 0.10, 0.10), 11.0, true)
+	draw_polyline(rim, Color(0.72, 0.72, 0.72), 7.0, true)
+	draw_polyline(_hull.slice(49), Color.WHITE, 3.0, true)
+
+
+func _half(x: float) -> float:
+	var part := (x + 98.0) / 218.0
+	return 37.0 * pow(sin(PI * pow(clampf(part, 0.0, 1.0), 0.80)), 0.62) + 4.0 * (1.0 - part)
 
 
 func _bench(seat: int) -> float:
@@ -373,7 +420,12 @@ func _draw_oar(seat: int) -> void:
 	var way := Vector2(-_lean(seat) * 0.75, side).normalized()
 	var wet := _dip[seat] >= 0.0 and _back[seat] <= 0.0
 	var tip := from + way * 66.0
-	draw_line(from, tip, Color.WHITE, 7.0)
-	draw_line(tip - way * 26.0, tip, Color.WHITE, 20.0 if wet else 9.0)
+	var flat := way.orthogonal()
+	draw_line(from + Vector2(4, 8), tip + Vector2(4, 8), Color(0, 0, 0, 0.4), 7.0)
+	draw_line(from - way * 20.0, tip, Color(0.55, 0.55, 0.55), 7.0)
+	draw_line(from - way * 20.0 - flat * 1.5, tip - flat * 1.5, Color(0.92, 0.92, 0.92), 2.5)
+	var wide := 10.0 if wet else 5.0
+	draw_line(tip - way * 28.0, tip, Color(0.80, 0.80, 0.80), wide * 2.0)
+	draw_line(tip - way * 28.0 - flat * wide * 0.5, tip - flat * wide * 0.5, Color.WHITE, wide)
 	if wet:
 		Shapes.ring(self, tip, 20.0 + 7.0 * sin(_time * 12.0), 0.15, Color(0.7, 0.7, 0.7))

@@ -9,6 +9,7 @@ const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Seats := preload("res://shared/seats.gd")
+const Ice := preload("res://shared/ice.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Discs := preload("res://shared/discs.gd")
 const Thumb := preload("res://shared/thumb.gd")
@@ -500,8 +501,7 @@ func _draw_ground() -> void:
 	var unit := _unit()
 	var middle := place(Vector2.ZERO)
 	var edge := floor_now() * unit
-	_ground.draw_circle(middle, edge, Color.WHITE, true, -1.0, true)
-	_ground.draw_circle(middle, edge - 5.0, Color(0.17, 0.17, 0.17), true, -1.0, true)
+	Ice.disc(_ground, middle, edge - 3.0)
 	var next := floor_next()
 	if phase == AIM or phase == SLIDE:
 		# What will break off after this turn has cracks in it.
@@ -526,6 +526,9 @@ func _draw() -> void:
 		var part: float = 1.0 - fall.left / 0.6
 		var here := place(fall.at + fall.way * 0.16 * part)
 		_draw_piece(here, WIDE * unit * (1.0 - part), fall.seat)
+	for disc in owner_of.size():
+		if board.in_play(disc) and owner_of[disc] >= 0:
+			Seats.mirror(self, owner_of[disc], place(at(disc)), board.radius[disc] * unit)
 	if phase == AIM:
 		for seat in Seats.COUNT:
 			if stage[seat] != LOCKED:
@@ -545,13 +548,10 @@ func _draw() -> void:
 func _draw_piece(here: Vector2, size: float, seat: int) -> void:
 	if size < 3.0:
 		return
-	Shapes.disc(self, here, size + 4.0, Color.BLACK)
-	Shapes.disc(self, here, size, Color.WHITE)
 	if seat < 0:
-		Shapes.disc(self, here, size * 0.8, Ui.DIM)
+		Shapes.stone(self, here, size, Color(0.50, 0.50, 0.52), true)
 		return
-	Shapes.disc(self, here, size * 0.86, Color.BLACK)
-	Seats.mark(self, seat, here, size * 0.58)
+	Seats.token(self, seat, here, size)
 
 
 ## As long as the way the piece will slide if nothing stops it.

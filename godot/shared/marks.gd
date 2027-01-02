@@ -6,7 +6,19 @@ const Shapes := preload("res://shared/shapes.gd")
 const Seats := preload("res://shared/seats.gd")
 
 
+## The animal of a player with the sign on a badge, or only the sign when small.
 static func draw(canvas: CanvasItem, who: int, at: Vector2, r: float, ink := Color.WHITE, back := Color.BLACK) -> void:
+	if r < Seats.LEAST or who > 9:
+		symbol(canvas, who, at, r, ink, back)
+		return
+	Seats.player(canvas, who, at, r, ink)
+	var spot := at + Vector2(0.86, 0.80) * r
+	Shapes.disc(canvas, spot, r * 0.60, ink)
+	Shapes.disc(canvas, spot, r * 0.52, back)
+	symbol(canvas, who, spot, r * 0.34, ink, back)
+
+
+static func symbol(canvas: CanvasItem, who: int, at: Vector2, r: float, ink := Color.WHITE, back := Color.BLACK) -> void:
 	match who:
 		4:  # cross
 			canvas.draw_rect(Rect2(at - Vector2(r, r * 0.34), Vector2(r, r * 0.34) * 2.0), ink)
@@ -30,4 +42,4 @@ static func draw(canvas: CanvasItem, who: int, at: Vector2, r: float, ink := Col
 			for side in [-1.0, 1.0]:
 				canvas.draw_colored_polygon(PackedVector2Array([at, at + Vector2(-r * 0.8, side * r), at + Vector2(r * 0.8, side * r)]), ink)
 		_:
-			Seats.mark(canvas, who, at, r, ink, back)
+			Seats.symbol(canvas, who, at, r, ink, back)

@@ -674,7 +674,4 @@ func _draw_runner(seat: int) -> void:
 			draw_line(middle + Vector2(0, 14), foot + Vector2(leg, 0), ink, 6.0)
 	else:
 		middle.y = foot.y - 22.0
-	Shapes.disc(self, middle, HEAD + 4.0, Color.BLACK)
-	Shapes.disc(self, middle, HEAD, ink)
-	Shapes.disc(self, middle, HEAD - 4.0, Color.BLACK)
-	Seats.mark(self, seat, middle + Vector2.from_angle(spin) * (5.0 if trip[seat] > 0.0 else 0.0), HEAD * 0.6, ink)
+	Seats.mark(self, seat, middle + Vector2.from_angle(spin) * (5.0 if trip[seat] > 0.0 else 0.0), HEAD * 1.05, ink)

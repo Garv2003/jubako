@@ -9,6 +9,7 @@ const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Seats := preload("res://shared/seats.gd")
+const Ice := preload("res://shared/ice.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Thumb := preload("res://shared/thumb.gd")
 
@@ -374,11 +375,11 @@ func _draw() -> void:
 		return
 	var unit := _unit()
 	var room := Rect2(place(Vector2(-1, -1)), Vector2(unit, unit) * 2.0)
-	Shapes.bar(self, room.grow(6.0), 26.0, Color.WHITE)
-	Shapes.bar(self, room, 20.0, Color.BLACK)
+	Ice.rink(self, room.grow(3.0))
+	for seat in Seats.COUNT:
+		Seats.mirror(self, seat, place(at[seat]), body(seat) * unit)
 	for post in POSTS:
-		Shapes.disc(self, place(post), POST * unit, Color.WHITE)
-		Shapes.disc(self, place(post), POST * unit - 6.0, Ui.DIM)
+		Shapes.stone(self, place(post), POST * unit, Color(0.50, 0.50, 0.52), true)
 	for seat in Seats.COUNT:
 		if seat != wearer:
 			_draw_runner(seat, unit)
@@ -421,10 +422,7 @@ func _draw_runner(seat: int, unit: float) -> void:
 			# A tail behind the arrow shows which way it turns.
 			for i in 3:
 				Shapes.disc(self, here + way.rotated(-spin[seat] * (0.62 + i * 0.24)) * (size + 16.0), 5.0 - i, Color.WHITE)
-	Shapes.disc(self, here, size + 5.0, Color.BLACK)
-	Shapes.disc(self, here, size, Color.WHITE)
-	Shapes.disc(self, here, size - 5.0, Color.BLACK)
-	Seats.mark(self, seat, here, size * 0.6)
+	Seats.token(self, seat, here, size)
 
 
 ## Three points and a band, its foot at `foot`.

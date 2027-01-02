@@ -399,11 +399,11 @@ func _draw_figure(seat: int, at: Vector2, unit: float) -> void:
 	# Feet in front while it waits to trap the ball.
 	if crew.held[seat] and not tired:
 		draw_line(here + Vector2(-size * 1.7, up * size * 0.95), here + Vector2(size * 1.7, up * size * 0.95), Color.WHITE, 9.0)
-	Shapes.disc(self, here, size + 4.0, Color.BLACK)
-	Shapes.disc(self, here, size, ink)
+	Shapes.shadow(self, here + Vector2(3, 6), size * 1.25)
+	Shapes.lit(self, here, size, ink)
 	if not white:
-		Shapes.disc(self, here, size - 6.0, Color.BLACK)
-	Seats.mark(self, seat, here, size * 0.55, Color.BLACK if white else ink, ink if white else Color.BLACK)
+		Shapes.lit(self, here, size * 0.84, Color(0.20, 0.21, 0.24))
+	Seats.mark(self, seat, here, size * 0.58, Color.BLACK if white else ink, ink if white else Color.BLACK)
 
 
 func _draw_ball(unit: float) -> void:

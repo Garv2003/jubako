@@ -344,9 +344,7 @@ func _draw_fort(seat: int) -> void:
 	if dizzy[seat] > 0.0:
 		at += Vector2(sin(clock * 30.0) * 4.0, 0)
 	var tone := Ui.DIM.lerp(Color.WHITE, lift)
-	Shapes.disc(self, at, wide + 8.0, Color.BLACK)
-	Shapes.ring(self, at, wide + 3.0, 0.14, tone)
-	Seats.mark(self, seat, at, wide * 0.6, tone)
+	Seats.token(self, seat, at, wide + 4.0, tone)
 	# Snow blocks, in front of whoever ducks.
 	var angle := way.angle()
 	for i in 5:

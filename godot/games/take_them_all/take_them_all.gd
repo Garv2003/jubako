@@ -9,6 +9,7 @@ signal exit_requested
 const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
+const Men := preload("res://games/chess/men.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Save := preload("res://shared/save.gd")
 const Kit := preload("res://shared/level_kit.gd")
@@ -375,7 +376,9 @@ func _draw() -> void:
 		if board[i] == "#":
 			continue
 		var odd := (i % side + i / side) % 2 == 1
-		Shapes.tile(self, _middle(i), _unit - 4.0, 0.1, Color(0.13, 0.13, 0.13) if odd else Color(0.22, 0.22, 0.22))
+		Shapes.tile(self, _middle(i) + Vector2(0, 7), _unit - 4.0, 0.1, Color(0.03, 0.03, 0.03))
+		Shapes.tile(self, _middle(i), _unit - 4.0, 0.1, Color(0.26, 0.26, 0.26) if odd else Color(0.40, 0.40, 0.40))
+		Shapes.tile(self, _middle(i) + Vector2(0, 2), _unit - 8.0, 0.1, Color(0.13, 0.13, 0.13) if odd else Color(0.24, 0.24, 0.24))
 		if i == here:
 			Shapes.tile(self, _middle(i), _unit - 4.0, 0.1, Ui.ACCENT)
 			Shapes.tile(self, _middle(i), _unit - 20.0, 0.08, Color.BLACK)
@@ -447,48 +450,13 @@ func _draw_piece(at: Vector2, letter: String, size: float) -> void:
 		"N":
 			for way in Logic.HOPS:
 				Shapes.tile(self, Vector2(way) * 0.2, 0.075, 0.0, ink)
-	for layer in 2:
-		_draw_body(kind, 0.03 if layer == 0 else 0.0, Color.BLACK if layer == 0 else ink)
-	for x: float in [-0.065, 0.065]:
-		if kind != "N":
-			Shapes.disc(self, Vector2(x, 0.04), 0.03, Color.BLACK)
-	if letter != kind:
+	draw_set_transform(Vector2.ZERO)
+	var crowned := letter != kind
+	Men.draw(self, "PNBRQK".find(kind) + 1, 0, at + Vector2(0, size * 0.04), size * 0.33, Ui.ACCENT if crowned else ink)
+	if crowned:
+		draw_set_transform(at + Vector2(0.06, 0.12) * size, 0.0, Vector2(size, size) * 0.9)
 		_draw_crown()
 	draw_set_transform(Vector2.ZERO)
-
-
-func _draw_body(kind: String, more: float, ink: Color) -> void:
-	# The foot is the same for all.
-	Shapes.bar(self, Rect2(-0.2 - more, 0.17 - more, 0.4 + more * 2, 0.1 + more * 2), 0.04, ink)
-	match kind:
-		"R":
-			draw_rect(Rect2(-0.15 - more, -0.13 - more, 0.3 + more * 2, 0.34), ink)
-			for i in 3:
-				draw_rect(Rect2(-0.18 + i * 0.135 - more, -0.24 - more, 0.09 + more * 2, 0.13 + more * 2), ink)
-		"B":
-			Shapes.disc(self, Vector2(0, 0.03), 0.17 + more, ink)
-			Kit.three(self, Vector2(0, -0.28 - more * 1.4), Vector2(0.145 + more, -0.03), Vector2(-0.145 - more, -0.03), ink)
-			if more == 0.0:
-				draw_line(Vector2(0.02, -0.1), Vector2(0.1, -0.2), Color.BLACK, 0.035)
-		"Q":
-			Kit.four(self, Vector2(-0.2 - more, -0.1), Vector2(0.2 + more, -0.1), Vector2(0.13 + more, 0.2), Vector2(-0.13 - more, 0.2), ink)
-			for i in 3:
-				var x := (i - 1) * 0.17
-				Kit.three(self, Vector2(x * 1.1, -0.24 - more), Vector2(x + 0.075 + more, -0.08), Vector2(x - 0.075 - more, -0.08), ink)
-				Shapes.disc(self, Vector2(x * 1.1, -0.23), 0.035 + more, ink)
-		"K":
-			Shapes.bar(self, Rect2(-0.16 - more, -0.12 - more, 0.32 + more * 2, 0.34), 0.08, ink)
-			draw_rect(Rect2(-0.03 - more, -0.27 - more, 0.06 + more * 2, 0.17), ink)
-			draw_rect(Rect2(-0.085 - more, -0.225 - more, 0.17 + more * 2, 0.055 + more * 2), ink)
-		"N":
-			# A horse's head, looking left.
-			var line := PackedVector2Array([Vector2(-0.14, 0.2), Vector2(-0.04, 0.02), Vector2(-0.17, 0.07), Vector2(-0.21, -0.02), Vector2(-0.07, -0.17), Vector2(-0.03, -0.26), Vector2(0.03, -0.18), Vector2(0.15, -0.07), Vector2(0.17, 0.2)])
-			draw_colored_polygon(line, ink)
-			if more > 0.0:
-				line.append(line[0])
-				draw_polyline(line, ink, more * 2.0)
-			else:
-				Shapes.disc(self, Vector2(-0.055, -0.07), 0.025, Color.BLACK)
 
 
 ## A bright crown on the chest.

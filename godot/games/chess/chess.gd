@@ -10,8 +10,9 @@ const Thinker := preload("res://games/chess/mind.gd")
 
 const SLIDE := 0.2
 const PROMOTE := [Core.QUEEN, Core.KNIGHT, Core.ROOK, Core.BISHOP]
-const DARK := Color(0.13, 0.13, 0.13)
-const PALE := Color(0.27, 0.27, 0.27)
+const Grain := preload("res://shared/stage/grain.png")
+const DARK := Color(0.20, 0.20, 0.20)
+const PALE := Color(0.50, 0.50, 0.50)
 const WHY := ["", "Checkmate", "No move left, but no check", "The same position three times", "Fifty moves without a capture", "Too few pieces left to win"]
 
 var _legal := {}  # square: the moves of the piece on it
@@ -171,8 +172,16 @@ func score_line() -> String:
 
 func draw_board() -> void:
 	var cell := board.size.x / 8.0
+	# Squares of marble in a thick frame, lit from the upper left.
+	var frame := Rect2(_square(56).position, Vector2.ZERO).merge(_square(0)).merge(_square(63)).merge(_square(7))
+	Shapes.bar(self, frame.grow(13.0), 14.0, Color(0.04, 0.04, 0.04))
+	Shapes.bar(self, Rect2(frame.grow(12.0).position, frame.grow(12.0).size - Vector2(3, 3)), 12.0, Color(0.44, 0.44, 0.44))
+	Shapes.bar(self, frame.grow(9.0), 9.0, Color(0.20, 0.20, 0.20))
 	for square in 64:
-		draw_rect(_square(square), PALE if (square / 8 + square) % 2 == 0 else DARK)
+		var pale: bool = (square / 8 + square) % 2 == 0
+		var part_of := Vector2(square * 37 % 64, square * 53 % 64) * 3.0
+		draw_texture_rect_region(Grain, _square(square), Rect2(part_of, Vector2(64, 64)), PALE if pale else DARK)
+	draw_rect(frame, Color(0.02, 0.02, 0.02), false, 3.0)
 	if last >= 0:
 		for square in [last & 63, last >> 6 & 63]:
 			draw_rect(_square(square).grow(-4.0), Color(0.55, 0.55, 0.55), false, 5.0)

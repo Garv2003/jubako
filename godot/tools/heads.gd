@@ -1,11 +1,11 @@
 extends "res://tools/fans.gd"
-## Sculpts the heads of eight animals, calm and found out, and a tall hat, for One
+## Sculpts the heads of ten animals, calm and found out, and a tall hat, for One
 ## Is Lying and Corner the Hare. Needs a window. Made in parts that can run side by
 ## side, then joined:
 ##   godot --path godot --position -4000,0 -s tools/heads.gd -- 0 1 2 3
 ##   godot --headless --path godot -s tools/heads.gd -- join
 
-const KINDS := ["cat", "dog", "rabbit", "pig", "bear", "owl", "frog", "duck", "hat"]
+const KINDS := ["cat", "dog", "rabbit", "pig", "bear", "owl", "frog", "duck", "hat", "lion", "panda"]
 const SIDE := 192
 
 
@@ -13,9 +13,15 @@ func _initialize() -> void:
 	await process_frame
 	var wanted := OS.get_cmdline_user_args()
 	if "join" in wanted:
+		# Parts that were not made again stay as they are.
 		var sheet := Image.create_empty(SIDE * KINDS.size(), SIDE * 2, false, Image.FORMAT_RGBA8)
+		var was := Image.load_from_file("res://shared/people/heads.png")
+		was.convert(Image.FORMAT_RGBA8)
+		sheet.blit_rect(was, Rect2i(Vector2i.ZERO, was.get_size()), Vector2i.ZERO)
 		for i in KINDS.size():
 			var path := "user://head_%d.png" % i
+			if not FileAccess.file_exists(path):
+				continue
 			sheet.blit_rect(Image.load_from_file(path), Rect2i(0, 0, SIDE, SIDE * 2), Vector2i(SIDE * i, 0))
 			DirAccess.remove_absolute(path)
 		sheet.fix_alpha_edges()
@@ -168,7 +174,7 @@ func _pig_head(sorry: bool) -> Sculpt:
 
 func _bear_head(sorry: bool) -> Sculpt:
 	var it := _begin()
-	var coat := it.layer(grey(0.64, PLAIN), 0.017, [], _fur(0.006))
+	var coat := it.layer(grey(0.84, PLAIN), 0.017, [], _fur(0.006))
 	coat.egg(Vector3.ZERO, Vector3(0.340, 0.305, 0.300))
 	coat.egg(Vector3(0.245, 0.245, 0.02), Vector3(0.115, 0.115, 0.070), 0.03).both()
 	var pale := it.layer(grey(0.90, PLAIN), 0.014, [], _fur(0.004))
@@ -228,4 +234,35 @@ func _duck_head(sorry: bool) -> Sculpt:
 	bill.egg(Vector3(0, -0.035, -0.265), Vector3(0.085, 0.052, 0.080), 0.03)
 	bill.egg(Vector3(0, -0.118 if sorry else -0.130, -0.290), Vector3(0.118, 0.026, 0.120))
 	_eyes(it, Vector3(0.125, 0.095, -0.240), 0.050, sorry, 0.62)
+	return it
+
+
+func _lion_head(sorry: bool) -> Sculpt:
+	var it := _begin()
+	var mane := it.layer(grey(0.44, PLAIN), 0.017, [], func(p: Vector3) -> float: return 0.020 * sin(atan2(p.y, p.x) * 17.0 + 2.0 * sin(p.length() * 24.0)))
+	mane.egg(Vector3(0, 0.0, 0.07), Vector3(0.430, 0.415, 0.235))
+	var coat := it.layer(grey(0.80, PLAIN), 0.017, [], _fur(0.004))
+	coat.egg(Vector3(0, -0.02, -0.06), Vector3(0.275, 0.262, 0.245))
+	coat.egg(Vector3(0.245, 0.235, -0.110), Vector3(0.082, 0.082, 0.050), 0.02).both()
+	var pale := it.layer(grey(0.95, PLAIN), 0.014)
+	pale.egg(Vector3(0.060, -0.135, -0.290), Vector3(0.090, 0.072, 0.075), 0.02).both()
+	pale.egg(Vector3(0, -0.205, -0.250), Vector3(0.080, 0.060, 0.070), 0.02)
+	_nose(it, Vector3(0, -0.070, -0.358), Vector3(0.050, 0.034, 0.026), 0.12)
+	_eyes(it, Vector3(0.112, 0.045, -0.276), 0.046, sorry)
+	_mouth(it, Vector3(0, -0.145, -0.368), 0.080, sorry, true)
+	return it
+
+
+func _panda_head(sorry: bool) -> Sculpt:
+	var it := _begin()
+	var coat := it.layer(grey(0.94, PLAIN), 0.017, [], _fur(0.006))
+	coat.egg(Vector3.ZERO, Vector3(0.345, 0.295, 0.290))
+	var dark := it.layer(grey(0.30, PLAIN), 0.015, [], _fur(0.004))
+	dark.egg(Vector3(0.250, 0.250, 0.02), Vector3(0.110, 0.110, 0.070)).both()
+	dark.egg(Vector3(0.140, 0.035, -0.222), Vector3(0.088, 0.105, 0.065)).both()
+	var pale := it.layer(grey(0.98, PLAIN), 0.014)
+	pale.egg(Vector3(0, -0.110, -0.250), Vector3(0.120, 0.088, 0.100))
+	_nose(it, Vector3(0, -0.065, -0.345), Vector3(0.048, 0.032, 0.026))
+	_eyes(it, Vector3(0.130, 0.045, -0.284), 0.044, sorry)
+	_mouth(it, Vector3(0, -0.125, -0.350), 0.060, sorry)
 	return it

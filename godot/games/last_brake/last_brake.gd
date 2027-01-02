@@ -343,10 +343,7 @@ func _draw_riders() -> void:
 		if phase == SHOWN and seats.lit[seat]:
 			size += 9.0 + 3.0 * sin(clock * 9.0)
 		_riders.draw_set_transform(here, _sledges[seat].rotation.z * -1.0)
-		Shapes.disc(_riders, Vector2.ZERO, size + 5.0, Color.BLACK)
-		Shapes.disc(_riders, Vector2.ZERO, size, Ui.ACCENT if phase == SHOWN and seats.lit[seat] else Color.WHITE)
-		Shapes.disc(_riders, Vector2.ZERO, size - 5.0, Color.BLACK)
-		Seats.mark(_riders, seat, Vector2.ZERO, size * 0.58)
+		Seats.token(_riders, seat, Vector2.ZERO, size, Ui.ACCENT if phase == SHOWN and seats.lit[seat] else Color.WHITE)
 
 
 ## Fits the whole slide between the corners on any screen.

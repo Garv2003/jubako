@@ -4,12 +4,12 @@ extends RefCounted
 ## smooth circles and style boxes one by one. Use these when a game draws more
 ## than about ten a frame. Call prepare() from _ready() first.
 
+const Stones := preload("res://shared/stones.png")  # from tools/stones.gd
 const SIZE := 128
 const HALF := SIZE / 2.0
 const MARGIN := 2.0  # clear pixels round the shape, so its edge stays smooth
 
 static var _made := {}
-static var _round: Texture2D
 static var _cloud: Texture2D
 
 
@@ -21,11 +21,37 @@ static func disc(canvas: CanvasItem, at: Vector2, radius: float, color: Color) -
 	_draw(canvas, _picture(1.0, 1.0), at, radius, color)
 
 
-## A disc with the light of a lamp at the upper left on it, so it looks round.
+## A glossy ball under a lamp at the upper left, with a window in it.
 static func sphere(canvas: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
-	if _round == null:
-		_round = _lit_picture()
-	_draw(canvas, _round, at, radius, color)
+	_lit(canvas, 2, at, radius, color)
+	if radius > 7.0:
+		_lit(canvas, 3, at, radius, Color(1, 1, 1, color.a))
+
+
+## A turned piece of a board game, seen from above, with its shadow. With `rim`
+## its edge is white, which tells two sides apart without colour.
+static func stone(canvas: CanvasItem, at: Vector2, radius: float, color: Color, rim := false) -> void:
+	shadow(canvas, at + Vector2(0.10, 0.16) * radius, radius * 1.16, 0.6 * color.a)
+	_lit(canvas, 0, at, radius, Color(1, 1, 1, color.a) if rim else color)
+	if rim:
+		_lit(canvas, 0, at, radius * 0.72, color)
+	_lit(canvas, 1, at, radius, Color(1, 1, 1, color.a))
+
+
+## The turned piece alone.
+static func lit(canvas: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
+	_lit(canvas, 0, at, radius, color)
+	_lit(canvas, 1, at, radius, Color(1, 1, 1, color.a))
+
+
+## A soft round shadow.
+static func shadow(canvas: CanvasItem, at: Vector2, radius: float, dark := 0.5) -> void:
+	_lit(canvas, 4, at, radius, Color(1, 1, 1, dark))
+
+
+static func _lit(canvas: CanvasItem, cell: int, at: Vector2, radius: float, color: Color) -> void:
+	var reach := radius * 96.0 / 93.0
+	canvas.draw_texture_rect_region(Stones, Rect2(at.x - reach, at.y - reach, reach * 2.0, reach * 2.0), Rect2(cell * 192, 0, 192, 192), color)
 
 
 ## A piece of a cloud at night, with the moon at the upper left. Solid in its
@@ -50,22 +76,6 @@ static func _cloud_picture() -> Texture2D:
 			var toward := 1.0 - (p + Vector2(0.22, 0.30)).length() + noise.get_noise_2d(x + 9.0, y + 12.0) * 0.9
 			var tone := clampf(0.50 + 0.38 * toward - 0.22 * p.y, 0.15, 1.0)
 			image.set_pixel(x, y, Color(tone, tone, tone, smoothstep(0.02, 0.34, thick) * smoothstep(1.0, 0.86, p.length())))
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
-
-
-static func _lit_picture() -> Texture2D:
-	var image := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
-	var lamp := Vector3(-0.45, -0.62, 0.64).normalized()
-	for y in SIZE:
-		for x in SIZE:
-			var p := (Vector2(x + 0.5, y + 0.5) - Vector2(HALF, HALF)) / (HALF - MARGIN)
-			var far := p.length()
-			var deep := sqrt(maxf(0.0, 1.0 - far * far))
-			var light := maxf(0.0, Vector3(p.x, p.y, deep).dot(lamp))
-			# Dark at the far side, with a little light from the ground at its rim.
-			var tone := 0.36 + 0.64 * smoothstep(0.0, 0.85, light) + 0.16 * smoothstep(0.75, 1.0, far) * maxf(0.0, p.y)
-			image.set_pixel(x, y, Color(tone, tone, tone, clampf((1.0 - far) * (HALF - MARGIN) + 0.5, 0.0, 1.0)))
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
 

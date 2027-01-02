@@ -9,6 +9,7 @@ const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Seats := preload("res://shared/seats.gd")
+const Ice := preload("res://shared/ice.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Thumb := preload("res://shared/thumb.gd")
 
@@ -597,21 +598,28 @@ static func _pattern(seat: int) -> Texture2D:
 	var image := Image.create_empty(side, side, false, Image.FORMAT_RGB8)
 	for y in side:
 		for x in side:
-			var off := Vector2(x + 0.5, y + 0.5) - Vector2(16, 16)
-			var on := 0.0
-			match seat:
-				0:
-					on = 0.62
-				1:
-					var far := maxf(absf(off.x), absf(off.y))
-					on = clampf(11.0 - far, 0.0, 1.0) * clampf(far - 4.0, 0.0, 1.0)
-				2:
-					on = clampf(6.0 - absf(fposmod(x + y, 32.0) - 16.0), 0.0, 1.0)
-				3:
-					on = clampf(7.5 - off.length(), 0.0, 1.0)
-			var tone := on if seat == 0 else lerpf(0.13, 0.74, on)
-			image.set_pixel(x, y, Color(tone, tone, tone))
+			var spot := Vector2(x + 0.5, y + 0.5)
+			# Pressed into the snow, with the light from the upper left.
+			var on := _pressed(seat, spot)
+			var slope := _pressed(seat, spot + Vector2(1, 1)) - _pressed(seat, spot - Vector2(1, 1))
+			var tone := clampf(lerpf(0.66, 0.24, on) + slope * 0.16, 0.0, 1.0)
+			image.set_pixel(x, y, Color(tone, tone * 1.01, tone * 1.03))
+	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
+
+
+## How deep the mark of a player is pressed here, 0 to 1. It repeats.
+static func _pressed(seat: int, spot: Vector2) -> float:
+	var off := spot.posmod(32.0) - Vector2(16, 16)
+	match seat:
+		1:
+			var far := maxf(absf(off.x), absf(off.y))
+			return clampf(11.5 - far, 0.0, 1.0) * clampf(far - 5.0, 0.0, 1.0)
+		2:
+			return clampf(6.5 - absf(fposmod(off.x + off.y, 32.0) - 16.0), 0.0, 1.0)
+		3:
+			return clampf(8.0 - off.length(), 0.0, 1.0)
+	return 0.0
 
 
 ## Drawn again only when land changes hands.
@@ -620,8 +628,7 @@ func _draw_ground() -> void:
 		return
 	var size := _size()
 	var from := place(Vector2(-0.5, -0.5))
-	_ground.draw_rect(Rect2(from, Vector2(N, N) * size).grow(5.0), Color.WHITE)
-	_ground.draw_rect(Rect2(from, Vector2(N, N) * size), Color.BLACK)
+	Ice.rink(_ground, Rect2(from, Vector2(N, N) * size).grow(4.0), 10.0)
 	for seat in Seats.COUNT:
 		for y in N:
 			var start := -1
@@ -639,9 +646,7 @@ func _draw_ground() -> void:
 		_draw_edges(from, size, i, false)
 	for seat in Seats.COUNT:
 		var middle := place(home(seat))
-		_ground.draw_rect(Rect2(middle - Vector2(1.5, 1.5) * size, Vector2(3, 3) * size), Color.BLACK)
-		_ground.draw_rect(Rect2(middle - Vector2(1.5, 1.5) * size, Vector2(3, 3) * size).grow(-2.0), Color.WHITE, false, 4.0)
-		Seats.mark(_ground, seat, middle, size * 0.85)
+		Seats.token(_ground, seat, middle, size * 1.5)
 
 
 func _draw_edges(from: Vector2, size: float, i: int, down: bool) -> void:
@@ -722,10 +727,7 @@ func _draw_rider(seat: int, size: float) -> void:
 	var wing := to.orthogonal() * 14.0
 	draw_primitive(PackedVector2Array([tip + to * 6.0, root + wing * 1.5 - to * 4.0, root - wing * 1.5 - to * 4.0]), PackedColorArray([Color.BLACK]), PackedVector2Array())
 	draw_primitive(PackedVector2Array([tip, root + wing, root - wing]), PackedColorArray([Color.WHITE]), PackedVector2Array())
-	Shapes.disc(self, here, wide + 5.0, Color.BLACK)
-	Shapes.disc(self, here, wide, Color.WHITE)
-	Shapes.disc(self, here, wide - 4.0, Color.BLACK)
-	Seats.mark(self, seat, here, wide * 0.6)
+	Seats.token(self, seat, here, wide * 1.22)
 
 
 func _draw_star(at: Vector2, size: float) -> void:

@@ -4,6 +4,7 @@ extends "res://shared/old_board.gd"
 
 const Scenes := preload("res://shared/stage/scenes.gd")
 const Rules := preload("res://games/corner_hare/rules.gd")
+const Faces := preload("res://shared/people/faces.gd")
 const HOUND := 0
 const HARE := 1
 
@@ -131,41 +132,15 @@ func draw_piece(side: int, at: Vector2, radius: float) -> void:
 
 ## A head on a disc for side 0 and in a ring for side 1.
 func draw_man(side: int, kind: int, at: Vector2, radius: float) -> void:
-	var ink := Color.BLACK
-	var back := Ui.ACCENT
+	# A round stone in the colour of the side, and the animal looking out of it.
+	Shapes.disc(self, at + Vector2(0.05, 0.10) * radius, radius * 1.06, Color(0, 0, 0, 0.45))
 	if side == 0:
-		Shapes.disc(self, at, radius, Ui.ACCENT)
+		Shapes.sphere(self, at, radius, Ui.ACCENT.lightened(0.10))
+		Shapes.disc(self, at, radius * 0.86, Color(Ui.ACCENT * 0.42, 1.0))
 	else:
-		Shapes.disc(self, at, radius, Color.BLACK)
-		Shapes.ring(self, at, radius, 0.15, Color.WHITE)
-		ink = Color.WHITE
-		back = Color.BLACK
-	var r := radius
-	if kind == HARE:
-		for x in [-1.0, 1.0]:
-			_leaf(at + Vector2(x * 0.2, -0.36) * r, Vector2(x * 0.16, -1.0).normalized() * r * 0.4, r * 0.13, ink)
-		Shapes.disc(self, at + Vector2(0, 0.24) * r, r * 0.35, ink)
-		for x in [-1.0, 1.0]:
-			Shapes.disc(self, at + Vector2(x * 0.14, 0.18) * r, r * 0.06, back)
-		Shapes.disc(self, at + Vector2(0, 0.38) * r, r * 0.06, back)
-	else:
-		for x in [-1.0, 1.0]:
-			_leaf(at + Vector2(x * 0.44, 0.0) * r, Vector2(x * 0.22, 1.0).normalized() * r * 0.4, r * 0.15, ink)
-		Shapes.disc(self, at + Vector2(0, -0.12) * r, r * 0.38, ink)
-		Shapes.disc(self, at + Vector2(0, 0.28) * r, r * 0.26, ink)
-		for x in [-1.0, 1.0]:
-			Shapes.disc(self, at + Vector2(x * 0.15, -0.16) * r, r * 0.065, back)
-		Shapes.disc(self, at + Vector2(0, 0.28) * r, r * 0.11, back)
-
-
-## A long ear around its middle.
-func _leaf(at: Vector2, long: Vector2, wide: float, ink: Color) -> void:
-	var points := PackedVector2Array()
-	var side := long.orthogonal().normalized() * wide
-	for i in 14:
-		var turn_by := TAU * i / 14.0
-		points.append(at + long * cos(turn_by) + side * sin(turn_by))
-	draw_colored_polygon(points, ink)
+		Shapes.sphere(self, at, radius, Color.WHITE)
+		Shapes.disc(self, at, radius * 0.86, Color(0.10, 0.10, 0.11))
+	Faces.draw(self, Faces.RABBIT if kind == HARE else Faces.DOG, at - Vector2(0, 0.10 if kind == HARE else 0.02) * radius, radius * 0.96, false)
 
 
 func draw_ground() -> void:

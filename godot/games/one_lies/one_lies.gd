@@ -12,7 +12,7 @@ const Save := preload("res://shared/save.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Stars := preload("res://shared/star_row.gd")
 const Logic := preload("res://games/one_lies/logic.gd")
-const Faces := preload("res://games/one_lies/faces.gd")
+const Faces := preload("res://shared/people/faces.gd")
 const Cases := preload("res://games/one_lies/cases.gd")
 
 enum { NONE, LIE, TRUE }

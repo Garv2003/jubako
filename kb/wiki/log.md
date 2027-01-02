@@ -67,3 +67,6 @@ Stone by stone castles and crags, city blocks with ledges and tanks, a sheep, a 
 
 ## [2027-01-02] phase | A furnished hotel, stations with railcars, and a castle wall to roll on
 Lift Duty (guests from `tools/fans.gd -- guests`), Short Lines (houses from `tools/castles.gd -- houses`), Knife Edge and Low Pass (a wall shader of their own). See [[research/words-for-real-looks]].
+
+## [2027-01-02] phase | Eight sculpted animal heads
+Cat, dog, rabbit, pig, bear, owl, frog and duck, calm and found out, for One Is Lying and Corner the Hare: `tools/heads.gd`, `shared/people/faces.gd`. Dark fur needs a tone of 0.6 or more, or it drowns in the night.

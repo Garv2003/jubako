@@ -41,7 +41,7 @@ func _guests() -> void:
 func _tall_hat() -> Sculpt:
 	var it := Sculpt.new()
 	it.want = 4000
-	var felt := it.layer(grey(0.30, SHINY), 0.014)
+	var felt := it.layer(grey(0.52, SHINY), 0.014)
 	felt.limb(Vector3(0, 0.50, 0), Vector3(0, 0.90, 0), 0.20, 0.23, 0.01)
 	felt.block(Vector3(0, 1.10, 0), Vector3(0.6, 0.22, 0.6), 0.0, 0.01).cut()
 	felt.block(Vector3(0, 0.30, 0), Vector3(0.6, 0.20, 0.6), 0.0, 0.01).cut()

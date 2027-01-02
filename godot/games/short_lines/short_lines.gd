@@ -10,6 +10,8 @@ const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Shapes := preload("res://shared/shapes.gd")
+## Four houses, from tools/castles.gd.
+const Houses := preload("res://games/short_lines/houses.png")
 const Signs := preload("res://shared/signs.gd")
 
 const FIELD := Vector2(664, 980)
@@ -508,8 +510,13 @@ func _draw_track() -> void:
 		for turn: float in [-8.0, 8.0]:
 			rails.append(a + side * turn)
 			rails.append(b + side * turn)
-	_track.draw_multiline(wood, Color(0.4, 0.4, 0.4), 6.0)
-	_track.draw_multiline(rails, Color(0.75, 0.75, 0.75), 4.0)
+	var shadow := PackedVector2Array()
+	for point in wood:
+		shadow.append(point + Vector2(2, 3))
+	_track.draw_multiline(shadow, Color(0, 0, 0, 0.5), 7.0)
+	_track.draw_multiline(wood, Color(0.30, 0.27, 0.24), 7.0)
+	_track.draw_multiline(rails, Color(0.20, 0.21, 0.23), 5.5)
+	_track.draw_multiline(rails, Color(0.80, 0.84, 0.90), 2.4)
 
 
 func _draw() -> void:
@@ -570,15 +577,17 @@ func _draw_village(i: int) -> void:
 	var village := villages[i]
 	var at: Vector2 = village.at
 	var size: float = _born[i]
-	var side := 31.0 * size
 	var ink := Color.WHITE
 	if village.full > 0.0 and fmod(village.full, 0.5) > 0.3:
-		ink = Color(0.55, 0.55, 0.55)
-	draw_rect(Rect2(at.x - side - 5.0, at.y - side - 5.0, side * 2.0 + 10.0, side * 2.0 + 10.0), Color.BLACK)
-	draw_primitive(PackedVector2Array([at + Vector2(-side - 16.0, -side + 4.0), at + Vector2(0, -side - 34.0 * size), at + Vector2(side + 16.0, -side + 4.0)]), PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK]), PackedVector2Array())
-	draw_rect(Rect2(at.x - side, at.y - side, side * 2.0, side * 2.0), ink)
-	draw_primitive(PackedVector2Array([at + Vector2(-side - 8.0, -side), at + Vector2(0, -side - 26.0 * size), at + Vector2(side + 8.0, -side)]), PackedColorArray([ink, ink, ink]), PackedVector2Array())
-	Signs.draw(self, village.sign, at, 22.0 * size, Color.BLACK)
+		ink = Color(0.45, 0.45, 0.45)
+	Shapes.bar(self, Rect2(at.x - 52.0 * size, at.y + 2.0, 112.0 * size, 34.0 * size), 16.0 * size, Color(0, 0, 0, 0.45))
+	var wide := 138.0 * size
+	draw_texture_rect_region(Houses, Rect2(at.x - wide / 2.0, at.y - wide * 0.70, wide, wide), Rect2(i % 4 * 192.0, 0, 192, 192), ink)
+	# The sign of the station, on a round board.
+	Shapes.disc(self, at + Vector2(2, 3), 29.0 * size, Color(0, 0, 0, 0.5))
+	Shapes.disc(self, at, 28.0 * size, Color(0.12, 0.12, 0.13))
+	Shapes.disc(self, at, 24.5 * size, ink)
+	Signs.draw(self, village.sign, at, 17.5 * size, Color.BLACK)
 	if village.full > 0.0:
 		# How much longer they stand it.
 		var left: float = 1.0 - village.full / PATIENCE
@@ -591,8 +600,10 @@ func _draw_village(i: int) -> void:
 func _draw_people(village: Dictionary) -> void:
 	for i in mini(village.people.size(), 12):
 		var spot: Vector2 = village.at + Vector2(53 + (i % 3) * 29, -14 + (i / 3) * 37)
-		draw_rect(Rect2(spot.x - 14.0, spot.y - 19.0, 28.0, 34.0), Color.BLACK)
-		Shapes.disc(self, spot + Vector2(0, -13), 5.5, Color.WHITE)
+		Shapes.bar(self, Rect2(spot.x - 14.0, spot.y - 10.0, 28.0, 27.0), 9.0, Color.BLACK)
+		Shapes.disc(self, spot + Vector2(0, -15), 8.0, Color.BLACK)
+		Shapes.bar(self, Rect2(spot.x - 12.0, spot.y - 8.0, 24.0, 23.0), 8.0, Color(0.27, 0.27, 0.29))
+		Shapes.sphere(self, spot + Vector2(0, -15), 6.5, Color(1.1, 1.05, 1.0))
 		Signs.draw(self, village.people[i].goal, spot + Vector2(0, 4), 12.5, Color.WHITE)
 
 
@@ -603,11 +614,22 @@ func _draw_train(line: Dictionary) -> void:
 	var spot := a.lerp(b, part)
 	var by := _by()
 	draw_set_transform(to_screen(spot), (b - a).angle() + (PI if line.way < 0.0 else 0.0), Vector2(by, by))
-	draw_rect(Rect2(-36, -21, 72, 42), Color.BLACK)
-	draw_rect(Rect2(-31, -16, 56, 32), Ui.ACCENT)
-	draw_primitive(PackedVector2Array([Vector2(25, -16), Vector2(35, 0), Vector2(25, 16)]), PackedColorArray([Ui.ACCENT, Ui.ACCENT, Ui.ACCENT]), PackedVector2Array())
+	# A railcar from above: its shadow, the skirt, a round roof, the front window.
+	Shapes.bar(self, Rect2(-37, -18, 76, 42), 12.0, Color(0, 0, 0, 0.45))
+	Shapes.bar(self, Rect2(-37, -21, 74, 42), 12.0, Color(0.06, 0.06, 0.06))
+	var dark := Color(Ui.ACCENT * 0.50, 1.0)
+	var mid := Color(Ui.ACCENT * 0.82, 1.0)
+	var light := Ui.ACCENT.lightened(0.18)
+	var tones := [dark, mid, light, mid, dark]
+	for i in 4:
+		var low := -17.0 + i * 8.5
+		draw_polygon(PackedVector2Array([Vector2(-33, low), Vector2(26, low), Vector2(26, low + 8.5), Vector2(-33, low + 8.5)]), PackedColorArray([tones[i], tones[i], tones[i + 1], tones[i + 1]]))
+	draw_polygon(PackedVector2Array([Vector2(26, -17), Vector2(33, -9), Vector2(33, 9), Vector2(26, 17)]), PackedColorArray([dark, mid, mid, dark]))
+	draw_polygon(PackedVector2Array([Vector2(24, -12), Vector2(30, -8), Vector2(30, 8), Vector2(24, 12)]), PackedColorArray([Color(0.05, 0.07, 0.10), Color(0.20, 0.26, 0.34), Color(0.20, 0.26, 0.34), Color(0.05, 0.07, 0.10)]))
+	for side: float in [-11.0, 11.0]:
+		Shapes.disc(self, Vector2(34, side), 3.0, Color(1.0, 0.95, 0.8))
 	for i in SEATS:
-		Shapes.disc(self, Vector2(-21 + i * 12.5, 0), 5.5, Color.BLACK)
+		Shapes.disc(self, Vector2(-25 + i * 12.5, 0), 5.8, Color(0.05, 0.05, 0.05))
 		if i < line.riders.size():
-			Shapes.disc(self, Vector2(-21 + i * 12.5, 0), 4.5, Color.WHITE)
+			Shapes.sphere(self, Vector2(-25 + i * 12.5, 0), 5.0, Color(1.15, 1.15, 1.15))
 	draw_set_transform(hud.fit(FIELD).position, 0.0, Vector2(by, by))

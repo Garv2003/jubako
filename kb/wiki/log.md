@@ -64,3 +64,6 @@ See [[decisions/0011-sky-in-its-own-colours]].
 
 ## [2027-01-02] phase | 0.16.0: castles, real houses, sculpted animals, and eight new games
 Stone by stone castles and crags, city blocks with ledges and tanks, a sheep, a sheepdog and a bird. New games: All the Way, Patchwork, Spot Rules, Bend Light, Camp Site, Lamp Rooms, Gear Up, Make a Ten. 208 games now. See [[research/words-for-real-looks]] and [[decisions/0008-places-made-by-code]].
+
+## [2027-01-02] phase | A furnished hotel, stations with railcars, and a castle wall to roll on
+Lift Duty (guests from `tools/fans.gd -- guests`), Short Lines (houses from `tools/castles.gd -- houses`), Knife Edge and Low Pass (a wall shader of their own). See [[research/words-for-real-looks]].

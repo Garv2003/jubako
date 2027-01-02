@@ -56,7 +56,10 @@ func _ready() -> void:
 	for i in SEGMENTS:
 		var node := MeshInstance3D.new()
 		node.mesh = block
-		node.material_override = _paint()
+		var stone := ShaderMaterial.new()
+		stone.shader = preload("res://games/knife_edge/wall.gdshader")
+		stone.set_shader_parameter("soil", preload("res://shared/stage/soil.png"))
+		node.material_override = stone
 		_board.add_child(node)
 		var jewel := MeshInstance3D.new()
 		jewel.mesh = gem
@@ -285,7 +288,7 @@ func refresh() -> void:
 		# Fades out before it reaches the score at the top.
 		var far := (_board.transform * _spot(_end_of(segment))).z - centre.z
 		var light := minf(clampf(1.12 + far / 20.0, 0.36, 1.0), clampf((far + 15.0) / 2.0, 0.0, 1.0)) if segment.number >= on else 0.34
-		segment.paint.albedo_color = Color(light, light, light)
+		segment.paint.set_shader_parameter("light", light)
 		var jewel: MeshInstance3D = segment.jewel
 		jewel.visible = segment.gem and segment.number >= on and i < segments.size() - 1 and light > 0.2 and not (segment.number == on and _took)
 		if jewel.visible:

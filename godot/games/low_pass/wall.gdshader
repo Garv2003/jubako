@@ -22,8 +22,8 @@ float dice(vec2 p) {
 
 void vertex() {
 	size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
-	out_way = NORMAL;
-	if (NORMAL.y > 0.5) {
+	out_way = NORMAL * sign(dot(NORMAL, VERTEX - vec3(0.0, 0.5, 0.0))); // always outwards
+	if (out_way.y > 0.5) {
 		VERTEX.y -= TEETH / size.y; // the walk behind the teeth
 	}
 	place = VERTEX * size + vec3(MODEL_MATRIX[3].x, 0.0, 0.0);
@@ -51,7 +51,7 @@ void fragment() {
 	vec3 ink = vec3(0.45, 0.455, 0.47) * (0.72 + 0.42 * own) * mix(0.42, 1.0, mix(smoothstep(0.0, 0.03, edge), 0.9, soft));
 	ink *= 0.64 + 0.7 * texture(soil, p * vec2(0.7, 0.05)).b;
 	n = normalize(n + vec3(fine.r - 0.5, 0.0, fine.g - 0.5) * 0.6);
-	vec3 c = ink * (vec3(0.92, 0.96, 1.06) * max(0.0, dot(n, MOON)) * 1.7 + vec3(0.17, 0.23, 0.31) * (0.9 + 0.4 * n.y));
+	vec3 c = ink * (vec3(0.92, 0.96, 1.06) * max(0.0, dot(n, MOON)) * 1.7 + vec3(0.24, 0.30, 0.39) * (1.0 + 0.4 * n.y));
 	if (abs(out_way.y) < 0.5) {
 		// A ledge under the teeth, with its shadow.
 		c *= 1.0 + 0.35 * step(abs(below - TEETH - 0.05), 0.05) - 0.5 * smoothstep(0.30, 0.0, below - TEETH - 0.10) * step(TEETH + 0.10, below);
@@ -68,7 +68,7 @@ void fragment() {
 		}
 	}
 	if (!FRONT_FACING) {
-		c *= 0.45; // the inner side of the far teeth
+		c *= 0.7; // the inner side of the far teeth
 	}
 	ALBEDO = mix(mist * 0.55, c, light);
 }

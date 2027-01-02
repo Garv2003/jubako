@@ -14,6 +14,13 @@ enum { GRASS, EARTH, SNOW, PAVING, WOOD, CLOTH }
 ## Flat games that only need something real to lie on: [what, how bright, where
 ## the lamp is, mown stripes].
 const LIES_ON := {
+	"hex_heaps": [WOOD, 0.15, Vector2(0.5, 0.42)],
+	"screw_loose": [WOOD, 0.13, Vector2(0.4, 0.4)],
+	"ant_line": [EARTH, 0.22, Vector2(0.5, 0.45)],
+	"down_the_hole": [PAVING, 0.14, Vector2(0.5, 0.45)],
+	"yarn_ends": [CLOTH, 0.17, Vector2(0.4, 0.4)],
+	"tidy_shelf": [WOOD, 0.15, Vector2(0.55, 0.38)],
+	"merge_orders": [WOOD, 0.17, Vector2(0.45, 0.4)],
 	"all_the_way": [PAVING, 0.11, Vector2(0.5, 0.42)],
 	"patch_by_patch": [WOOD, 0.17, Vector2(0.38, 0.36)],
 	"spot_rules": [CLOTH, 0.17, Vector2(0.64, 0.4)],
@@ -269,7 +276,7 @@ func into_wind(game: Node3D) -> void:
 
 func knife_edge(game: Node3D) -> void:
 	_high_up(game, game._camera, 26.0, Vector3(0.94, 0, 0.94))
-	Place.dress(game, {"sun": Vector3(-50, -60, 0), "power": 0.62, "fill": 0.28, "world": true, "grain": 0.35, "reach": 40.0, "shine": 0.6, "fog": [17.0, 30.0, Color(0.13, 0.13, 0.13)]})
+	Place.dress(game, {"sun": Vector3(-50, -60, 0), "power": 0.62, "fill": 0.28, "world": true, "grain": 0.35, "reach": 40.0, "shine": 0.6, "fog": [17.0, 30.0, Color(0.085, 0.12, 0.17)]})
 
 
 func last_brake(game: Node3D) -> void:
@@ -498,6 +505,11 @@ func ten_down(game: Node3D) -> void:
 	Place.dress(game, {"sun": Vector3(-58, -24, 0), "power": 0.5, "fill": 0.34, "grain": 0.2, "lift": 1.3, "reach": 20.0})
 	# Waxed wood.
 	game._lane.material_override = Place.wood(Color(0.36, 0.36, 0.36), 5.0, 0.3)
+
+
+## The game builds its own table; this is only the lamp over it.
+func three_of_a_pile(game: Node3D) -> void:
+	Place.dress(game, {"sun": Vector3(-62, -32, 0), "power": 0.9, "fill": 0.34, "grain": 0.25})
 
 
 func tip_over(game: Node3D) -> void:

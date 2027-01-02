@@ -9,6 +9,11 @@ const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Shapes := preload("res://shared/shapes.gd")
+const Place := preload("res://shared/stage/place.gd")
+## Six guests with a plate for the number, then a tall hat. From tools/fans.gd.
+const Guests := preload("res://games/lift_duty/guests.png")
+const CELL := 192.0
+const TALL := 0.64  # a guest's picture on the screen
 
 const ROOM := 3  # guests in the lift
 const QUEUE := 5  # guests on one floor
@@ -50,12 +55,15 @@ var _signs: Array = []  # points shown for a moment {floor, text, left}
 var _tapped := false
 var _grown := 1.0  # the newest floor rises
 var _font: Font
+var _wall: ImageTexture  # the grain of old plaster
 
 
 func _ready() -> void:
 	hud.setup(self, "lift_duty", "LIFT DUTY", "TAP A FLOOR TO SEND THE LIFT")
 	Shapes.prepare(self)
 	_font = hud.title.get_theme_font(&"font")
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_wall = Place.tone(preload("res://shared/stage/powder.png"))
 	restart()
 	Scenes.set_up(self)
 
@@ -108,7 +116,7 @@ func patience() -> float:
 
 func _arrive(floor_now: int, goal: int, hurry := false) -> void:
 	var left := patience() * (HURRY if hurry else 1.0)
-	waiting[floor_now].append({"goal": goal, "left": left, "all": left, "hurry": hurry, "x": 430.0})
+	waiting[floor_now].append({"goal": goal, "left": left, "all": left, "hurry": hurry, "x": 430.0, "who": [1, 3][goal % 2] if hurry else (goal * 5 + floor_now + home + waiting[floor_now].size()) % 6})
 
 
 ## Many guests start at the ground floor, as in a real hotel.
@@ -270,7 +278,7 @@ func _let_out(i: int, here: int) -> void:
 		got *= 2
 	score += got
 	hud.score(score)
-	_leaving.append({"floor": here, "x": 10.0, "hurry": guest.hurry, "goal": guest.goal, "cross": false, "smile": smiles(guest)})
+	_leaving.append({"floor": here, "x": 10.0, "hurry": guest.hurry, "goal": guest.goal, "cross": false, "smile": smiles(guest), "who": guest.get("who", 1)})
 	_say(here, "+%d" % got)
 	hud.play("great" if got >= 8 else "good", 0.9 + _together * 0.12)
 	hud.buzz(15)
@@ -311,7 +319,7 @@ func _say(number: int, text: String) -> void:
 func _give_up(number: int, i: int) -> void:
 	var guest: Dictionary = waiting[number][i]
 	waiting[number].remove_at(i)
-	_leaving.append({"floor": number, "x": guest.x, "hurry": guest.hurry, "goal": guest.goal, "cross": true, "smile": false})
+	_leaving.append({"floor": number, "x": guest.x, "hurry": guest.hurry, "goal": guest.goal, "cross": true, "smile": false, "who": guest.get("who", 1)})
 	lives -= 1
 	hud.play("hit", 0.8)
 	hud.shake(10)
@@ -383,15 +391,22 @@ func _draw() -> void:
 	var top := floors - (1.0 - _grown)
 	var roof := _place(top).y
 	# The house: a line under every floor, the shaft, a roof.
-	draw_rect(Rect2(ground.x + 92.0, roof, 204.0, ground.y - roof), Color(0.13, 0.13, 0.13))
-	draw_line(Vector2(ground.x + 194.0, roof), Vector2(ground.x + 194.0, _place(at).y - high), Color(0.55, 0.55, 0.55), 4.0)
+	_plane(Rect2(ground.x + 92.0, roof, 204.0, ground.y - roof), Color(0.19, 0.19, 0.20), Color(0.11, 0.11, 0.12))
+	for side: float in [104.0, 284.0]:
+		# The rails of the lift, with a light edge.
+		draw_rect(Rect2(ground.x + side - 4.0, roof, 8.0, ground.y - roof), Color(0.09, 0.09, 0.10))
+		draw_rect(Rect2(ground.x + side - 4.0, roof, 2.0, ground.y - roof), Color(0.42, 0.42, 0.43))
+	for side: float in [-5.0, 5.0]:
+		draw_line(Vector2(ground.x + 194.0 + side, roof), Vector2(ground.x + 194.0 + side, _place(at).y - high), Color(0.60, 0.60, 0.60), 2.5)
 	for number in floors:
-		var line := _place(number)
-		draw_line(line + Vector2(296, 0), line + Vector2(wide, 0), Color(0.6, 0.6, 0.6), 5.0)
 		if number < floors - 1 or _grown >= 1.0:
-			draw_rect(Rect2(line.x + wide - 50.0, line.y - 92.0, 44.0, 90.0), Color(0.24, 0.24, 0.24))
-			Shapes.disc(self, line + Vector2(wide - 42.0, -44.0), 4.0, Color(0.7, 0.7, 0.7))
-	draw_line(Vector2(ground.x + 84.0, roof), Vector2(ground.x + wide, roof), Color.WHITE, 10.0)
+			_draw_floor(_place(number), wide, high)
+	# The roof: a ledge with its shadow, and the wheel that turns the ropes.
+	draw_rect(Rect2(ground.x + 84.0, roof, wide - 84.0, 9.0), Color(0, 0, 0, 0.45))
+	_plane(Rect2(ground.x + 76.0, roof - 15.0, wide - 72.0, 17.0), Color(0.72, 0.72, 0.73), Color(0.42, 0.42, 0.43))
+	draw_rect(Rect2(ground.x + 76.0, roof - 16.0, wide - 72.0, 3.0), Color(0.86, 0.88, 0.92))
+	Shapes.sphere(self, Vector2(ground.x + 194.0, roof - 24.0), 15.0, Color(0.7, 0.7, 0.72))
+	draw_line(Vector2(ground.x + 194.0, roof - 24.0), Vector2(ground.x + 194.0, roof - 24.0) + Vector2.from_angle(at * 5.0) * 11.0, Color(0.1, 0.1, 0.1), 3.0)
 	_draw_numbers(high)
 	_draw_lift(high)
 	for number in floors:
@@ -400,11 +415,11 @@ func _draw() -> void:
 			var feet := _place(number) + Vector2(_hall() + guest.x, -3.0)
 			if guest.left < 4.0:
 				feet.x += sin(guest.left * 34.0) * 3.0
-			_person(feet, guest.goal, guest.hurry, Color.WHITE, smiles(guest))
+			_person(feet, guest.goal, guest.hurry, smiles(guest), guest.get("who", 1))
 			_draw_patience(feet, guest)
 	for one in _leaving:
 		var feet := _place(one.floor) + Vector2(_hall() + one.x, -3.0 - absf(sin(one.x * 0.06)) * 8.0)
-		_person(feet, -1 if not one.cross else one.goal, one.hurry, Color(0.62, 0.62, 0.62) if one.cross else Color.WHITE, one.smile)
+		_person(feet, -1 if not one.cross else one.goal, one.hurry, one.smile, one.get("who", 1))
 	for sign in _signs:
 		var long: bool = sign.text.length() > 4
 		var spot: Vector2 = _place(sign.floor) + Vector2(_hall() + 6.0, -high * 0.5 - (0.9 - sign.left) * 26.0)
@@ -413,10 +428,7 @@ func _draw() -> void:
 	for i in LIVES:
 		var spot := Vector2(ground.x + wide - 22.0 - i * 46.0, hud.area().position.y - 14.0)
 		if i < lives:
-			Shapes.disc(self, spot, 16.0, Color.WHITE)
-			for side: float in [-6.0, 6.0]:
-				Shapes.disc(self, spot + Vector2(side, -3), 2.6, Color.BLACK)
-			draw_line(spot + Vector2(-6, 6), spot + Vector2(6, 6), Color.BLACK, 3.0)
+			draw_texture_rect_region(Guests, Rect2(spot - Vector2(26, 26), Vector2(52, 52)), Rect2([0, 4, 5][i] * CELL + 52.0, 6, 96, 96))
 		else:
 			Shapes.ring(self, spot, 16.0, 0.2, Ui.DIM)
 	if show_cursor:
@@ -450,14 +462,22 @@ func _draw_numbers(high: float) -> void:
 func _draw_lift(high: float) -> void:
 	var foot := _place(at)
 	var box := Rect2(foot.x + 96.0, foot.y - high + 10.0, 196.0, high - 12.0)
+	var within := box.grow(-(12.0 if full else 7.0))
 	draw_rect(box, Ui.ACCENT)
-	draw_rect(box.grow(-(12.0 if full else 7.0)), Color.BLACK)
+	draw_rect(Rect2(box.position, Vector2(box.size.x, 2.5)), Ui.ACCENT.lightened(0.45))
+	# Panels of dark wood, a lamp under the ceiling and its light on the floor.
+	draw_polygon(_corners(within), PackedColorArray([Color(0.20, 0.17, 0.15), Color(0.20, 0.17, 0.15), Color(0.08, 0.07, 0.06), Color(0.08, 0.07, 0.06)]))
+	for i in range(1, 4):
+		var x := within.position.x + within.size.x * i / 4.0
+		draw_line(Vector2(x, within.position.y), Vector2(x, within.end.y), Color(0, 0, 0, 0.5), 2.0)
+	draw_polygon(PackedVector2Array([within.position + Vector2(64, 4), within.position + Vector2(within.size.x - 64.0, 4), within.end - Vector2(14, 0), Vector2(within.position.x + 14.0, within.end.y)]), PackedColorArray([Color(1.0, 0.85, 0.6, 0.30), Color(1.0, 0.85, 0.6, 0.30), Color(1.0, 0.85, 0.6, 0.0), Color(1.0, 0.85, 0.6, 0.0)]))
+	draw_rect(Rect2(within.get_center().x - 32.0, within.position.y, 64.0, 5.0), Color(1.0, 0.92, 0.75))
 	if open:
 		draw_rect(Rect2(box.end.x - 13.0, box.position.y + 22.0, 13.0, box.size.y - 32.0), Color.BLACK)
 	for i in ROOM:
 		var feet := Vector2(box.position.x + 38.0 + i * 60.0, box.end.y - 9.0)
 		if i < inside.size():
-			_person(feet, inside[i].goal, inside[i].hurry, Color.WHITE, smiles(inside[i]))
+			_person(feet, inside[i].goal, inside[i].hurry, smiles(inside[i]), inside[i].get("who", 1))
 		else:
 			Shapes.disc(self, feet - Vector2(0, 8), 5.0, Color(0.5, 0.5, 0.5))
 
@@ -465,26 +485,59 @@ func _draw_lift(high: float) -> void:
 ## A bar over the head runs out from both ends.
 func _draw_patience(feet: Vector2, guest: Dictionary) -> void:
 	var share: float = guest.left / guest.all
-	var spot := feet - Vector2(0, 124 if guest.hurry else 108)
+	var spot := feet - Vector2(0, 130 if guest.hurry else 119)
 	draw_line(spot - Vector2(25, 0), spot + Vector2(25, 0), Color(0.3, 0.3, 0.3), 8.0)
 	if guest.left > 4.0 or fmod(guest.left, 0.4) > 0.16:
 		draw_line(spot - Vector2(25 * share, 0), spot + Vector2(25 * share, 0), Color.WHITE, 8.0)
 
 
-## A guest: head, body with the number of the floor, a tall hat when in a hurry.
-func _person(feet: Vector2, goal: int, hurry: bool, color: Color, smile: bool) -> void:
-	Shapes.tile(self, feet - Vector2(0, 28), 54.0, 0.26, color)
-	Shapes.disc(self, feet - Vector2(0, 72), 20.0, Color.BLACK)
-	Shapes.disc(self, feet - Vector2(0, 74), 17.0, color)
+## A guest holds up the number of the floor, and wears a tall hat when in a hurry.
+func _person(feet: Vector2, goal: int, hurry: bool, smile: bool, who: int) -> void:
+	var ink := Color.WHITE if smile else Color(0.70, 0.70, 0.70)
+	Shapes.bar(self, Rect2(feet.x - 30.0, feet.y - 5.0, 60.0, 9.0), 4.5, Color(0, 0, 0, 0.5))
+	draw_texture_rect_region(Guests, Rect2(feet - Vector2(98, 181) * TALL, Vector2.ONE * CELL * TALL), Rect2(who * CELL, 0, CELL, CELL), ink)
 	if hurry:
-		draw_rect(Rect2(feet.x - 22.0, feet.y - 90.0, 44.0, 7.0), color)
-		draw_rect(Rect2(feet.x - 13.0, feet.y - 114.0, 26.0, 25.0), color)
-		draw_rect(Rect2(feet.x - 13.0, feet.y - 97.0, 26.0, 5.0), Color.BLACK)
+		var small := TALL * 0.80
+		draw_texture_rect_region(Guests, Rect2(feet + Vector2(0, -140) * TALL - Vector2(96, 112) * small, Vector2.ONE * CELL * small), Rect2(6 * CELL, 0, CELL, CELL), ink)
 	if goal >= 0:
-		draw_string(_font, feet + Vector2(-27, -14), str(goal + 1), HORIZONTAL_ALIGNMENT_CENTER, 54, 40, Color.BLACK)
-	for side: float in [-6.0, 6.0]:
-		draw_rect(Rect2(feet.x + side - 2.0, feet.y - 80.0, 4.0, 6.0), Color.BLACK)
-		if smile:
-			draw_line(feet + Vector2(side * 1.3, -71), feet + Vector2(0, -65), Color.BLACK, 3.0)
-	if not smile:
-		draw_line(feet + Vector2(-6, -67), feet + Vector2(6, -67), Color.BLACK, 3.0)
+		draw_string(_font, feet + Vector2(-26, -14), str(goal + 1), HORIZONTAL_ALIGNMENT_CENTER, 54, 38, Color.BLACK)
+
+
+## A hall: papered wall, a wooden rail, a door, a lamp, a carpet on the floor.
+func _draw_floor(line: Vector2, wide: float, high: float) -> void:
+	var wall := Rect2(line.x + 296.0, line.y - high, wide - 296.0, high)
+	_plane(wall, Color(0.25, 0.25, 0.26), Color(0.38, 0.38, 0.39))
+	for i in int(wall.size.x / 26.0):
+		draw_rect(Rect2(wall.position.x + 10.0 + i * 26.0, wall.position.y, 9.0, high - 44.0), Color(1, 1, 1, 0.035))
+	_plane(Rect2(wall.position.x, line.y - 42.0, wall.size.x, 42.0), Color(0.26, 0.24, 0.23), Color(0.15, 0.14, 0.13))
+	draw_rect(Rect2(wall.position.x, line.y - 45.0, wall.size.x, 4.0), Color(0.33, 0.32, 0.31))
+	draw_rect(Rect2(wall.position.x, wall.position.y, wall.size.x, 12.0), Color(0, 0, 0, 0.35))
+	# The lamp between the lift and the door, and its light on the wall.
+	var lamp := Vector2(wall.position.x + wall.size.x * 0.56, line.y - high * 0.74)
+	Shapes.puff(self, lamp, 62.0, Color(1.0, 0.82, 0.52, 0.16))
+	Shapes.sphere(self, lamp, 9.0, Color(1.25, 1.12, 0.86))
+	draw_rect(Rect2(lamp.x - 4.0, lamp.y + 7.0, 8.0, 5.0), Color(0.12, 0.12, 0.12))
+	# The door, its two panels and a knob.
+	var door := Rect2(line.x + wide - 56.0, line.y - 100.0, 50.0, 98.0)
+	draw_rect(door.grow(4.0), Color(0.10, 0.10, 0.10))
+	draw_polygon(_corners(door), PackedColorArray([Color(0.40, 0.38, 0.36), Color(0.27, 0.26, 0.25), Color(0.19, 0.18, 0.17), Color(0.30, 0.28, 0.27)]))
+	for part: Rect2 in [Rect2(8, 9, 34, 36), Rect2(8, 54, 34, 34)]:
+		part.position += door.position
+		draw_rect(part, Color(0, 0, 0, 0.35))
+		draw_rect(Rect2(part.position + Vector2(2, 3), part.size - Vector2(2, 3)), Color(0.30, 0.29, 0.28))
+	Shapes.sphere(self, door.position + Vector2(8, 50), 4.5, Color(0.95, 0.92, 0.85))
+	# The slab of the floor.
+	draw_rect(Rect2(line.x + 296.0, line.y - 2.0, wide - 296.0, 7.0), Color(0.62, 0.62, 0.63))
+	draw_rect(Rect2(line.x + 296.0, line.y + 3.0, wide - 296.0, 3.0), Color(0.14, 0.14, 0.14))
+
+
+func _corners(box: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
+
+
+## A piece of wall with the grain of plaster, from one tone at its top to another.
+func _plane(box: Rect2, top: Color, low: Color) -> void:
+	var at_wall := PackedVector2Array()
+	for corner in _corners(box):
+		at_wall.append(corner / 260.0)
+	draw_polygon(_corners(box), PackedColorArray([top, top, low, low]), at_wall, _wall)

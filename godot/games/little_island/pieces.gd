@@ -40,7 +40,7 @@ static func mesh(what: String) -> ArrayMesh:
 				# Two slopes that the sea cuts off: where it stands decides how
 				# wide the shallows and the foam are.
 				_prism(tool, Vector3(0, -0.5, 0), 1.55, 1.0, 0.32, 6, 0.3, PI / 6.0)
-				_prism(tool, Vector3(0, -0.4, 0), 1.3, 1.0, 0.26, 6, 0.95, PI / 6.0)
+				_prism(tool, Vector3(0, -0.4, 0), 1.3, 1.0, 0.26, 6, 0.62, PI / 6.0)
 			"sea":
 				_sea(tool)
 			"field":

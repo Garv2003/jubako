@@ -354,8 +354,42 @@ func push_over(game: Node3D) -> void:
 
 
 func see_three(game: Node3D) -> void:
-	_add(game, Place.ground(Vector2(60, 60), Color(0.14, 0.14, 0.14)), Vector3(0, -0.3, 0))
-	Place.dress(game, {"sun": Vector3(-46, -42, 0), "power": 0.55, "fill": 0.32, "grain": 0.9, "reach": 50.0})
+	_add(game, Place.ground(Vector2(80, 80), Color(0.20, 0.20, 0.20)), Vector3(0, -0.3, 0))
+	# The rest of the town sleeps round the plots, however many there are.
+	var paint := ShaderMaterial.new()
+	paint.shader = Place.CityLook
+	paint.set_shader_parameter("wall", Color(0.15, 0.15, 0.15))
+	paint.set_shader_parameter("window", Vector2(0.17, 0.2))
+	paint.set_shader_parameter("haze", 0.0)
+	paint.set_shader_parameter("lit", 0.3)
+	paint.set_shader_parameter("street", 0.06)
+	paint.set_shader_parameter("mist_top", 0.8)
+	var town := [0, null]
+	Place.each_frame(game, func() -> void:
+		if town[0] == game.side:
+			return
+		town[0] = game.side
+		if town[1]:
+			town[1].queue_free()
+		town[1] = Place.houses(_town_round(game.side / 2.0 + 1.5), paint)
+		_add(game, town[1]))
+	Place.dress(game, {"sun": Vector3(-46, -42, 0), "power": 0.72, "fill": 0.30, "grain": 0.9, "reach": 50.0})
+
+
+## Small houses in rows, none nearer to the middle than `free`.
+func _town_round(free: float) -> Array[Transform3D]:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 11
+	var all: Array[Transform3D] = []
+	for x in range(-9, 10):
+		for z in range(-9, 10):
+			var at := Vector3(x * 1.1, 0, z * 1.1)
+			var far := maxf(absf(at.x), absf(at.z)) - free
+			if far < 0.0 or dice.randf() < 0.10:
+				continue
+			var size := Vector3(dice.randf_range(0.66, 0.92), dice.randf_range(0.3, 0.6) + far * 0.10 * dice.randf(), dice.randf_range(0.66, 0.92))
+			all.append(Transform3D(Basis.from_scale(size), at + Vector3(0, size.y / 2.0 - 0.3, 0)))
+	return all
 
 
 func skipstone(game: Node3D) -> void:
@@ -552,9 +586,10 @@ func turntable(game: Node3D) -> void:
 
 
 func when_it_looks(game: Node3D) -> void:
-	_add(game, Place.field(Vector2(60, 60), Color(0.36, 0.36, 0.36)), Vector3(0, -0.45, 0))
+	_add(game, Place.field(Vector2(60, 60), Color(0.40, 0.40, 0.40)), Vector3(0, -0.45, 0))
 	_add(game, Place.forest(7.2, 13.0, 80, 0.9, 360.0, 0.25), Vector3(0, -0.45, 0))
-	Place.dress(game, {"sun": Vector3(-50, -40, 0), "power": 0.5, "fill": 0.30, "grain": 0.5, "reach": 60.0, "lift": 1.6})
+	Place.unseen(game.get_child(game._camera.get_index() + 1))  # the flat yard
+	Place.dress(game, {"sun": Vector3(-50, -40, 0), "power": 0.62, "fill": 0.30, "grain": 0.5, "reach": 60.0, "lift": 1.6})
 
 
 # ---- A place behind a flat game ----
@@ -647,7 +682,19 @@ func soft_landing(game: Node) -> void:
 
 
 func over_net(game: Node) -> void:
-	_behind(game, 0.62)
+	var camera := _behind(game, 0.62)
+	# The beach begins where the court is drawn.
+	var sand := Place.earth(Vector2(60, 24), Color(0.56, 0.56, 0.56), 1.1, 0.7)
+	_add(game, sand)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-32, -40, 0)
+	sun.light_energy = 0.55
+	game.add_child(sun)
+	Place.each_frame(game, func() -> void:
+		var at := Vector2(camera.get_viewport().get_visible_rect().size.x / 2.0, game.to_screen(Vector2(0, game.FLOOR - 26.0)).y)
+		var way := camera.project_ray_normal(at)
+		if way.y < -0.01:
+			sand.position = camera.position + way * ((camera.position.y + 0.2) / -way.y) + Vector3(0, 0, 12.0))
 	var moon := Vector3(0.12, 0.34, -1.0)
 	_add(game, Place.sky(Vector3.ZERO, 300.0, 0.8))  # a moon would look like the ball
 	_add(game, Place.mountains(150.0, 230.0, 34.0, 150.0, 0.2), Vector3(0, -2, 0))

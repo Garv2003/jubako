@@ -9,6 +9,7 @@ const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Sides := preload("res://shared/sides.gd")
 const Shapes := preload("res://shared/shapes.gd")
+const Netters := preload("res://games/over_net/netters.png")  # from tools/netters.gd
 
 const FIELD := Vector2(664, 980)
 const FLOOR := 890.0
@@ -16,6 +17,7 @@ const NET := 332.0
 const NET_TOP := 672.0
 const NET_HALF := 7.0
 const MAN := 62.0
+const TALL := 168.0  # side of the picture of a player
 const BALL := 35.0
 const FLOAT := 640.0  # pull on the ball
 const HEAVY := 2500.0  # and on the players
@@ -295,11 +297,18 @@ func _draw() -> void:
 	var base := hud.fit(FIELD).position
 	var by := _by()
 	draw_set_transform(base, 0.0, Vector2(by, by))
-	draw_rect(Rect2(-28, FLOOR, FIELD.x + 56, 8), Color.WHITE)
-	draw_rect(Rect2(NET - NET_HALF, NET_TOP, NET_HALF * 2.0, FLOOR - NET_TOP), Color.WHITE)
+	# Tapes in the sand, and the net seen from its side: a round post with a pad
+	# low down and the white tape on top.
+	draw_rect(Rect2(-28, FLOOR, FIELD.x + 56, 6), Color(0.9, 0.9, 0.9))
+	for x: float in [-4.0, FIELD.x + 4.0, NET]:
+		var from := 180.0 if x != NET else NET_TOP
+		var half := 4.0 if x != NET else NET_HALF
+		for k in 4:
+			draw_rect(Rect2(x - half + k * half * 0.5, from, half * 0.5, FLOOR - from), Color([0.50, 0.78, 0.46, 0.20][k] * Color(1, 1, 1), 1.0 if x == NET else 0.5))
+	draw_rect(Rect2(NET - 11.0, FLOOR - 96.0, 22.0, 96.0), Color(0.13, 0.13, 0.13))
+	draw_rect(Rect2(NET - 7.0, FLOOR - 96.0, 5.0, 96.0), Color(0.30, 0.30, 0.30))
+	draw_rect(Rect2(NET - 9.0, NET_TOP, 18.0, 26.0), Color.WHITE)
 	Shapes.disc(self, Vector2(NET, NET_TOP), NET_HALF + 3.0, Color.WHITE)
-	for x: float in [-4.0, FIELD.x + 4.0]:
-		draw_line(Vector2(x, 180), Vector2(x, FLOOR), Ui.DIM, 8.0)
 	_draw_score()
 	if rest <= 0.0 and hang <= 0.0:
 		# Where it will come down.
@@ -331,39 +340,28 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## A ball of a person with an eye on the ball. Accent on the left, white with a
-## black belt on the right.
+## A cat in the colour on the left, a bear in white on the right. Arms go up in
+## the air and when the ball is near.
 func _man(who: int) -> void:
 	var at := men[who]
 	var by := _by()
 	var flat := sin(_squash[who] * PI) * 0.13
-	draw_set_transform(hud.fit(FIELD).position + (at + Vector2(0, MAN * flat)) * by, 0.0, Vector2(by * (1.0 + flat), by * (1.0 - flat)))
-	var ink := Ui.ACCENT if who == 0 else Color.WHITE
-	var ahead := 1.0 if who == 0 else -1.0
-	# Shoes, that stay on the ground a little longer than the body.
-	for foot: float in [-0.42, 0.42]:
-		Shapes.bar(self, Rect2(foot * MAN - 15.0 + ahead * 5.0, MAN - 11.0, 32.0, 17.0), 8.0, Color.BLACK)
-		Shapes.bar(self, Rect2(foot * MAN - 12.0 + ahead * 5.0, MAN - 8.0, 26.0, 11.0), 5.0, ink.darkened(0.45))
-	Shapes.disc(self, Vector2.ZERO, MAN + 4.0, Color.BLACK)
-	Shapes.sphere(self, Vector2.ZERO, MAN, ink)
-	# A band round the head, and a black belt on the right one.
-	draw_arc(Vector2(0, MAN * 0.62), MAN * 1.32, -PI / 2.0 - 0.60, -PI / 2.0 + 0.60, 14, Color(0.95, 0.95, 0.95) if who == 0 else Color(0.12, 0.12, 0.12), 9.0)
-	if who == 1:
-		draw_arc(Vector2(0, -MAN * 0.9), MAN * 1.32, PI / 2.0 - 0.66, PI / 2.0 + 0.66, 14, Color(0.07, 0.07, 0.07), 10.0)
-	var eye := Vector2(18.0 * ahead, -10)
-	var gaze := (ball - at).normalized()
-	for far: float in [-1.0, 1.0]:
-		var spot := eye + Vector2(far * 13.0, 0)
-		Shapes.disc(self, spot, 14.5, Color(0.05, 0.05, 0.05))
-		Shapes.sphere(self, spot, 12.5, Color.WHITE)
-		Shapes.disc(self, spot + gaze * 5.5, 6.5, Color(0.03, 0.03, 0.03))
-		Shapes.disc(self, spot + gaze * 5.5 + Vector2(-2.2, -2.4), 2.0, Color.WHITE)
-	# Glad while the ball is far up, and open-mouthed when it comes near.
-	var mouth := eye + Vector2(0, 25)
-	if at.distance_to(ball) < MAN * 3.2:
-		Shapes.disc(self, mouth, 7.5, Color(0.05, 0.05, 0.05))
-	else:
-		draw_arc(mouth - Vector2(0, 5), 9.0, 0.35, PI - 0.35, 8, Color(0.05, 0.05, 0.05), 4.0)
+	var up := at.y < FLOOR - MAN - 4.0 or at.distance_to(ball) < MAN * 2.6
+	draw_set_transform(base_of(Vector2(at.x, FLOOR)), 0.0, Vector2(by, by * 0.24))
+	var high := clampf((FLOOR - MAN - at.y) / 300.0, 0.0, 1.0)
+	Shapes.shadow(self, Vector2(0, 6), 62.0 - 26.0 * high, 0.5 - 0.3 * high)
+	# It squeezes down onto its feet.
+	draw_set_transform(base_of(at + Vector2(0, MAN)), clampf(speed[who].x / RUN, -1.0, 1.0) * 0.07, Vector2(by * (1.0 + flat), by * (1.0 - flat)))
+	var box := Rect2(-TALL / 2.0, 3.0 - TALL, TALL, TALL)
+	var cell := Rect2((who * 2 + (1 if up else 0)) * 256.0, 0, 256, 256)
+	draw_texture_rect_region(Netters, box, cell)
+	if who == 0:
+		cell.position.y = 256.0
+		draw_texture_rect_region(Netters, box, cell, Ui.ACCENT)
+
+
+func base_of(at: Vector2) -> Vector2:
+	return hud.fit(FIELD).position + at * _by()
 
 
 func _draw_score() -> void:

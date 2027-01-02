@@ -67,9 +67,8 @@ var _view := Rect2()
 var _mice: Array[Node3D] = []
 var _head := Node3D.new()
 var _eyes: Array[Node3D] = []
-var _ears: Array[Node3D] = []
 var _pool: MeshInstance3D
-var _rim: MeshInstance3D
+var _rim := Node3D.new()
 var _over := Control.new()
 
 
@@ -306,11 +305,17 @@ func _build() -> void:
 	yard.position.y = -0.3
 	add_child(yard)
 	# What the owl sees when it looks, with a white edge.
-	_rim = Ui.block(Vector3(YARD.x, 0.04, YARD.y), Ui.paint(Color.WHITE))
+	for side_ in 4:
+		var long := side_ % 2 == 0
+		var bar := Ui.block(Vector3(YARD.x if long else 0.1, 0.04, 0.1 if long else YARD.y), Ui.paint(Color.WHITE))
+		bar.position = [Vector3(0, 0, -YARD.y / 2), Vector3(YARD.x / 2, 0, 0), Vector3(0, 0, YARD.y / 2), Vector3(-YARD.x / 2, 0, 0)][side_]
+		_rim.add_child(bar)
 	_rim.position.y = -0.2
 	add_child(_rim)
-	_pool = Ui.block(Vector3(YARD.x - 0.3, 0.04, YARD.y - 0.3), Ui.paint(Color(0.3, 0.3, 0.3)))
-	_pool.position.y = -0.14
+	var beam := Ui.paint(Color(1, 1, 1, 0.16))
+	beam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_pool = Ui.block(Vector3(YARD.x, 0.04, YARD.y), beam)
+	_pool.position.y = -0.22
 	add_child(_pool)
 	# Ten stones on every way.
 	var stones := MultiMesh.new()
@@ -325,7 +330,7 @@ func _build() -> void:
 			stones.set_instance_transform(seat * 12 + i, Transform3D(Basis.from_scale(Vector3(size, 1, size)), spot(seat, (i - 2) * STONE) + Vector3(0, -0.06, 0)))
 	var laid := MultiMeshInstance3D.new()
 	laid.multimesh = stones
-	laid.material_override = Ui.paint(Color(0.5, 0.5, 0.5))
+	laid.material_override = Ui.lit(Color(0.62, 0.62, 0.62))
 	add_child(laid)
 	_build_lamp()
 	_build_owl()
@@ -356,64 +361,53 @@ func _build_lamp() -> void:
 
 ## Its face is turned up, so it looks the same from every side of the table.
 func _build_owl() -> void:
-	var down := Ui.lit(Color(0.62, 0.62, 0.62))
-	var body := Ui.ball(0.8, down)
-	body.scale = Vector3(1, 0.9, 1)
-	body.position.y = 1.65
+	var body := _sculpted("body", 0.10)
+	body.scale = Vector3.ONE * 2.7
+	body.position.y = 1.75
 	add_child(body)
 	_head.position.y = 2.35
 	_head.rotation_degrees.x = 90.0 - TILT
 	add_child(_head)
-	var skull := Ui.ball(0.95, down)
-	skull.scale = Vector3(1, 0.62, 0.9)
+	var skull := _sculpted("owl", 0.16)
+	skull.basis = Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, PI / 2.0) * Basis.from_scale(Vector3.ONE * 2.75)
 	_head.add_child(skull)
-	var pale := Ui.paint(Color.WHITE)
-	var dark := Ui.paint(Color.BLACK)
+	var white := Ui.lit(Color(0.96, 0.96, 0.96))
+	var black := Ui.lit(Color(0.02, 0.02, 0.02))
 	for x: float in [-1.0, 1.0]:
-		var face := _round(0.44, 0.44, 0.05, Ui.paint(Color(0.32, 0.32, 0.32)), 24)
-		face.position = Vector3(x * 0.42, 0.56, 0)
-		_head.add_child(face)
 		var eye := Node3D.new()
-		eye.position = Vector3(x * 0.42, 0.62, 0)
-		var white := _round(0.37, 0.37, 0.04, pale, 24)
-		eye.add_child(white)
-		var pupil := _round(0.17, 0.17, 0.04, dark, 20)
-		pupil.position.y = 0.05
+		eye.position = Vector3(x * 0.37, 0.70, -0.08)
+		var ball := Ui.ball(0.28, white)
+		ball.scale = Vector3(1, 0.5, 1)
+		eye.add_child(ball)
+		var pupil := Ui.ball(0.155, black)
+		pupil.scale = Vector3(1, 0.4, 1)
+		pupil.position.y = 0.115
 		eye.add_child(pupil)
+		var spark := Ui.ball(0.045, Ui.paint(Color.WHITE))
+		spark.position = Vector3(-0.06, 0.175, -0.06)
+		eye.add_child(spark)
 		_head.add_child(eye)
 		_eyes.append(eye)
-		var ear := _round(0.0, 0.24, 0.6, down, 8)
-		ear.position = Vector3(x * 0.66, 0.05, -0.75)
-		ear.rotation_degrees = Vector3(-90, 0, 0)
-		var pivot := Node3D.new()
-		pivot.add_child(ear)
-		_head.add_child(pivot)
-		_ears.append(pivot)
-	var beak := _round(0.0, 0.13, 0.3, pale, 4)
-	beak.position = Vector3(0, 0.62, 0.3)
-	beak.rotation_degrees.x = 90
-	_head.add_child(beak)
 
 
+## A mesh from tools/yard.gd.
+func _sculpted(what: String, edge: float) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = load("res://games/when_it_looks/%s.res" % what)
+	var look := ShaderMaterial.new()
+	look.shader = preload("res://shared/people/person.gdshader")
+	look.set_shader_parameter("edge", edge)
+	node.material_override = look
+	return node
+
+
+## The animal of the seat, on all fours.
 func _make_mouse(seat: int) -> Node3D:
 	var mouse := Node3D.new()
-	var fur := Ui.lit(Color(1, 1, 1))
-	var grey := Ui.lit(Color(0.6, 0.6, 0.6))
-	var body := Ui.ball(0.42, fur)
-	body.scale = Vector3(0.95, 0.8, 1.25)
-	body.position.y = 0.3
+	var body := _sculpted("creeper%d" % seat, 0.22)
+	body.position = Vector3(0, 0.52, -0.30)
+	body.scale = Vector3.ONE * 1.5
 	mouse.add_child(body)
-	for x: float in [-1.0, 1.0]:
-		var ear := Ui.ball(0.2, grey)
-		ear.scale = Vector3(1, 1, 0.5)
-		ear.position = Vector3(x * 0.27, 0.62, -0.36)
-		mouse.add_child(ear)
-	var nose := Ui.ball(0.08, Ui.paint(Color.BLACK))
-	nose.position = Vector3(0, 0.36, -0.55)
-	mouse.add_child(nose)
-	var tail := Ui.block(Vector3(0.07, 0.07, 0.62), grey)
-	tail.position = Vector3(0, 0.12, 0.78)
-	mouse.add_child(tail)
 	mouse.position = spot(seat, 0.0)
 	mouse.rotation.y = atan2(side(seat).x, side(seat).z)
 	add_child(mouse)
@@ -467,12 +461,10 @@ func _move_owl() -> void:
 	var left := 0.1
 	var right := 0.1
 	var roll := sin(_time * 1.3) * 0.05
-	var ears := 0.0
 	var wide := 0.0
 	if owl == STIR and phase == CREEP:
 		left = 0.45
 		roll = sin(owl_clock * 24.0) * 0.16
-		ears = sin(owl_clock * 30.0) * 0.35
 	elif owl == LOOK or phase == WON:
 		var open := clampf((owl_clock if owl == LOOK and phase == CREEP else clock) / BLINK, 0.0, 1.0)
 		left = lerpf(0.45, 1.0, open)
@@ -482,8 +474,6 @@ func _move_owl() -> void:
 	_eyes[0].scale = Vector3(1, 1, left)
 	_eyes[1].scale = Vector3(1, 1, right)
 	_head.rotation.y = roll
-	_ears[0].rotation.y = ears
-	_ears[1].rotation.y = -ears
 	_pool.visible = wide > 0.0
 	_rim.visible = wide > 0.0
 	if wide > 0.0:
@@ -518,9 +508,10 @@ func _draw_over() -> void:
 	if phase == LOBBY:
 		return
 	for seat in Seats.COUNT:
-		var here := _flat(_mice[seat].position + Vector3(0, 0.6, 0) + side(seat) * 0.12)
-		Shapes.disc(_over, here, 25.0, Color.BLACK)
-		Seats.mark(_over, seat, here, 16.0)
+		# The sign of the seat rides behind it.
+		var here := _flat(_mice[seat].position + Vector3(0, 0.3, 0) + side(seat) * 1.45)
+		Shapes.disc(_over, here, 17.0, Color.BLACK)
+		Seats.symbol(_over, seat, here, 10.0, Color.WHITE)
 	if phase == READY:
 		var twice := Table.both(seats)
 		Table.say(_over, twice, seats.field().get_center(), Vector2(0, 236), "Round %d" % round_number, 52, Color.WHITE)

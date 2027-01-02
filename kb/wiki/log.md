@@ -76,3 +76,6 @@ Seen by every game with seats or marks; a frozen lake in four games, a wooden ro
 
 ## [2027-01-02] decision | The app is a night too
 New home, lists, Party night, Play together and pop-ups. See [[decisions/0013-home-under-the-night-sky]].
+
+## [2027-01-02] change | Four weak old games
+Over the Net: a sculpted cat and bear on a beach (`tools/netters.gd`). When It Looks: a feathered owl and the four players on all fours (`tools/yard.gd`). See Three: houses with ledges and lit windows in a sleeping town. Little Island: turf, sand and rock (`isle.gdshader`). Trap: a lower camera in See Three hides plots from the finger, so it stays at 68 degrees.

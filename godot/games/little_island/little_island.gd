@@ -67,7 +67,7 @@ var _pitch := PITCH
 var _was_happy := 0
 var _mark := MeshInstance3D.new()
 var _ghost := MeshInstance3D.new()  # the tile, shown where it may go
-var _paint := Pieces.paint()
+var _paint := _turf()
 var _bright := Pieces.paint()
 var _yaw := 0.0
 var _aim := 0.0
@@ -138,6 +138,14 @@ func _ready() -> void:
 	restart()
 	refresh()
 	Scenes.set_up(self)
+
+
+static func _turf() -> ShaderMaterial:
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://games/little_island/isle.gdshader")
+	paint.set_shader_parameter("grass", preload("res://shared/stage/grass.png"))
+	paint.set_shader_parameter("soil", preload("res://shared/stage/soil.png"))
+	return paint
 
 
 func _add(to: Node3D, what: String, material: Material) -> MeshInstance3D:

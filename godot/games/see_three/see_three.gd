@@ -52,10 +52,11 @@ var _ground := MeshInstance3D.new()
 var _plots: Array[MeshInstance3D] = []
 var _blocks: Array[MeshInstance3D] = []
 var _rise := PackedFloat32Array()
-var _white := Ui.lit(Color(0.95, 0.95, 0.95))
-var _grey := Ui.lit(Color(0.55, 0.55, 0.55))
+var _white := Ui.lit(Color(0.50, 0.50, 0.50))
+var _grey := Ui.lit(Color(0.17, 0.17, 0.17))
 var _glow := Ui.lit(Color.WHITE)
-var _dark := Ui.paint(Color(0.1, 0.1, 0.1))
+var _dark := Ui.paint(Color(0.05, 0.05, 0.06))
+var _awake := Ui.paint(Color(0.92, 0.86, 0.72))  # a window where somebody is up
 var _lamp := Ui.paint(Color.WHITE)
 var _yaw := 0.0  # quarter turns, as seen
 var _pitch := HIGH
@@ -266,9 +267,12 @@ func _paint() -> void:
 			block.mesh = tower_mesh(towers[i], _floor())
 			block.set_surface_override_material(0, _glow if shining.has(i) else _grey if stands[i] else _white)
 			block.set_surface_override_material(1, _lamp if won else _dark)
+			block.set_surface_override_material(2, _lamp if won else _awake)
 
 
-## A block with two windows on every floor and side, made once for each height.
+## A house in town, made once for each height: three windows on every floor and
+## side, a few of them lit, a ledge over each floor, and a wall round the roof
+## with a hatch and a chimney in the corners.
 static func tower_mesh(tall: int, storey: float) -> ArrayMesh:
 	var key := [tall, storey]
 	if _meshes.has(key):
@@ -276,23 +280,37 @@ static func tower_mesh(tall: int, storey: float) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	var half := TOWER / 2.0
 	var high := tall * storey
-	var walls := SurfaceTool.new()
-	walls.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var panes := SurfaceTool.new()
-	panes.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var parts: Array[SurfaceTool] = []
+	for i in 3:
+		parts.append(SurfaceTool.new())
+		parts[i].begin(Mesh.PRIMITIVE_TRIANGLES)
+	var walls := parts[0]
+	var inner := half - 0.055
+	var deep := 0.06  # the roof lies this much below its edge
 	for turn in 4:
 		var out := Vector3.BACK.rotated(Vector3.UP, turn * PI / 2.0)
 		var on := Vector3.RIGHT.rotated(Vector3.UP, turn * PI / 2.0)
 		_quad(walls, out * half - on * half, on * TOWER, Vector3.UP * high, out)
 		for y in tall:
-			for x: float in [-0.19, 0.19]:
-				_quad(panes, out * (half + 0.004) + on * (x - 0.085) + Vector3.UP * (y + 0.28) * storey, on * 0.17, Vector3.UP * storey * 0.5, out)
-		# A dark rim, so that a tower stands out from one behind it.
-		_quad(panes, out * (half + 0.004) - on * half + Vector3.UP * (high - 0.035), on * TOWER, Vector3.UP * 0.035, out)
-		_quad(panes, Vector3.UP * (high + 0.004) + out * half - on * half, on * TOWER, -out * 0.03, Vector3.UP)
-	_quad(walls, Vector3(-half, high, half), Vector3.RIGHT * TOWER, Vector3.FORWARD * TOWER, Vector3.UP)
-	walls.commit(mesh)
-	panes.commit(mesh)
+			for x in 3:
+				var lit := (turn * 7 + y * 5 + x * 3 + tall * 2) % 5 == 0
+				_quad(parts[2 if lit else 1], out * (half + 0.004) + on * ((x - 1) * 0.225 - 0.062) + Vector3.UP * (y + 0.26) * storey, on * 0.124, Vector3.UP * storey * 0.46, out)
+			var ledge := half + 0.022
+			var up := Vector3.UP * ((y + 1) * storey - 0.03)
+			_quad(walls, out * ledge - on * ledge + up, on * ledge * 2.0, Vector3.UP * 0.03, out)
+			_quad(walls, out * ledge - on * ledge + up + Vector3.UP * 0.03, on * ledge * 2.0, -out * 0.03, Vector3.UP)
+		# The wall round the roof: its top, and its side to the inside.
+		_quad(walls, out * half - on * half + Vector3.UP * high, on * TOWER, -out * 0.055, Vector3.UP)
+		_quad(walls, out * inner + on * inner + Vector3.UP * (high - deep), -on * inner * 2.0, Vector3.UP * deep, -out)
+	_quad(walls, Vector3(-inner, high - deep, inner), Vector3.RIGHT * inner * 2.0, Vector3.FORWARD * inner * 2.0, Vector3.UP)
+	for thing: Array in [[Vector3(0.235, 0, -0.235), 0.085, 0.10], [Vector3(-0.245, 0, -0.245), 0.055, 0.16]]:
+		for turn in 4:
+			var out := Vector3.BACK.rotated(Vector3.UP, turn * PI / 2.0)
+			var on := Vector3.RIGHT.rotated(Vector3.UP, turn * PI / 2.0)
+			_quad(walls, thing[0] + out * thing[1] - on * thing[1] + Vector3.UP * (high - deep), on * thing[1] * 2.0, Vector3.UP * thing[2], out)
+		_quad(walls, thing[0] + Vector3(-thing[1], high - deep + thing[2], thing[1]), Vector3.RIGHT * thing[1] * 2.0, Vector3.FORWARD * thing[1] * 2.0, Vector3.UP)
+	for part in parts:
+		part.commit(mesh)
 	_meshes[key] = mesh
 	return mesh
 
@@ -649,7 +667,7 @@ func _draw_roof(square: int) -> void:
 		Kit.four(_over, at + Vector2(0, -reach), at + Vector2(reach, 0), at + Vector2(0, reach), at + Vector2(-reach, 0), Color.BLACK)
 		Kit.write(_over, at, str(towers[square]), points, Color.WHITE)
 	else:
-		Kit.write(_over, at, str(towers[square]), points, Color.BLACK)
+		Kit.write(_over, at + Vector2(0, _pixels * 0.04), str(towers[square]), points, Color.WHITE if stands[square] else Color.BLACK)
 
 
 ## A key for every height, with its number and a small tower.

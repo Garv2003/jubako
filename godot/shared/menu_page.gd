@@ -4,11 +4,13 @@ extends CanvasLayer
 
 const Ui := preload("res://shared/ui.gd")
 const Sfx := preload("res://shared/sfx.gd")
+const HomeSky := preload("res://shared/home_sky.gd")
 const Settings := preload("res://shared/settings.gd")
 
 const WIDE := 672.0
 const GAP := 14
 
+var _sky := HomeSky.new()
 var _scroll := ScrollContainer.new()
 var _list := VBoxContainer.new()
 var _sfx := Sfx.new()
@@ -18,6 +20,9 @@ func _make(tint: Color) -> void:
 	Settings.load_once()
 	Ui.ACCENT = tint
 	add_child(_sfx)
+	_sky.modulate = Color.WHITE.lerp(tint, 0.45) * Color(0.62, 0.62, 0.62)
+	add_child(_sky)
+	_scroll.get_v_scroll_bar().value_changed.connect(_sky.place)
 	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -38,6 +43,7 @@ func _fit() -> void:
 	var inset := Ui.insets(get_viewport())
 	_scroll.offset_top = inset.position.y
 	_scroll.offset_bottom = -inset.size.y
+	_sky.place(_scroll.scroll_vertical)
 
 
 func _clear() -> void:

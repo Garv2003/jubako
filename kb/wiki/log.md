@@ -73,3 +73,6 @@ Cat, dog, rabbit, pig, bear, owl, frog and duck, calm and found out, for One Is 
 
 ## [2027-01-02] decision | Players are animals, on lit stones, on ice
 Seen by every game with seats or marks; a frozen lake in four games, a wooden rowing boat, and a carved chess set on marble. See [[decisions/0012-players-are-animals]].
+
+## [2027-01-02] decision | The app is a night too
+New home, lists, Party night, Play together and pop-ups. See [[decisions/0013-home-under-the-night-sky]].

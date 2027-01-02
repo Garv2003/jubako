@@ -52,6 +52,7 @@ Every game: what it is, who can play, what it uses. Made from the code.
 - [[decisions/0010-play-together]] — phones on one Wi-Fi or hotspot play the same game at once
 - [[decisions/0011-sky-in-its-own-colours]] — blue night, coloured stars and true northern lights; all else keeps one colour
 - [[decisions/0012-players-are-animals]] — each player is a sculpted animal on a lit stone; the old sign is its badge
+- [[decisions/0013-home-under-the-night-sky]] — home, lists and pop-ups: dark slabs under the sky of the games
 
 ## Runbooks
 - [[runbooks/run-and-check]] — play it and run the checks

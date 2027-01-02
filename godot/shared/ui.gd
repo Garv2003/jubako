@@ -32,8 +32,8 @@ static func button(text: String, kind := Kind.PLAIN) -> Button:
 	return node
 
 
-static func style(node: Button, kind: Kind) -> void:
-	var fill: Color = [Color(0.95, 0.95, 0.95), ACCENT, Color(0.13, 0.13, 0.13), Color.BLACK, Color.TRANSPARENT][kind]
+static func style(node: Button, kind: Kind, tint := ACCENT) -> void:
+	var fill: Color = [Color(0.95, 0.95, 0.95), tint, Color(0.13, 0.13, 0.13), Color.BLACK, Color.TRANSPARENT][kind]
 	for state in ["normal", "hover", "pressed"]:
 		node.add_theme_stylebox_override(state, key(fill.lightened(0.07) if state == "hover" and kind != Kind.INK else fill, kind, state == "pressed"))
 	var focus := box(Color.TRANSPARENT, [Color.WHITE, Color.WHITE, ACCENT, Color.BLACK, Color.BLACK][kind], 6, 38)
@@ -44,6 +44,17 @@ static func style(node: Button, kind: Kind) -> void:
 	for state in ["font_color", "font_hover_color", "font_focus_color", "font_hover_pressed_color"]:
 		node.add_theme_color_override(state, ink)
 	node.add_theme_color_override("font_pressed_color", ink)
+
+
+## A dark slab with a thin edge of light: cards, trays and pop-ups. Under it lies
+## a soft shadow when `lifted`.
+static func slab(radius := 30, tone := 0.105, lifted := false) -> StyleBoxFlat:
+	var look := box(Color(tone, tone * 1.01, tone * 1.06), Color(tone + 0.13, tone + 0.135, tone + 0.15), 2, radius)
+	if lifted:
+		look.shadow_color = Color(0, 0, 0, 0.55)
+		look.shadow_size = 26
+		look.shadow_offset = Vector2(0, 14)
+	return look
 
 
 ## A button like a soft key: a thick lower edge that goes away when it is pressed.

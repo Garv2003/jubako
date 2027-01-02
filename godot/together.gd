@@ -53,7 +53,7 @@ class Line extends Control:
 
 	func _draw() -> void:
 		var font := get_theme_default_font()
-		var back := TINT if bright else Color(0.15, 0.15, 0.15)
+		var back := TINT if bright else Color(0.105, 0.106, 0.111)
 		var ink := Color.BLACK if bright else Color(1, 1, 1, 0.45 if faint else 1.0)
 		draw_style_box(Ui.box(back, back, 0, 22), Rect2(Vector2.ZERO, size))
 		Marks.draw(self, mark, Vector2(48, size.y / 2.0), 21.0, ink, back)
@@ -404,7 +404,7 @@ func _state(one: Dictionary) -> String:
 func _card() -> void:
 	var entry := Registry.entry(_next_game)
 	var tray := PanelContainer.new()
-	var look := Ui.box(Registry.GROUPS[entry[2]][0], Color.BLACK, 0, 30)
+	var look := Ui.slab(30)
 	look.set_content_margin_all(18)
 	tray.add_theme_stylebox_override("panel", look)
 	_list.add_child(tray)
@@ -419,7 +419,7 @@ func _card() -> void:
 	for line in [["Next game", 28], [entry[1], 50]]:
 		var node := Ui.label(line[0], line[1])
 		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		node.add_theme_color_override("font_color", Color.BLACK)
+		node.add_theme_color_override("font_color", Color.WHITE if line[1] > 40 else Color(1, 1, 1, 0.75))
 		words.add_child(node)
 
 
@@ -445,7 +445,7 @@ func _show_choose() -> void:
 		var tint: Color = Registry.GROUPS[entry[2]][0]
 		var card := Ui.button("")
 		for state in ["normal", "hover", "pressed"]:
-			card.add_theme_stylebox_override(state, Ui.box(tint.darkened(0.12) if state == "pressed" else tint, tint, 0, 22))
+			card.add_theme_stylebox_override(state, Ui.slab(22, {"normal": 0.105, "hover": 0.14, "pressed": 0.075}[state]))
 		card.custom_minimum_size = Vector2((WIDE - GAP * 2) / 3.0, 252)
 		card.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.accessibility_name = entry[1]
@@ -455,7 +455,7 @@ func _show_choose() -> void:
 		picture.position = Vector2((card.custom_minimum_size.x - 186) / 2.0, 12)
 		card.add_child(picture)
 		var label := Ui.label(entry[1], 26)
-		label.add_theme_color_override("font_color", Color.BLACK)
+		label.add_theme_color_override("font_color", tint)
 		label.position = Vector2(0, 204)
 		label.size = Vector2(card.custom_minimum_size.x, 40)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -1,5 +1,6 @@
 extends ColorRect
-## A pop-up: a solid tray that slides up over the dimmed screen. Used for pause,
+## A pop-up: a dark tray that slides up over the dimmed screen, its main button
+## in the colour of the game. Used for pause,
 ## results and settings, so they all look and work alike.
 
 const Ui := preload("res://shared/ui.gd")
@@ -17,6 +18,7 @@ const FACE := 168.0  # the box that looks over the edge
 signal dismissed  ## a tap beside the tray, for those who want to close it
 
 var first: Button  # what Enter or a gamepad presses
+var _tint := Color.WHITE
 
 var _tray := PanelContainer.new()
 var _list := VBoxContainer.new()
@@ -29,13 +31,14 @@ static var hurry := false
 ## Call once, after adding this to the tree. `wait` seconds pass before it shows,
 ## to let the end of a game sink in.
 func open(tint: Color, headline: String, wait := 0.0) -> void:
-	color = Color(0, 0, 0, 0.6)
+	color = Color(0, 0, 0, 0.66)
 	accessibility_name = headline
 	get_viewport().gui_focus_changed.connect(_keep_focus)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var view := get_viewport_rect().size
 	var inset := Ui.insets(get_viewport())
-	var look := Ui.box(tint, Color.BLACK, 0, 36)
+	_tint = tint
+	var look := Ui.slab(36, 0.10, true)
 	look.set_content_margin_all(32)
 	look.content_margin_top = 24
 	_tray.add_theme_stylebox_override("panel", look)
@@ -114,25 +117,32 @@ func _put(y: float) -> void:
 
 func text(words: String, size: int, alpha := 1.0) -> Label:
 	var node := Ui.label(words, size)
-	node.add_theme_color_override("font_color", Color(0, 0, 0, alpha))
+	node.add_theme_color_override("font_color", Color(1, 1, 1, alpha))
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_list.add_child(node)
 	return node
 
 
-## A line of buttons sharing the width. Each choice is [text, what to call].
+## A line of buttons sharing the width. Each choice is [text, what to call]. DARK
+## is the one to press next, INK the rest.
 func buttons(choices: Array, kind := Ui.Kind.INK) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	_list.add_child(row)
 	for choice in choices:
-		var button := Ui.button(choice[0], kind)
+		var button := Ui.button(choice[0])
+		_paint(button, kind == Ui.Kind.DARK)
 		button.custom_minimum_size.x = 0
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(choice[1])
 		row.add_child(button)
 		if first == null:
 			first = button
+
+
+func _paint(button: Button, main: bool) -> void:
+	Ui.style(button, Ui.Kind.ACCENT if main else Ui.Kind.OUTLINE, _tint)
+	button.add_theme_color_override("font_pressed_color", Color.BLACK if main else Color.WHITE)
 
 
 ## One choice out of a few, side by side. `changed` gets the number of the new one.
@@ -142,7 +152,8 @@ func choice(names: Array, chosen: int, changed: Callable) -> void:
 	_list.add_child(row)
 	var all: Array[Button] = []
 	for i in names.size():
-		var button := Ui.button(names[i], Ui.Kind.DARK if i == chosen else Ui.Kind.INK)
+		var button := Ui.button(names[i])
+		_paint(button, i == chosen)
 		button.custom_minimum_size = Vector2(0, Ui.TOUCH)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 32)
@@ -153,7 +164,7 @@ func choice(names: Array, chosen: int, changed: Callable) -> void:
 			first = button
 		button.pressed.connect(func() -> void:
 			for other in all:
-				Ui.style(other, Ui.Kind.DARK if other == button else Ui.Kind.INK)
+				_paint(other, other == button)
 				other.accessibility_name = other.text + (", chosen" if other == button else "")
 			changed.call(i))
 
@@ -173,7 +184,7 @@ func switches(names: Array, across: int, changed: Callable) -> void:
 	_list.add_child(grid)
 	var values: GDScript = Settings
 	for item in names:
-		var row := Switch.new(item[1], values.get(item[0]))
+		var row := Switch.new(item[1], values.get(item[0]), _tint)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.pressed.connect(func() -> void:
 			values.set(item[0], not values.get(item[0]))

@@ -244,10 +244,10 @@ func _paint_cells() -> void:
 		var on := who in bright
 		Ui.style(_cells[who], Ui.Kind.ACCENT if on else Ui.Kind.OUTLINE)
 		if step != Step.WHO_WON and not on:
-			_cells[who].add_theme_stylebox_override("normal", Ui.box(Color(0.15, 0.15, 0.15), Color.BLACK, 0, 24))
+			_cells[who].add_theme_stylebox_override("normal", Ui.slab(24))
 		var cell: Cell = _cells[who].get_child(0)
 		cell.ink = Color.BLACK if on else Color.WHITE
-		cell.back = _tint if on else Color.BLACK if step == Step.WHO_WON else Color(0.15, 0.15, 0.15)
+		cell.back = _tint if on else Color.BLACK if step == Step.WHO_WON else Color(0.105, 0.106, 0.111)
 		cell.queue_redraw()
 		var words := "Player %d, %s" % [who + 1, Night.NAMES[who]]
 		if cell.wins >= 0:
@@ -260,7 +260,7 @@ func _paint_cells() -> void:
 func _show_start() -> void:
 	_say("Several games in a row. Each win counts, and the most wins take the night.")
 	_people(_count, false)
-	_say("%d people. Remember your mark!" % _count, 36, 1.0)
+	_say("%d people. Remember your animal!" % _count, 36, 1.0)
 	_row([_button("-", change.bind(-1), Ui.Kind.OUTLINE), _button("+", change.bind(1), Ui.Kind.OUTLINE)])
 	var names := ["Fewer people", "More people"]
 	for i in 2:
@@ -300,7 +300,7 @@ func _show_next() -> void:
 func _card() -> void:
 	var entry := Registry.entry(Night.game)
 	var tray := PanelContainer.new()
-	var look := Ui.box(Registry.GROUPS[entry[2]][0], Color.BLACK, 0, 30)
+	var look := Ui.slab(30)
 	look.set_content_margin_all(20)
 	tray.add_theme_stylebox_override("panel", look)
 	_list.add_child(tray)
@@ -320,7 +320,7 @@ func _card() -> void:
 	for line in [["Next game", 30], [entry[1], 52], ["About ten minutes" if Registry.length(entry) == 1 else "A few minutes", 30]]:
 		var node := Ui.label(line[0], line[1])
 		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		node.add_theme_color_override("font_color", Color.BLACK)
+		node.add_theme_color_override("font_color", Color.WHITE if line[1] > 40 else Color(1, 1, 1, 0.75))
 		words.add_child(node)
 
 
@@ -330,7 +330,7 @@ func _seats() -> String:
 	if kind == "Party":
 		return "Pass the device round. Your number stays the same."
 	if Night.people > 2:
-		return "Your number and your mark stay the same."
+		return "Your number and your animal stay the same."
 	if Night.game in BESIDE:
 		return "Player 1 sits on the left, player 2 on the right."
 	return "Player 1 sits below, player 2 above."

@@ -1,7 +1,7 @@
 extends CanvasLayer
-## Home screen: the game to go on with, two other ways to start, and a row of
-## cards for each group that moves sideways. A group opens as a page of its own
-## in its colour, with all its games.
+## Home screen under a night sky: the game to go on with, other ways to start,
+## and a row of cards for each group that moves sideways. A group opens as a page
+## of its own, with its colour in the sky and all its games.
 
 signal chosen(id: String)
 signal night
@@ -17,7 +17,7 @@ const Registry := preload("res://games/registry.gd")
 const Sheet := preload("res://shared/sheet.gd")
 const Mascot := preload("res://shared/mascot.gd")
 const Heart := preload("res://shared/heart.gd")
-const Marks := preload("res://shared/marks.gd")
+const Seats := preload("res://shared/seats.gd")
 const Shapes := preload("res://shared/shapes.gd")
 const Row := preload("res://shared/row.gd")
 
@@ -35,6 +35,7 @@ const TOGGLES := [
 ]
 const TABS := 124.0  # height of the strip that opens the groups
 const DARK := Color(0.15, 0.15, 0.15)
+const HomeSky := preload("res://shared/home_sky.gd")
 ## Easy to understand at once, for somebody who has played nothing yet.
 const FIRST := ["ludo", "one_more_room", "munch_maze", "spot_kick", "carrom", "two_flippers", "tippy_plate",
 	"brick_breaker", "crossroads", "hand_cricket", "you_cut", "one_line_each", "long_rope"]
@@ -44,16 +45,36 @@ void fragment() {
 	vec2 p = abs(UV - 0.5) - (0.5 - R);
 	COLOR.a *= 1.0 - smoothstep(-0.007, 0.004, length(max(p, 0.0)) - R);
 }"
+## The picture of the game far out of focus, darker at the words, in round corners.
+const FAR := "shader_type canvas_item;
+uniform vec2 size = vec2(600.0, 300.0);
+void fragment() {
+	vec3 sum = vec3(0.0);
+	vec2 at = (UV - 0.5) * size / max(size.x, size.y) + 0.5;
+	for (int i = 0; i < 16; i++) {
+		float a = float(i) * 2.4;
+		sum += textureLod(TEXTURE, at + vec2(cos(a), sin(a)) * sqrt(float(i) + 0.5) * 0.022, 4.0).rgb;
+	}
+	vec2 p = abs(UV - 0.5) * size - (size * 0.5 - 36.0);
+	float edge = length(max(p, 0.0)) - 36.0;
+	vec3 ink = sum / 16.0 * mix(0.62, 0.34, UV.x) + 0.03;
+	ink += 0.16 * smoothstep(-2.6, -1.4, edge);
+	COLOR = vec4(ink, 1.0 - smoothstep(-0.7, 0.7, edge));
+}"
 const LIKED := "Favourites"  # the player's own tray, before all others
 const PEOPLE := ["1", "2", "3", "4", "5+"]
 const LENGTHS := ["Any time", "Quick", "10 min", "Longer"]
 ## Ways to narrow the list: name, fewest and most players that must fit.
 const FILTERS := [["All games", 0, 0], ["1 player", 1, 1], ["2 players", 2, 2], ["Group", 3, 99]]
 
+var _sky := HomeSky.new()
+var _page_sky := HomeSky.new()
+var _under := Control.new()  # the sky shows between the name and the cards
 var _scroll := ScrollContainer.new()
 var _list := VBoxContainer.new()
 var _hero := PanelContainer.new()
 var _hero_picture := TextureRect.new()
+var _hero_far := TextureRect.new()
 var _hero_name := Ui.label("", 52)
 var _hero_best := Ui.label("", 30)
 var _hero_id := ""
@@ -89,7 +110,7 @@ var _page_list := VBoxContainer.new()
 var _page_name := Ui.label("", 76)
 var _page_count := Ui.label("", 32)
 var _page_grid := GridContainer.new()
-var _page_back := Ui.button("", Ui.Kind.INK)
+var _page_back := Ui.button("", Ui.Kind.OUTLINE)
 var _page_from: Control  # what opened it
 var _bar := ColorRect.new()
 var _tab_scroll := ScrollContainer.new()
@@ -105,6 +126,8 @@ func _ready() -> void:
 	add_child(_sfx)
 	_rounded.shader = Shader.new()
 	_rounded.shader.code = ROUND
+	add_child(_sky)
+	_scroll.get_v_scroll_bar().value_changed.connect(_sky.place)
 	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -135,6 +158,7 @@ func _ready() -> void:
 	options.pressed.connect(_open_settings)
 	top.add_child(options)
 
+	_list.add_child(_under)
 	_first.add_theme_constant_override("h_separation", 22)
 	_first.add_theme_constant_override("v_separation", 22)
 	_list.add_child(_first)
@@ -249,32 +273,34 @@ func _light(group: String) -> void:
 		_tab_scroll.ensure_control_visible(_tabs[group])
 
 
-## Two other ways to start: several games with one winner, or a game picked by
-## a few questions.
+## Other ways to start: several games with one winner, a game picked by a few
+## questions, or a game on every phone.
 func _make_doors() -> void:
 	_doors.add_theme_constant_override("h_separation", 22)
 	_doors.add_theme_constant_override("v_separation", 22)
 	_first.add_child(_doors)
-	var tint := _tint("Party")
-	_party = _door("Party night", _party_line, tint, func(on: Control) -> void:
+	_party = _door("Party night", _party_line, func(on: Control) -> void:
 		for i in 4:
-			Marks.draw(on, [0, 3, 6, 7][i], Vector2(21 + i * 54, 28), 20.0, Color.BLACK, tint))
+			Seats.player(on, [3, 1, 0, 2][i], Vector2(30 + i * 62, 42 - (i % 2) * 6), 33.0))
 	_party.pressed.connect(func() -> void:
 		_opener = _party
 		_sfx.play("open")
 		night.emit())
+	# Kept here: a picture loaded while drawing is gone before it is shown.
+	var fan := ["swing_out", "stack", "chess"].map(func(id: String) -> Texture2D: return load(Registry.thumb_path(id)))
 	var line := Ui.label("A game for right now", 28)
-	_surprise = _door("Pick for me", line, Color.WHITE, func(on: Control) -> void:
+	_surprise = _door("Pick for me", line, func(on: Control) -> void:
 		for i in 3:
-			on.draw_set_transform(Vector2(26 + i * 34, 30), (i - 1) * 0.22)
-			on.draw_style_box(Ui.box([Color("ff8552"), Color("ffc83d"), Color("5cc8ff")][i], Color.BLACK, 4, 8), Rect2(-18, -25, 36, 50))
+			on.draw_set_transform(Vector2(40 + i * 54, 42 + absf(i - 1) * 5), (i - 1) * 0.20)
+			on.draw_style_box(Ui.box(Color(0, 0, 0, 0.5), Color.BLACK, 0, 10), Rect2(-32, -34, 70, 78))
+			on.draw_style_box(Ui.box(Color.WHITE, Color.WHITE, 0, 9), Rect2(-36, -40, 72, 80))
+			on.draw_texture_rect(fan[i], Rect2(-31, -35, 62, 70), false)
 		on.draw_set_transform(Vector2.ZERO))
 	_surprise.pressed.connect(_open_picker.bind(_surprise))
-	var phones := Color("5cc8ff")
-	_near = _door("Play together", Ui.label("Every phone on one Wi-Fi", 28), phones, func(on: Control) -> void:
+	_near = _door("Play together", Ui.label("Every phone on one Wi-Fi", 28), func(on: Control) -> void:
 		for i in 3:
-			on.draw_style_box(Ui.box(Color.BLACK, Color.BLACK, 0, 9), Rect2(4 + i * 50, 4, 34, 56))
-			on.draw_style_box(Ui.box(phones, phones, 0, 4), Rect2(9 + i * 50, 11, 24, 38)), _list)
+			on.draw_style_box(Ui.box(Color(0.03, 0.03, 0.04), Color(0.62, 0.62, 0.64), 4, 13), Rect2(2 + i * 62, 0, 54, 88))
+			Seats.player(on, [5, 6, 7][i], Vector2(29 + i * 62, 45), 18.0), _list)
 	_near.pressed.connect(func() -> void:
 		_opener = _near
 		_sfx.play("open")
@@ -282,11 +308,11 @@ func _make_doors() -> void:
 	_tell_party()
 
 
-func _door(title: String, line: Label, tint: Color, sign: Callable, alone: Container = null) -> Button:
+func _door(title: String, line: Label, sign: Callable, alone: Container = null) -> Button:
 	var door := Ui.button("")
 	for state in ["normal", "hover", "pressed"]:
-		door.add_theme_stylebox_override(state, Ui.box(tint.darkened(0.12) if state == "pressed" else tint, tint, 0, 30))
-	door.custom_minimum_size = Vector2(200, 202 if alone == null else 132)
+		door.add_theme_stylebox_override(state, Ui.slab(30, {"normal": 0.105, "hover": 0.14, "pressed": 0.075}[state]))
+	door.custom_minimum_size = Vector2(200, 236 if alone == null else 140)
 	door.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	door.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	door.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -296,11 +322,11 @@ func _door(title: String, line: Label, tint: Color, sign: Callable, alone: Conta
 	var row: BoxContainer = VBoxContainer.new() if alone == null else HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, PAD)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER if alone == null else BoxContainer.ALIGNMENT_BEGIN
-	row.add_theme_constant_override("separation", -2 if alone == null else 28)
+	row.add_theme_constant_override("separation", 10 if alone == null else 30)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	door.add_child(row)
 	var picture := Control.new()
-	picture.custom_minimum_size = Vector2(0 if alone == null else 142, 66)
+	picture.custom_minimum_size = Vector2(0 if alone == null else 182, 88)
 	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Shapes.prepare(picture)
@@ -311,10 +337,10 @@ func _door(title: String, line: Label, tint: Color, sign: Callable, alone: Conta
 	words.add_theme_constant_override("separation", -2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
-	for text in [Ui.label(title, 46), line]:
+	for text in [Ui.label(title, 44), line]:
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		text.add_theme_color_override("font_color", Color.BLACK)
 		words.add_child(text)
+	line.add_theme_color_override("font_color", Color(1, 1, 1, 0.72))
 	return door
 
 
@@ -384,9 +410,24 @@ func _make_hero() -> void:
 	_first.add_child(_hero)
 	_hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hero.size_flags_stretch_ratio = 1.5
+	# The same picture, large and dim, makes the room around the sharp one.
+	_hero_far.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hero_far.stretch_mode = TextureRect.STRETCH_SCALE  # the shader keeps its shape
+	_hero_far.show_behind_parent = true
+	_hero_far.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var soft := ShaderMaterial.new()
+	soft.shader = Shader.new()
+	soft.shader.code = FAR
+	_hero_far.material = soft
+	_hero_far.resized.connect(func() -> void: soft.set_shader_parameter("size", _hero_far.size))
+	_hero.add_child(_hero_far)
+	var rim := MarginContainer.new()
+	for side_ in ["left", "top", "right", "bottom"]:
+		rim.add_theme_constant_override("margin_" + side_, PAD)
+	_hero.add_child(rim)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
-	_hero.add_child(row)
+	rim.add_child(row)
 	var back := _hero_back
 	back.color = Color.BLACK
 	back.material = _rounded
@@ -402,14 +443,14 @@ func _make_hero() -> void:
 	row.add_child(side)
 	for line in [_hero_name, _hero_best]:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		line.add_theme_color_override("font_color", Color.BLACK)
 		side.add_child(line)
+	_hero_best.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
 	_hero_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hero_name.add_theme_constant_override("line_spacing", -12)
 	var push := Control.new()
 	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(push)
-	var play := Ui.button("Play", Ui.Kind.DARK)
+	var play := Ui.button("Play", Ui.Kind.ACCENT)
 	play.custom_minimum_size = Vector2(200, 112)
 	play.add_theme_font_size_override("font_size", 44)
 	side.add_child(play)
@@ -487,6 +528,8 @@ func _make_page() -> void:
 	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_page_scroll.follow_focus = true
+	_page.add_child(_page_sky)
+	_page_scroll.get_v_scroll_bar().value_changed.connect(_page_sky.place)
 	_page.add_child(_page_scroll)
 	var centre := HBoxContainer.new()
 	centre.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -495,7 +538,7 @@ func _make_page() -> void:
 	centre.add_child(_page_list)
 	_page_list.add_theme_constant_override("separation", 26)
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 4
+	gap.custom_minimum_size.y = 14
 	_page_list.add_child(gap)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 22)
@@ -506,15 +549,13 @@ func _make_page() -> void:
 	_page_back.tooltip_text = "Back"
 	_page_back.draw.connect(func() -> void:
 		var middle := _page_back.size / 2.0
-		_page_back.draw_polyline([middle + Vector2(9, -20), middle + Vector2(-11, 0), middle + Vector2(9, 20)], Color.BLACK, 8.0, true))
+		_page_back.draw_polyline([middle + Vector2(9, -20), middle + Vector2(-11, 0), middle + Vector2(9, 20)], Color.WHITE, 8.0, true))
 	_page_back.pressed.connect(close_group)
 	head.add_child(_page_back)
 	_page_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_page_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_page_name)
 	head.add_child(_page_count)
-	for line in [_page_name, _page_count]:
-		line.add_theme_color_override("font_color", Color.BLACK)
 	_page_grid.add_theme_constant_override("h_separation", 21)
 	_page_grid.add_theme_constant_override("v_separation", 18)
 	_page_list.add_child(_page_grid)
@@ -530,7 +571,10 @@ func open_group(group: String, from: Control) -> void:
 	if new:
 		_page_from = from
 	_light(group)
-	_page.color = _tint(group)
+	# Its colour lies over the sky.
+	_page.color = Color.BLACK
+	_page_sky.modulate = Color.WHITE.lerp(_tint(group), 0.55) * Color(0.8, 0.8, 0.8)
+	_page_count.add_theme_color_override("font_color", _tint(group))
 	_page_name.text = group
 	_page_scroll.scroll_vertical = 0
 	_fill_page()
@@ -634,23 +678,24 @@ func _fill(group: String, saved: Dictionary) -> void:
 		rest.accessibility_name = part.more.accessibility_name
 		rest.mouse_filter = Control.MOUSE_FILTER_PASS
 		for state in ["normal", "hover", "pressed"]:
-			rest.add_theme_stylebox_override(state, Ui.box(DARK, DARK, 0, 30))
+			rest.add_theme_stylebox_override(state, Ui.slab(30, {"normal": 0.105, "hover": 0.14, "pressed": 0.075}[state]))
 		rest.pressed.connect(func() -> void:
 			_sfx.play("open")
 			open_group(group, rest))
 		part.grid.add_child(rest)
 
 
-## A picture with its name, on a tile of its own when `tile` is a colour.
+## A picture with its name, on a slab of its own when `tile` is a colour, which the
+## line under the name takes.
 func _card(entry: Array, side := PICTURE, tile := Color.TRANSPARENT) -> Button:
 	var card := Button.new()
-	var ink := Color.BLACK
+	var ink := Color.WHITE
 	var edge := EDGE if tile.a > 0.0 else 0.0
 	var corner := Vector2(edge, edge)
 	card.custom_minimum_size = Vector2(side, side + 80) + corner * Vector2(2.0, 1.5)
 	card.mouse_filter = Control.MOUSE_FILTER_PASS  # lets a drag scroll the list
 	for state in ["normal", "hover", "pressed"]:
-		card.add_theme_stylebox_override(state, Ui.box(tile, tile, 0, 30) if edge > 0.0 else StyleBoxEmpty.new())
+		card.add_theme_stylebox_override(state, Ui.slab(30, {"normal": 0.105, "hover": 0.14, "pressed": 0.075}[state]) if edge > 0.0 else StyleBoxEmpty.new())
 	# On a tile the ring stays inside, or the row would cut it off.
 	var focus := Ui.box(Color.TRANSPARENT, Color.WHITE if edge > 0.0 else ink, 6, 30 if edge > 0.0 else 24)
 	focus.draw_center = false
@@ -685,7 +730,7 @@ func _card(entry: Array, side := PICTURE, tile := Color.TRANSPARENT) -> Button:
 		var line := Ui.label(spec[0], spec[1])
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		line.position = corner + Vector2(0, spec[2])
-		line.add_theme_color_override("font_color", Color(ink, spec[3]))
+		line.add_theme_color_override("font_color", tile if tile.a > 0.0 and spec[3] < 1.0 else Color(ink, spec[3]))
 		card.add_child(line)
 		lines.append(line)
 	card.set_meta("best", lines[1])
@@ -726,6 +771,13 @@ func _fit() -> void:
 	_doors.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tall := 386.0 if beside else 280.0
 	_hero_back.custom_minimum_size = Vector2(tall, tall)
+	var high := get_viewport().get_visible_rect().size.y
+	_under.custom_minimum_size.y = clampf((high - 1180.0) * 0.45, 0.0, 190.0) if not beside else clampf((high - 900.0) * 0.5, 0.0, 120.0)
+	# The castle stands right behind the edge of the first card.
+	_sky.ground = inset.position.y + 30.0 + 28.0 * 3.0 + 104.0 + _under.custom_minimum_size.y + 22.0
+	_page_sky.ground = inset.position.y + 380.0
+	_sky.place(_scroll.scroll_vertical)
+	_page_sky.place(_page_scroll.scroll_vertical)
 	_hero_room = (width - 22.0) * 0.6 if beside else width
 	_hero_room -= tall + PAD * 2 + 26.0
 	_fit_name()
@@ -785,9 +837,9 @@ func refresh() -> void:
 			_show_best(group, id, saved)
 	_hero_id = Settings.last_game if Settings.last_game in Registry.ids() else "stack"
 	var entry := Registry.entry(_hero_id)
-	var look := Ui.box(_tint(entry[2]), Color.BLACK, 0, 36)
-	look.set_content_margin_all(PAD)
-	_hero.add_theme_stylebox_override("panel", look)
+	_hero.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_hero_far.texture = load(Registry.thumb_path(_hero_id))
+	Ui.style(_play, Ui.Kind.ACCENT, _tint(entry[2]))
 	_hero_picture.texture = load(Registry.thumb_path(_hero_id))
 	_hero_name.text = entry[1]
 	_fit_name()
@@ -822,7 +874,7 @@ func _open_picker(from: Button) -> void:
 		_people = [0, 0, 1, 3][_filter]
 	_settings = Sheet.new()
 	add_child(_settings)
-	_settings.open(Color("f2eee4"), "Pick for me")
+	_settings.open(Color("ffc83d"), "Pick for me")
 	_settings.face(Mascot.Mood.HAPPY)
 	_settings.text("How many people?", 32, 0.8)
 	_settings.choice(PEOPLE, _people, func(to: int) -> void:
@@ -865,7 +917,7 @@ func _open_settings() -> void:
 	_sfx.play("open")
 	_settings = Sheet.new()
 	add_child(_settings)
-	_settings.open(Color("f2eee4"), "Settings")
+	_settings.open(Color("ffc83d"), "Settings")
 	_settings.face(Mascot.Mood.HAPPY)
 	_settings.switches(TOGGLES, 1, _sfx.play.bind("tap"))
 	var saved := Save.all()

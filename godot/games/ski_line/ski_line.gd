@@ -356,7 +356,7 @@ func _night() -> void:
 	look.ambient_light_energy = 0.12
 	look.fog_enabled = true
 	look.fog_mode = Environment.FOG_MODE_DEPTH
-	look.fog_light_color = Color(0.16, 0.16, 0.16)
+	look.fog_light_color = Color(0.115, 0.165, 0.235)
 	look.fog_depth_begin = 24.0
 	look.fog_depth_end = SIGHT + 6.0
 	look.fog_depth_curve = 1.3
@@ -379,7 +379,7 @@ func _night() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(130, 100)
 	_snow.mesh = plane
-	_snow.material_override = Place.snow(Color(0.62, 0.62, 0.62))
+	_snow.material_override = Place.snow(Color(0.575, 0.62, 0.69))
 	var flakes := Place.drift(Vector3(26, 14, 34), 130, Vector3(0.8, -1.8, 5.0), 0.07)
 	flakes.position = Vector3(0, 5, -8)
 	_far_flakes.add_child(flakes)

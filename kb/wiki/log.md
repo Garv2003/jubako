@@ -58,3 +58,6 @@ Stone Paper Scissors, Hand Cricket, From Here, Soft Shoes, Bus Queue. See [[deci
 
 ## [2027-01-02] phase | 0.15.0: real grass, snow, earth and trees, and a place for all 200 games
 New `tools/ground.gd` and `tools/fans.gd`. See [[decisions/0008-places-made-by-code]]. Designs for the next 50 games are in `docs/game-designs-4.md`.
+
+## [2027-01-02] decision | 0.16.0: a sky in its own colours, with true northern lights
+See [[decisions/0011-sky-in-its-own-colours]].

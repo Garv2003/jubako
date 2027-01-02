@@ -14,6 +14,14 @@ enum { GRASS, EARTH, SNOW, PAVING, WOOD, CLOTH }
 ## Flat games that only need something real to lie on: [what, how bright, where
 ## the lamp is, mown stripes].
 const LIES_ON := {
+	"all_the_way": [PAVING, 0.11, Vector2(0.5, 0.42)],
+	"patch_by_patch": [WOOD, 0.17, Vector2(0.38, 0.36)],
+	"spot_rules": [CLOTH, 0.17, Vector2(0.64, 0.4)],
+	"bend_the_light": [PAVING, 0.11, Vector2(0.5, 0.5)],
+	"camp_site": [GRASS, 0.25, Vector2(0.3, 0.48)],
+	"lamp_each_room": [WOOD, 0.13, Vector2(0.5, 0.42)],
+	"gear_up": [WOOD, 0.17, Vector2(0.64, 0.4)],
+	"make_a_ten": [CLOTH, 0.17, Vector2(0.5, 0.42)],
 	"hand_cricket": [GRASS, 0.25, Vector2(0.5, 0.42), 5.0],
 	"stone_paper": [WOOD, 0.17, Vector2(0.38, 0.36)],
 	"word_search": [WOOD, 0.17, Vector2(0.64, 0.4)],
@@ -239,7 +247,7 @@ func full_coat(game: Node3D) -> void:
 
 
 func gathering_snow(game: Node3D) -> void:
-	_add(game, Place.ground(Vector2(120, 120), Color(0.56, 0.56, 0.56), Place.Powder, 1.0), Vector3(0, 0.0, 0))
+	_add(game, Place.ground(Vector2(120, 120), Color(0.52, 0.56, 0.625), Place.Powder, 1.0), Vector3(0, 0.0, 0))
 	_add(game, Place.forest(44.0, 56.0, 70, 1.8), Vector3.ZERO)
 	var flakes := Place.drift(Vector3(16, 10, 18), 110, Vector3(0.6, -1.5, 0.4), 0.05)
 	game.add_child(flakes)
@@ -307,7 +315,7 @@ func low_pass(game: Node3D) -> void:
 	far.add_child(Place.mountains(85.0, 220.0, 62.0))
 	game.add_child(far)
 	far.position.y = -3.0
-	var ground := Place.ground(Vector2(260, 190), Color(0.50, 0.50, 0.50), Place.Powder)
+	var ground := Place.ground(Vector2(260, 190), Color(0.46, 0.50, 0.56), Place.Powder)
 	ground.position = Vector3(0, -0.06, -80)
 	game.add_child(ground)
 	Place.unseen(game._ground)
@@ -320,7 +328,7 @@ func low_pass(game: Node3D) -> void:
 		seen[0] = here
 		ground.material_override.set_shader_parameter("moved", Vector2(0, -seen[1]))
 		far.position.x = game._camera.position.x * 0.9)
-	Place.dress(game, {"sun": Vector3(-40, -50, 0), "power": 0.66, "fill": 0.3, "grain": 0.3, "fog": [30.0, 95.0, Color(0.16, 0.16, 0.16)], "reach": 50.0})
+	Place.dress(game, {"sun": Vector3(-40, -50, 0), "power": 0.66, "fill": 0.3, "grain": 0.3, "fog": [30.0, 95.0, Color(0.115, 0.165, 0.235)], "reach": 50.0})
 
 
 func pocket_dice(game: Node3D) -> void:
@@ -446,7 +454,7 @@ func stack(game: Node3D) -> void:
 
 func swing_load(game: Node3D) -> void:
 	var far := Node3D.new()
-	far.add_child(Place.sky(Vector3(-0.22, 0.30, -1.0), 300.0, 0.35))
+	far.add_child(Place.sky(Vector3(-0.22, 0.30, -1.0), 300.0, 1.0))
 	var city := Place.city(60.0, 130.0, 42.0, 110.0)
 	city.position.y = -1.0
 	far.add_child(city)
@@ -574,7 +582,7 @@ func _from_above(game: Node, high := 14.0) -> void:
 
 func _valley(game: Node, horizon: float, moon: Vector3, tall := 62.0, start := 0.0, bright := 0.75) -> void:
 	_behind(game, horizon)
-	_add(game, Place.sky(moon, 300.0, 0.3))
+	_add(game, Place.sky(moon, 300.0, 0.8))
 	var peaks := Place.mountains(95.0, 220.0, tall, 150.0, start)
 	peaks.material_override.set_shader_parameter("bright", bright)
 	_add(game, peaks, Vector3(0, -3, 0))
@@ -583,7 +591,7 @@ func _valley(game: Node, horizon: float, moon: Vector3, tall := 62.0, start := 0
 
 func _town(game: Node, horizon: float, moon: Vector3, number: int) -> void:
 	_behind(game, horizon)
-	_add(game, Place.sky(moon, 300.0, 0.3))
+	_add(game, Place.sky(moon, 300.0, 0.8))
 	var houses := Place.city(70.0, 150.0, 52.0, 120.0, 120, number)
 	houses.material_override.set_shader_parameter("lamp", Color(0.5, 0.5, 0.5))
 	houses.material_override.set_shader_parameter("wall", Color(0.08, 0.08, 0.08))
@@ -633,7 +641,7 @@ func soft_landing(game: Node) -> void:
 func over_net(game: Node) -> void:
 	_behind(game, 0.62)
 	var moon := Vector3(0.12, 0.34, -1.0)
-	_add(game, Place.sky(Vector3.ZERO, 300.0, 0.3))  # a moon would look like the ball
+	_add(game, Place.sky(Vector3.ZERO, 300.0, 0.8))  # a moon would look like the ball
 	_add(game, Place.mountains(150.0, 230.0, 34.0, 150.0, 0.2), Vector3(0, -2, 0))
 	_add(game, Place.sea(moon, 0.9), Vector3(0, -0.5, 0))
 

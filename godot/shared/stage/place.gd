@@ -23,7 +23,7 @@ static var _ranges := {}  # the same mountains are only made once
 
 
 ## Stars, cloud and a moon. `moon` is the way to it, or Vector3.ZERO for none.
-static func sky(moon := Vector3(0.3, 0.25, -1.0), far := 300.0, lights := 0.38) -> MeshInstance3D:
+static func sky(moon := Vector3(0.3, 0.25, -1.0), far := 300.0, lights := 1.0) -> MeshInstance3D:
 	var ball := SphereMesh.new()
 	ball.radius = far
 	ball.height = far * 2.0
@@ -34,7 +34,9 @@ static func sky(moon := Vector3(0.3, 0.25, -1.0), far := 300.0, lights := 0.38) 
 	paint.set_shader_parameter("relief", Relief)
 	paint.set_shader_parameter("moon_at", moon if moon != Vector3.ZERO else Vector3.UP)
 	paint.set_shader_parameter("moon_size", 0.036 if moon != Vector3.ZERO else 0.0)
-	paint.set_shader_parameter("lights", Color.BLACK.lerp(Ui.ACCENT, lights))
+	paint.set_shader_parameter("lights", lights)
+	paint.set_shader_parameter("night", Ui.ACCENT.h * 9.0)
+	paint.set_shader_parameter("steps", 12 if (Engine.get_main_loop() as SceneTree).root.scaling_3d_scale < 0.95 else 26)
 	paint.render_priority = -10
 	return _node(ball, paint)
 
@@ -111,7 +113,7 @@ static func sea(moon := Vector3(0.3, 0.25, -1.0), waves := 1.0, wide := 420.0) -
 	paint.set_shader_parameter("moon_at", moon)
 	paint.set_shader_parameter("waves", waves)
 	paint.set_shader_parameter("edge", wide * 0.5)
-	paint.set_shader_parameter("lights", Color.BLACK.lerp(Ui.ACCENT, 0.3))
+	paint.set_shader_parameter("accent", Color.BLACK.lerp(Ui.ACCENT, 0.3))
 	return _node(plane, paint)
 
 

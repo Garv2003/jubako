@@ -9,6 +9,10 @@ const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
 const Hud := preload("res://shared/hud.gd")
 const Shapes := preload("res://shared/shapes.gd")
+## Four steps of a walk, below them the scarf. The dog: awake, asleep, barking.
+const Sheep := preload("res://games/follow_that/sheep.png")
+const Dog := preload("res://games/follow_that/dog.png")
+const CELL := 192.0
 
 enum { MEET, ROAM, PICK, SHOW }
 
@@ -381,22 +385,12 @@ func _draw_sheep(i: int) -> void:
 	at.y -= hop + (absf(swing) * 0.5)
 	if scarf:
 		Shapes.ring(self, pos[i] + Vector2(0, -4), 60.0, 0.1, Ui.ACCENT)
-	for leg: float in [-14.0, 12.0]:
-		draw_rect(Rect2(at.x + leg - 3.5 + swing * signf(leg), at.y + 18.0, 7.0, 21.0), Color(0.62, 0.62, 0.62))
-	Shapes.bar(self, Rect2(at.x - 43.0, at.y - 33.0, 86.0, 62.0), 30.0, Color.BLACK)
-	for puff: Vector2 in [Vector2(-20, -8), Vector2(20, -8), Vector2(-12, 8), Vector2(12, 8), Vector2(0, -14)]:
-		Shapes.disc(self, at + puff, 19.0, Color.WHITE)
-	var face := at + Vector2(side * 27.0, -14.0)
-	Shapes.disc(self, face, 21.0, Color.BLACK)
-	if scarf:
-		Shapes.bar(self, Rect2(at.x + side * 20.0 - 18.0, at.y + 1.0, 36.0, 13.0), 6.0, Ui.ACCENT)
-		draw_rect(Rect2(at.x + side * 12.0 - 5.0, at.y + 8.0, 11.0, 24.0), Ui.ACCENT)
-	Shapes.disc(self, face - Vector2(side * 15.0, 3.0), 6.0, Color(0.72, 0.72, 0.72))
-	Shapes.disc(self, face, 16.0, Color(0.72, 0.72, 0.72))
-	Shapes.disc(self, face + Vector2(-5, -10), 8.0, Color.WHITE)
-	Shapes.disc(self, face + Vector2(5, -10), 8.0, Color.WHITE)
-	for eye: float in [0.0, 9.0]:
-		draw_rect(Rect2(face.x + side * eye - 2.0, face.y - 3.0, 4.0, 6.0), Color.BLACK)
+	Shapes.bar(self, Rect2(pos[i].x - 42.0, pos[i].y + 26.0, 84.0, 16.0), 8.0, Color(0, 0, 0, 0.45))
+	var step := posmod(int(_steps * 1.1 + i), 4) if phase == ROAM else 0
+	# A negative width turns the picture round, in the same place.
+	var box := Rect2(at.x - (66.0 if side > 0.0 else 58.0), at.y - 82.0, side * 124.0, 124.0)
+	for row in 2 if scarf else 1:
+		draw_texture_rect_region(Sheep, Rect2(box.position, box.size), Rect2(step * CELL, row * CELL, CELL, CELL), Color.WHITE if row == 0 else Ui.ACCENT)
 	if lost:
 		for layer: Array in [[Color.BLACK, 24.0, 32.0], [Color.WHITE, 10.0, 26.0]]:
 			for flip: float in [-1.0, 1.0]:
@@ -411,11 +405,7 @@ func _draw_life(at: Vector2, there: bool) -> void:
 	if not there:
 		Shapes.ring(self, at, 15.0, 0.2, Ui.DIM)
 		return
-	for puff: Vector2 in [Vector2(-9, -8), Vector2(9, -8), Vector2(0, -12)]:
-		Shapes.disc(self, at + puff, 9.0, Color.WHITE)
-	Shapes.disc(self, at, 14.0, Color(0.72, 0.72, 0.72))
-	for eye: float in [-6.0, 3.0]:
-		draw_rect(Rect2(at.x + eye, at.y - 3.0, 4.0, 6.0), Color.BLACK)
+	draw_texture_rect_region(Sheep, Rect2(at - Vector2(24, 24), Vector2(48, 48)), Rect2(104, 4, 84, 84))
 
 
 ## The dog waits at the gate. It sleeps until it may bark.
@@ -451,22 +441,7 @@ func _draw_button() -> void:
 
 
 func _draw_dog(at: Vector2, asleep: bool, barks: bool) -> void:
-	for side: float in [-1.0, 1.0]:
-		Shapes.bar(self, Rect2(at.x + side * 40.0 - 13.0, at.y - 42.0, 26.0, 60.0), 12.0, Color(0.55, 0.55, 0.55))
-	Shapes.disc(self, at, 47.0, Color.BLACK)
-	Shapes.disc(self, at, 42.0, Color.WHITE)
-	Shapes.disc(self, at + Vector2(17, -10), 17.0, Color(0.55, 0.55, 0.55))
-	for side: float in [-17.0, 17.0]:
-		if asleep:
-			draw_line(at + Vector2(side - 8, -9), at + Vector2(side + 8, -9), Color.BLACK, 4.0)
-		else:
-			Shapes.disc(self, at + Vector2(side, -10), 6.5, Color.BLACK)
-	Shapes.disc(self, at + Vector2(0, 8), 9.0, Color.BLACK)
-	if barks:
-		Shapes.disc(self, at + Vector2(0, 26), 11.0, Color.BLACK)
-	else:
-		draw_line(at + Vector2(0, 14), at + Vector2(-9, 24), Color.BLACK, 4.0)
-		draw_line(at + Vector2(0, 14), at + Vector2(9, 24), Color.BLACK, 4.0)
+	draw_texture_rect_region(Dog, Rect2(at - Vector2(68, 68), Vector2(132, 132)), Rect2(CELL if asleep else CELL * 2.0 if barks else 0.0, 0, CELL, CELL))
 
 
 func _text(at: Vector2, text: String, points: int) -> void:

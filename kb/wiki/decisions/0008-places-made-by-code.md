@@ -10,7 +10,7 @@ date: 2027-01-01
 
 **Decision.** `godot/shared/stage/place.gd` makes sky, mountains, sea, cloud, city, forest, snow, grass and wood. `godot/shared/stage/scenes.gd` has one short function for each game that says what stands around it. A game calls `Scenes.set_up(self)` at the end of `_ready()`. Scenes never know or change rules. The sky has its own colours: [[decisions/0011-sky-in-its-own-colours]].
 
-**Has it now:** ski_line with its own slope, 28 other 3D games and 60 flat games. The list is the functions in `scenes.gd`. Since 0.11.0 boards and cards lie on a table at night (`_table`): the board itself stays flat and plain, only what is under it is real. Since 0.15.0 all 200 games have a place. The last 101 flat ones lie on wood, cloth, grass, earth, snow or paving: one row each in `LIES_ON` at the top of `scenes.gd`.
+**Has it now:** ski_line with its own slope, 28 other 3D games and 60 flat games. The list is the functions in `scenes.gd`. Since 0.11.0 boards and cards lie on a table at night (`_table`): the board itself stays flat and plain, only what is under it is real. Since 0.15.0 all 200 games have a place. The last 101 flat ones lie on wood, cloth, grass, earth, snow or paving: one row each in `LIES_ON` at the top of `scenes.gd`. Since 0.16.0 towns have four kinds of house (`Place.houses`), and a castle on a crag stands in five of the valleys (`Place.castle`, the last value of `_valley`). Flat games get their animals, castles and ground from pictures: `tools/castles.gd`, `tools/animals.gd`, `Place.tone`, and `Shapes.puff` for clouds.
 
 ## How it works
 

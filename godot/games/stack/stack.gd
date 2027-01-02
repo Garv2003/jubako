@@ -120,6 +120,7 @@ func drop() -> void:
 	if not kept.has_area():
 		over = true
 		_cuts.append(_block)
+		_plans.cuts.append([block, score + 1, score % 2 == 1])
 		_block = null
 		hud.shake(10)
 		hud.finish(score)

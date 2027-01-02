@@ -10,6 +10,7 @@ const MARGIN := 2.0  # clear pixels round the shape, so its edge stays smooth
 
 static var _made := {}
 static var _round: Texture2D
+static var _cloud: Texture2D
 
 
 static func prepare(canvas: CanvasItem) -> void:
@@ -25,6 +26,32 @@ static func sphere(canvas: CanvasItem, at: Vector2, radius: float, color: Color)
 	if _round == null:
 		_round = _lit_picture()
 	_draw(canvas, _round, at, radius, color)
+
+
+## A piece of a cloud at night, with the moon at the upper left. Solid in its
+## middle; a few of them over each other make one cloud.
+static func puff(canvas: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
+	if _cloud == null:
+		_cloud = _cloud_picture()
+	_draw(canvas, _cloud, at, radius, color)
+
+
+static func _cloud_picture() -> Texture2D:
+	var image := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 5
+	noise.frequency = 0.022
+	noise.fractal_octaves = 4
+	for y in SIZE:
+		for x in SIZE:
+			var p := (Vector2(x + 0.5, y + 0.5) - Vector2(HALF, HALF)) / (HALF - MARGIN)
+			var thick := 1.0 - p.length() + noise.get_noise_2d(x, y) * 0.55
+			# Thinner towards the moon is brighter.
+			var toward := 1.0 - (p + Vector2(0.22, 0.30)).length() + noise.get_noise_2d(x + 9.0, y + 12.0) * 0.9
+			var tone := clampf(0.50 + 0.38 * toward - 0.22 * p.y, 0.15, 1.0)
+			image.set_pixel(x, y, Color(tone, tone, tone, smoothstep(0.02, 0.34, thick) * smoothstep(1.0, 0.86, p.length())))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 static func _lit_picture() -> Texture2D:

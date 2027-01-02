@@ -4,8 +4,15 @@ extends Node2D
 
 signal exit_requested
 
+const Place := preload("res://shared/stage/place.gd")
 const Scenes := preload("res://shared/stage/scenes.gd")
 const Ui := preload("res://shared/ui.gd")
+## Wings up, level, down and folded; below them what takes the accent.
+const Bird := preload("res://games/heavy_feather/bird.png")
+const CELL := 192.0
+## How far below the top of a hill its snow has which tone.
+const DEEP := [0.0, 0.5, 2.6, 0.0]
+const TONES := [0.95, 0.60, 0.27, 0.10]
 const Shapes := preload("res://shared/shapes.gd")
 const Hud := preload("res://shared/hud.gd")
 const Hills := preload("res://games/heavy_feather/hills.gd")
@@ -49,11 +56,14 @@ var _zoom := 0.0
 var _hold := {}
 var _marks: Array = []
 var _corners := PackedInt32Array()
+var _snow: ImageTexture
 var _stars := PackedVector2Array()
 var _font: Font
 
 
 func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_snow = Place.tone(preload("res://shared/stage/powder.png"))
 	Shapes.prepare(self)
 	hud.setup(self, "heavy_feather", "Heavy Feather", "Hold going down, let go to fly")
 	_font = hud.title.get_theme_font(&"font")
@@ -248,29 +258,34 @@ func _draw() -> void:
 	for i in 8:
 		var way := Vector2.from_angle(TAU * i / 8.0 + _time * 0.2)
 		draw_line(sun + way * 58.0, sun + way * 74.0, Color(0.6, 0.6, 0.6), 6.0)
+	# Snow on the hills, darker the deeper. Its grain shows how fast they pass.
 	var ridge := PackedVector2Array()
 	var body := PackedVector2Array()
+	var grain := PackedVector2Array()
+	var shade := PackedColorArray()
 	var first := at.x - room.size.x * 0.27 / unit - 0.5
 	var count := 44
 	var zero := _at(Vector2.ZERO)
 	for i in count + 1:
 		var x := first + (_zoom + 1.0) * i / count
-		var top := zero + Vector2(x, -hills.height(x)) * unit
+		var high := hills.height(x)
+		var top := zero + Vector2(x, -high) * unit
 		ridge.append(top)
-		body.append(top)
-		body.append(Vector2(top.x, floor_y))
+		# The side turned to the moon is brighter.
+		var slope := clampf((hills.height(x + 0.2) - high) * 2.0, -1.0, 1.0)
+		for k in 4:
+			var down := minf(top.y + DEEP[k] * unit, maxf(floor_y, top.y)) if k < 3 else maxf(floor_y, top.y)
+			body.append(Vector2(top.x, down))
+			grain.append(Vector2(x, (down - zero.y) / unit) / 9.0)
+			var tone: float = TONES[k] * (1.0 + 0.22 * slope)
+			shade.append(Color(tone * 0.92, tone * 0.97, tone * 1.06))
 	if _corners.is_empty():
 		for i in count:
-			_corners.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _corners, body, [Color(0.2, 0.2, 0.2)])
-	# Bands across the hills show how fast they pass.
-	var band := floorf(first / 3.0) * 3.0
-	while band < first + _zoom + 3.0:
-		var top := _at(Vector2(band, hills.height(band)))
-		if top.y < floor_y:
-			draw_line(top, Vector2(top.x, floor_y), Color(0.29, 0.29, 0.29), unit * 0.35)
-		band += 3.0
-	draw_polyline(ridge, Color.WHITE, maxf(5.0, unit * 0.2))
+			for k in 3:
+				var c := i * 4 + k
+				_corners.append_array([c, c + 1, c + 4, c + 1, c + 5, c + 4])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _corners, body, shade, grain, PackedInt32Array(), PackedFloat32Array(), _snow.get_rid())
+	draw_polyline(ridge, Color(0.93, 0.96, 1.0), maxf(3.0, unit * 0.10), true)
 	for one in seeds:
 		var place := _at(one)
 		if place.x < view.x + 20.0:
@@ -293,18 +308,15 @@ func _draw() -> void:
 		draw_string(_font, place, mark[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color.WHITE)
 
 
-## Round and open while light, solid and with folded wings while heavy.
+## Beats its wings while light, folds them while heavy.
 func _draw_bird(place: Vector2, wide: float) -> void:
-	Shapes.disc(self, place, wide * 1.2, Color.BLACK)
-	Shapes.disc(self, place, wide, Ui.ACCENT)
 	var way := speed.normalized() * Vector2(1, -1)
-	var up := Vector2(way.y, -way.x)
-	if not heavy:
-		var beat := sin(_time * 18.0) * 0.5 if flying else 0.1
-		var tip := place - way * wide * 1.1 + up * wide * (1.0 + beat)
-		draw_colored_polygon(PackedVector2Array([place + way * wide * 0.3, tip, place - way * wide * 0.6]), Color.WHITE)
-	else:
-		draw_line(place - way * wide * 1.3 + up * wide * 0.5, place - way * wide * 2.1 + up * wide * 0.5, Color.WHITE, 5.0)
-		draw_line(place - way * wide * 1.3 - up * wide * 0.3, place - way * wide * 2.1 - up * wide * 0.3, Color.WHITE, 5.0)
-	draw_colored_polygon(PackedVector2Array([place + way * wide * 1.5, place + way * wide * 0.8 + up * wide * 0.35, place + way * wide * 0.8 - up * wide * 0.35]), Color.WHITE)
-	Shapes.disc(self, place + way * wide * 0.4 + up * wide * 0.4, wide * 0.18, Color.BLACK)
+	var pose: int = 3 if heavy else [0, 1, 2, 1][posmod(int(_time * 14.0), 4)] if flying else 1
+	draw_set_transform_matrix(Transform2D(way.angle(), place))
+	var size := wide * 4.1
+	for row in 2:
+		draw_texture_rect_region(Bird, Rect2(-size * 0.52, -size * 0.50, size, size), Rect2(pose * CELL, row * CELL, CELL, CELL), Color.WHITE if row == 0 else Ui.ACCENT)
+	if heavy:
+		for off: float in [-0.5, 0.4]:
+			draw_line(Vector2(-wide * 1.9, wide * off), Vector2(-wide * 2.8, wide * off), Color.WHITE, 5.0)
+	draw_set_transform(Vector2.ZERO)

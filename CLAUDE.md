@@ -1,6 +1,6 @@
 # Jubako: rules for AI helpers
 
-Jubako is one offline Godot 4.8 app with 200 small games. The code is in
+Jubako is one offline Godot 4.8 app with 208 small games. The code is in
 `godot/`. What we know about it is in `kb/wiki/`, a knowledge base that AI
 helpers read first and keep up to date.
 

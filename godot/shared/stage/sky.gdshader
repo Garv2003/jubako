@@ -55,7 +55,7 @@ vec3 aurora(vec3 d, float jitter) {
 		// Never thinner than the gap between two layers, or ripples show.
 		float gap = thick * length(d.xz) / max(d.y, 0.03);
 		float thin = 0.055 + 0.05 * h;
-		float wide = max(thin, gap * 0.75);
+		float wide = max(thin, gap * 1.05);
 		float a = (p.y + 3.0 + swing(p.x, t)) / wide;
 		float b = (p.y + 5.6 + 1.5 * swing(p.x * 0.7 + 4.0, -t)) / (wide * 1.7);
 		float on = exp(-a * a) + 0.75 * exp(-b * b);

@@ -1,7 +1,7 @@
 extends SceneTree
 ## The hand that shows how a game goes, and the answer to taps that do nothing.
 ## Needs a real display:
-##   godot --path godot --position -4000,0 -s tests/help.gd
+##   godot --path godot --position -4000,0 -s tests/help.gd [-- ids]
 
 const Registry := preload("res://games/registry.gd")
 
@@ -35,7 +35,10 @@ func _run() -> void:
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await create_timer(1.6).timeout
+	var only := OS.get_cmdline_user_args()
 	for id in Registry.ids():
+		if not only.is_empty() and not id in only:
+			continue
 		var script: GDScript = load(Registry.script_path(id))
 		if not script.get_script_method_list().any(func(one: Dictionary) -> bool: return one.name == "show_how"):
 			continue

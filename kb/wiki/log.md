@@ -61,3 +61,6 @@ New `tools/ground.gd` and `tools/fans.gd`. See [[decisions/0008-places-made-by-c
 
 ## [2027-01-02] decision | 0.16.0: a sky in its own colours, with true northern lights
 See [[decisions/0011-sky-in-its-own-colours]].
+
+## [2027-01-02] phase | 0.16.0: castles, real houses, sculpted animals, and eight new games
+Stone by stone castles and crags, city blocks with ledges and tanks, a sheep, a sheepdog and a bird. New games: All the Way, Patchwork, Spot Rules, Bend Light, Camp Site, Lamp Rooms, Gear Up, Make a Ten. 208 games now. See [[research/words-for-real-looks]] and [[decisions/0008-places-made-by-code]].

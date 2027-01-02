@@ -4,7 +4,7 @@ render_mode unshaded, fog_disabled;
 
 uniform vec3 wall : source_color = vec3(0.11);
 uniform vec3 mist : source_color = vec3(0.115, 0.165, 0.235);
-uniform vec3 lamp : source_color = vec3(0.85);
+uniform vec3 lamp : source_color = vec3(0.90, 0.76, 0.55);
 uniform vec3 accent : source_color = vec3(0.85); // some windows have the colour of the game
 uniform float street = 0.16; // light that comes up from between the houses
 uniform vec2 window = vec2(0.9, 1.2);

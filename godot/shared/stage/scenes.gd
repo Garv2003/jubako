@@ -425,19 +425,12 @@ func stack(game: Node3D) -> void:
 	paint.set_shader_parameter("haze", 0.0)
 	paint.set_shader_parameter("window", Vector2(0.42, 0.55))
 	paint.set_shader_parameter("wall", Color(0.16, 0.16, 0.16))
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = BoxMesh.new()
-	many.instance_count = 13 * 13
+	var all: Array[Transform3D] = []
 	for i in 13 * 13:
 		var cell := Vector2(i % 13 - 6, i / 13 - 6)
 		var high := rng.randf_range(2.0, 8.0) if cell.length() > 1.5 else 0.1
-		many.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(rng.randf_range(1.6, 2.3), high, rng.randf_range(1.6, 2.3))), Vector3(cell.x * 3.0, high / 2.0, cell.y * 3.0)))
-	var houses := MultiMeshInstance3D.new()
-	houses.multimesh = many
-	houses.material_override = paint
-	houses.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	below.add_child(houses)
+		all.append(Transform3D(Basis().scaled(Vector3(rng.randf_range(1.6, 2.3), high, rng.randf_range(1.6, 2.3))), Vector3(cell.x * 3.0, high / 2.0, cell.y * 3.0)))
+	below.add_child(Place.houses(all, paint))
 	var street := Place.ground(Vector2(120, 120), Color(0.10, 0.10, 0.10))
 	below.add_child(street)
 	var cloud := Place.mist(120.0, 0.5, Color(0.22, 0.22, 0.22), 0.55)
@@ -580,12 +573,15 @@ func _from_above(game: Node, high := 14.0) -> void:
 	game.add_child(sun)
 
 
-func _valley(game: Node, horizon: float, moon: Vector3, tall := 62.0, start := 0.0, bright := 0.75) -> void:
+func _valley(game: Node, horizon: float, moon: Vector3, tall := 62.0, start := 0.0, bright := 0.75, castle := 0.0) -> void:
 	_behind(game, horizon)
 	_add(game, Place.sky(moon, 300.0, 0.8))
 	var peaks := Place.mountains(95.0, 220.0, tall, 150.0, start)
 	peaks.material_override.set_shader_parameter("bright", bright)
 	_add(game, peaks, Vector3(0, -3, 0))
+	if castle != 0.0:  # how far it stands to the side, as a part of the picture
+		var keep := _add(game, Place.castle(0 if castle > 0.0 else 1), Vector3(castle * 34.0, 7.0, -82.0))
+		keep.rotation.y = -castle * 0.4
 	_add(game, Place.mist(260.0, 0.8, Color(0.24, 0.24, 0.24)), Vector3(0, -6, 0))
 
 
@@ -593,7 +589,7 @@ func _town(game: Node, horizon: float, moon: Vector3, number: int) -> void:
 	_behind(game, horizon)
 	_add(game, Place.sky(moon, 300.0, 0.8))
 	var houses := Place.city(70.0, 150.0, 52.0, 120.0, 120, number)
-	houses.material_override.set_shader_parameter("lamp", Color(0.5, 0.5, 0.5))
+	houses.material_override.set_shader_parameter("lamp", Color(0.55, 0.45, 0.31))
 	houses.material_override.set_shader_parameter("wall", Color(0.08, 0.08, 0.08))
 	_add(game, houses)
 	_add(game, Place.mist(260.0, 0.8, Color(0.16, 0.16, 0.16)), Vector3(0, -2, 0))
@@ -609,7 +605,7 @@ func loose_orbit(game: Node) -> void:
 
 
 func swing_out(game: Node) -> void:
-	_valley(game, 0.62, Vector3.ZERO, 66.0, 0.15)
+	_valley(game, 0.62, Vector3.ZERO, 66.0, 0.15, 0.75, 0.40)
 
 
 func hill_and_wind(game: Node) -> void:
@@ -617,11 +613,11 @@ func hill_and_wind(game: Node) -> void:
 
 
 func catch_rain(game: Node) -> void:
-	_valley(game, 0.86, Vector3.ZERO, 74.0, 0.45, 0.6)
+	_valley(game, 0.86, Vector3.ZERO, 74.0, 0.45, 0.6, -0.40)
 
 
 func heavy_feather(game: Node) -> void:
-	_valley(game, 0.74, Vector3.ZERO, 64.0, 0.6, 0.65)
+	_valley(game, 0.74, Vector3.ZERO, 64.0, 0.6, 0.65, 0.42)
 
 
 func soft_landing(game: Node) -> void:
@@ -862,7 +858,7 @@ func spare_rooms(game: Node) -> void:
 # ---- More flat games with a place behind them ----
 
 func brick_breaker(game: Node) -> void:
-	_valley(game, 0.80, Vector3.ZERO, 60.0, 0.75, 0.6)
+	_valley(game, 0.80, Vector3.ZERO, 60.0, 0.75, 0.6, -0.38)
 
 
 func bubble_shooter(game: Node) -> void:
@@ -919,4 +915,4 @@ func recoil_room(game: Node) -> void:
 
 
 func two_step(game: Node) -> void:
-	_valley(game, 0.86, Vector3.ZERO, 62.0, 0.35, 0.6)
+	_valley(game, 0.86, Vector3.ZERO, 62.0, 0.35, 0.6, 0.45)

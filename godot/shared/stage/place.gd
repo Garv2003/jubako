@@ -14,6 +14,7 @@ const Ui := preload("res://shared/ui.gd")
 const Look := preload("res://shared/stage/mountains.png")
 const Tall := preload("res://shared/stage/mountains_tall.png")
 const Drifts := preload("res://shared/stage/drifts.png")
+const Mason := preload("res://shared/stage/mason.gd")
 const Relief := preload("res://shared/stage/relief.png")
 const Grass := preload("res://shared/stage/grass.png")
 const Soil := preload("res://shared/stage/soil.png")
@@ -50,6 +51,24 @@ static func mountains(near := 90.0, far := 210.0, tall := 62.0, wide := 150.0, s
 	paint.set_shader_parameter("relief", Relief)
 	paint.set_shader_parameter("mist_top", tall * 0.2)
 	return _node(_range(near, far, tall, wide, start), paint)
+
+
+## The tone of a ground picture alone, without its slopes, for flat games that
+## draw the ground cut open.
+static func tone(picture: Texture2D) -> ImageTexture:
+	var image := picture.get_image()
+	image.decompress()
+	image.convert(Image.FORMAT_RGB8)
+	var bytes := image.get_data()
+	for i in range(0, bytes.size(), 3):
+		bytes[i] = bytes[i + 2]
+		bytes[i + 1] = bytes[i + 2]
+	return ImageTexture.create_from_image(Image.create_from_data(image.get_width(), image.get_height(), image.has_mipmaps(), Image.FORMAT_RGB8, bytes))
+
+
+## A castle on a crag, far off. 0 has round towers, 1 a square keep.
+static func castle(which := 0, haze := 0.12) -> MeshInstance3D:
+	return _node(Mason.on_crag(which), Mason.paint(Ui.ACCENT, haze, 4.5))
 
 
 static func snow(tint := Color(0.62, 0.62, 0.62)) -> ShaderMaterial:
@@ -145,24 +164,38 @@ static func ground(wide: Vector2, tint: Color, relief: Texture2D = Relief, glitt
 static func city(near := 60.0, far := 130.0, tall := 34.0, wide := 150.0, count := 130, number := 3) -> MultiMeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = number
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	var box := BoxMesh.new()
-	box.size = Vector3.ONE
-	many.mesh = box
-	many.instance_count = count
+	var all: Array[Transform3D] = []
 	for i in count:
 		var part := (i + rng.randf()) / count
 		var way := deg_to_rad((fposmod(part * 7.0, 1.0) - 0.5) * wide)
 		var r := lerpf(near, far, part)
 		var high := tall * (0.25 + 0.75 * rng.randf() * rng.randf()) * lerpf(0.55, 1.0, part)
 		var size := Vector3(rng.randf_range(4, 10), high, rng.randf_range(4, 10)) * Vector3(far / 130.0, 1, far / 130.0)
-		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -way).scaled_local(size), Vector3(sin(way) * r, high / 2.0, -cos(way) * r)))
+		all.append(Transform3D(Basis(Vector3.UP, -way).scaled_local(size), Vector3(sin(way) * r, high / 2.0, -cos(way) * r)))
 	var paint := ShaderMaterial.new()
 	paint.shader = CityLook
 	paint.set_shader_parameter("accent", Ui.ACCENT)
 	paint.set_shader_parameter("mist_top", tall * 0.22)
-	return _many(many, paint)
+	return houses(all, paint)
+
+
+## Four kinds of house, in turn, each stretched to the size of its transform. They
+## share one paint; the first kind is the node that is returned.
+static func houses(all: Array[Transform3D], paint: Material) -> MultiMeshInstance3D:
+	var first: MultiMeshInstance3D
+	for kind in 4:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = Mason.block(kind)
+		many.instance_count = (all.size() + 3 - kind) / 4
+		for i in many.instance_count:
+			many.set_instance_transform(i, all[i * 4 + kind])
+		var node := _many(many, paint)
+		if first == null:
+			first = node
+		else:
+			first.add_child(node)
+	return first
 
 
 ## Firs in a ring or a part of one. `snowy` from 0 to 1 is how white they are.

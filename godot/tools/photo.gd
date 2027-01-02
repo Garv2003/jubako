@@ -23,7 +23,7 @@ func _init(cell: Vector2i) -> void:
 
 ## `box` is what is seen, in hundredths of two units and with y down, as in a
 ## game. With `turned` the back of the thing is at the camera.
-func take(mesh: Mesh, box: Rect2, turned: bool, fade := 0.0, tint := Color.WHITE) -> Image:
+func take(mesh: Mesh, box: Rect2, turned: bool, fade := 0.0, tint := Color.WHITE, turn := 0.0) -> Image:
 	var eye := Camera3D.new()
 	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
 	eye.size = box.size.y / 200.0
@@ -31,7 +31,7 @@ func take(mesh: Mesh, box: Rect2, turned: bool, fade := 0.0, tint := Color.WHITE
 	add_child(eye)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
-	node.rotation.y = PI if turned else 0.0
+	node.rotation.y = (PI if turned else 0.0) + turn
 	var look := ShaderMaterial.new()
 	look.shader = preload("res://shared/people/person.gdshader")
 	look.set_shader_parameter("edge", 0.12)
@@ -54,3 +54,18 @@ func take(mesh: Mesh, box: Rect2, turned: bool, fade := 0.0, tint := Color.WHITE
 	node.free()
 	eye.free()
 	return shot
+
+
+## Two pictures of a thing with parts in the colour of a game: the whole, and over
+## it only those parts, in white, to be drawn in that colour.
+func take_two(mesh: Mesh, box: Rect2, turn := 0.0) -> Array[Image]:
+	var whole := await take(mesh, box, true, 0.0, Color.WHITE, turn)
+	var dark := await take(mesh, box, true, 0.0, Color.BLACK, turn)
+	var parts := Image.create_empty(whole.get_width(), whole.get_height(), false, Image.FORMAT_RGBA8)
+	for y in whole.get_height():
+		for x in whole.get_width():
+			var a := whole.get_pixel(x, y)
+			var less := a.r - dark.get_pixel(x, y).r
+			if less > 0.02:
+				parts.set_pixel(x, y, Color(a.r, a.r, a.r, a.a * clampf(less / maxf(a.r, 0.01) * 1.4, 0.0, 1.0)))
+	return [whole, parts]

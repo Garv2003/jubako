@@ -5,7 +5,7 @@ made_by: godot/tests/wiki.gd
 
 # Think games
 
-35 games. Made from the code by `tests/wiki.gd`, so do not edit this page:
+42 games. Made from the code by `tests/wiki.gd`, so do not edit this page:
 change the comment at the top of the game and run the tool again.
 
 ## All White (`all_white`)
@@ -350,3 +350,74 @@ touch builds there. A pull turns the island.
 - **Players:** 1. **One go:** ten minutes or so.
 - **Hint:** Tap a place, tap again to build
 - **Uses:** `shapes`, `level_kit`
+
+## All the Way (`all_the_way`)
+
+All the Way: one path from 1 to the last number, through the numbers in
+order, over every stone of the yard.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Uses:** `shapes`, `save`, `level_kit`
+- **Showing hand:** yes
+
+## Patchwork (`patch_by_patch`)
+
+Patchwork: cut the cloth into rectangles. Each holds one number, and the
+number says how many squares it has.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Uses:** `shapes`, `save`, `level_kit`
+- **Showing hand:** yes
+
+## Spot Rules (`spot_rules`)
+
+Spot Rules: lay all dominoes on the outlined ground, so that every area keeps
+the rule on its tag.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Uses:** `shapes`, `save`, `level_kit`
+- **Showing hand:** yes
+
+## Bend Light (`bend_the_light`)
+
+Bend the Light: tap the mirrors to turn them until the beam of the torch
+lights every lamp. Light goes on through a lamp, so one beam can light many.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Hint:** Tap a mirror to turn it
+- **Uses:** `shapes`, `save`, `grid_input`, `level_kit`
+- **Showing hand:** yes
+
+## Camp Site (`camp_site`)
+
+Camp Site: every tree gets one tent beside it, tents never touch, and the
+numbers say how many stand in each row and column. Tap once for trodden
+grass, where no tent goes, twice for a tent. Dragging marks grass.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Hint:** Tap for grass, twice for a tent
+- **Uses:** `shapes`, `save`, `level_kit`
+- **Showing hand:** yes
+
+## Lamp Rooms (`lamp_each_room`)
+
+Lamp in Each Room: put lamps in a dark house until every square is lit. A
+lamp shines along its row and column as far as a wall, no lamp may shine on
+another, and a number on a wall counts the lamps beside it. Tap for a lamp,
+twice for a dot where none goes. Dragging draws dots.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Hint:** Tap to put a lamp
+- **Uses:** `shapes`, `save`, `level_kit`
+- **Showing hand:** yes
+
+## Gear Up (`gear_up`)
+
+Gear Up: drag cogs of three sizes onto pegs until the motor turns the bell
+the way its arrow shows. Cogs that meet turn each other the other way round,
+so a ring of three jams.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Hint:** Drag the cog onto the peg
+- **Uses:** `shapes`, `level_kit`, `save`
+- **Showing hand:** yes

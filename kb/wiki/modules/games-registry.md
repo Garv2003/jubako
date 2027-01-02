@@ -1,7 +1,7 @@
 ---
 title: Games registry
 path: godot/games/registry.gd
-status: 200 games
+status: 208 games
 updated: 2026-12-30
 ---
 

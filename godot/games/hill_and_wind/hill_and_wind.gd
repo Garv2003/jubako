@@ -6,7 +6,12 @@ extends Node2D
 signal exit_requested
 
 const Scenes := preload("res://shared/stage/scenes.gd")
+const Place := preload("res://shared/stage/place.gd")
 const Ui := preload("res://shared/ui.gd")
+## Two castles, each whole and broken three times over; below them their flags.
+const Castles := preload("res://games/hill_and_wind/castles.png")
+const Soil := preload("res://shared/stage/soil.png")
+const CELL := 320.0
 const Hud := preload("res://shared/hud.gd")
 const Sides := preload("res://shared/sides.gd")
 const Shapes := preload("res://shared/shapes.gd")
@@ -46,6 +51,7 @@ var hud := Hud.new()
 var duel := Sides.new()
 var _aim := FineAim.new()
 var _land := Node2D.new()
+var _ground: ImageTexture  # the tone of the soil alone
 var _wait := 0.0
 var _spare := 0.0
 var _plan := Vector2.ZERO
@@ -67,6 +73,8 @@ func _ready() -> void:
 	Shapes.prepare(_land)
 	_land.show_behind_parent = true
 	_land.draw.connect(_draw_land)
+	_land.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_ground = Place.tone(Soil)
 	add_child(_land)
 	_aim.released.connect(shoot)
 	add_child(_aim)
@@ -352,11 +360,32 @@ func to_screen(at: Vector2) -> Vector2:
 ## Drawn again only when a shell has dug into it.
 func _draw_land() -> void:
 	_land.draw_set_transform(hud.fit(FIELD).position, 0.0, Vector2(_by(), _by()))
+	# Earth, darker the deeper it lies, under a strip of grass.
 	var top := PackedVector2Array()
 	for i in COLUMNS:
-		_land.draw_rect(Rect2(i * COLUMN - COLUMN / 2.0, heights[i], COLUMN, FIELD.y - 12.0 - heights[i]), Color(0.17, 0.17, 0.17))
 		top.append(Vector2(i * COLUMN, heights[i]))
-	_land.draw_polyline(top, Color.WHITE, 6.0)
+	var deep := FIELD.y - 12.0
+	var low := top.duplicate()
+	var shade := PackedColorArray()
+	var at := PackedVector2Array()
+	for point in top:
+		shade.append(Color(0.62, 0.62, 0.62))
+		at.append(point / 420.0)
+	for i in range(COLUMNS - 1, -1, -1):
+		low.append(Vector2(i * COLUMN, deep))
+		shade.append(Color(0.20, 0.20, 0.20))
+		at.append(low[-1] / 420.0)
+	var points := PackedInt32Array()
+	for i in COLUMNS - 1:
+		points.append_array([i, i + 1, COLUMNS * 2 - 1 - i, i + 1, COLUMNS * 2 - 2 - i, COLUMNS * 2 - 1 - i])
+	RenderingServer.canvas_item_add_triangle_array(_land.get_canvas_item(), points, low, shade, at, PackedInt32Array(), PackedFloat32Array(), _ground.get_rid())
+	_land.draw_polyline(top, Color(0.10, 0.10, 0.10), 14.0)
+	for i in COLUMNS * 2:
+		var x := i * COLUMN / 2.0
+		var root := Vector2(x, lerpf(heights[i / 2], heights[mini(i / 2 + 1, COLUMNS - 1)], 0.5 * (i % 2)) + 4.0)
+		var lean := sin(i * 12.9898) * 4.0
+		_land.draw_line(root, root + Vector2(lean, -8.0 - 5.0 * absf(sin(i * 7.13))), Color(0.34, 0.36, 0.35) * (0.8 + 0.7 * absf(sin(i * 3.7))), 2.2)
+	_land.draw_polyline(top, Color(0.52, 0.54, 0.53), 4.0)
 
 
 func _draw() -> void:
@@ -400,27 +429,27 @@ func _draw_wind() -> void:
 		draw_colored_polygon(PackedVector2Array([tip + Vector2(signf(wind) * 20.0, 0), tip + Vector2(0, -15), tip + Vector2(0, 15)]), Color.WHITE)
 
 
-## A square block with a round roof below, a pointed one above; a barrel, and
-## a window for each hit it can still take.
+## A castle that falls to pieces with each hit, and its cannon.
 func _draw_fort(side: int) -> void:
 	var at := _shown[side]
 	var tone := Ui.ACCENT if side == 0 else Color.WHITE
 	var pull := _aim.pull if phase == Phase.AIM and turn == side else _plan if phase == Phase.THINK and turn == side else _last[side]
 	if pull == Vector2.ZERO:
 		pull = Vector2(0.5 if side == 0 else -0.5, -0.6)
+	var broken := LIVES - lives[side]
+	var wide := 146.0
+	var box := Rect2(at + Vector2(-wide / 2.0, FORT + 8.0 - wide), Vector2(wide, wide))
+	for layer in 2:
+		draw_texture_rect_region(Castles, box, Rect2(broken * CELL, (side + layer * 2) * CELL, CELL, CELL), Color.WHITE if layer == 0 else tone)
+	# The cannon stands before the gate, on the spot where shells start.
 	var top := at + Vector2(0, -FORT)
-	draw_line(top, top + pull.normalized() * 36.0, Color.BLACK, 24.0)
-	draw_line(top, top + pull.normalized() * 32.0, tone, 13.0)
-	var box := Rect2(at - Vector2(FORT, FORT), Vector2(FORT, FORT) * 2.0)
-	draw_rect(box.grow(5), Color.BLACK)
-	if side == 0:
-		Shapes.disc(self, top, 19.0, tone)
-	else:
-		draw_colored_polygon(PackedVector2Array([top + Vector2(-22, 1), top + Vector2(0, -20), top + Vector2(22, 1)]), tone)
-	draw_rect(box, tone)
-	for i in lives[side]:
-		var spot := at + Vector2((i - (lives[side] - 1) / 2.0) * 16.0, 4)
-		draw_rect(Rect2(spot - Vector2(5, 9), Vector2(10, 18)), Color.BLACK)
+	var to := pull.normalized()
+	draw_line(top - to * 9.0, top + to * 36.0, Color.BLACK, 21.0)
+	draw_line(top - to * 6.0, top + to * 33.0, tone, 12.0)
+	draw_line(top + to * 27.0, top + to * 34.0, tone, 17.0)
+	Shapes.disc(self, top, 15.0, Color.BLACK)
+	Shapes.disc(self, top, 11.0, tone)
+	Shapes.disc(self, top, 4.5, Color.BLACK)
 
 
 ## The first part of the way, and how hard.

@@ -54,7 +54,8 @@ const RACE := [
 	"picture_belt", "bus_queue", "short_lines", "stand_guard", "from_here", "one_letter", "winding_words",
 	"secret_letters", "four_groups", "one_lies", "join_pairs", "loose_knots", "turn_the_room", "fold_flat",
 	"even_split", "three_of_me", "walk_through", "take_them_all", "little_island", "odd_shape",
-	"two_flippers", "soft_landing", "heavy_feather", "swing_load", "lift_duty", "keep_them_up", "chain_bloom"]
+	"two_flippers", "soft_landing", "heavy_feather", "swing_load", "lift_duty", "keep_them_up", "chain_bloom",
+	"all_the_way", "patch_by_patch", "spot_rules", "bend_the_light", "camp_site", "lamp_each_room", "gear_up", "make_a_ten"]
 
 ## Not for a party night: all win or lose together, or nobody wins at all.
 const NO_NIGHT := ["long_rope", "table_lift", "one_way_each", "crossroads", "three_part_beast", "line_up", "two_ends"]
@@ -123,6 +124,7 @@ const LIST := [
 	["one_fence", "One Fence", "Numbers", "Meadow %d"],
 	["see_three", "See Three", "Numbers", "City %d"],
 	["all_four", "All Four", "Numbers", "Best %d"],
+	["make_a_ten", "Make a Ten", "Numbers", "Best %d"],
 	["flip_side", "Flip Side", "Versus", "Beat level %d", [1, 2]],
 	["four_fall", "Four Fall", "Versus", "Beat level %d", [1, 2]],
 	["fenced_in", "Fenced In", "Versus", "Beat level %d", [1, 2]],
@@ -204,6 +206,13 @@ const LIST := [
 	["walk_through", "Robot Walk", "Think", "Floor %d"],
 	["take_them_all", "Take All", "Think", "Board %d"],
 	["little_island", "My Island", "Think", "Best %d"],
+	["all_the_way", "All the Way", "Think", "Board %d"],
+	["patch_by_patch", "Patchwork", "Think", "Cloth %d"],
+	["spot_rules", "Spot Rules", "Think", "Board %d"],
+	["bend_the_light", "Bend Light", "Think", "Room %d"],
+	["camp_site", "Camp Site", "Think", "Camp %d"],
+	["lamp_each_room", "Lamp Rooms", "Think", "House %d"],
+	["gear_up", "Gear Up", "Think", "Box %d"],
 	["odd_shape", "Odd Shape", "Tap", "Best %d"],
 	["two_flippers", "Two Flippers", "Tap", "Best %d"],
 	["soft_landing", "Soft Land", "Tap", "Best %d"],

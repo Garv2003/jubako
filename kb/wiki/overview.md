@@ -1,6 +1,6 @@
 ---
 title: Overview
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Overview
@@ -13,7 +13,7 @@ renamed from `tilt-maze` on 2026-12-27).
 ## Where it stands (2027-01-01)
 
 - Version 0.5.0 (`godot/project.godot`, `godot/export_presets.cfg`).
-- 200 games in the registry, in 11 trays: Classics 15, Steer 15, Tap 17, Aim 10, Think 35, Numbers 10, Versus 26, Cards 15, Remember 7, Together 27, Party 23.
+- 208 games in the registry, in 11 trays: Classics 15, Steer 15, Tap 17, Aim 10, Think 42, Numbers 11, Versus 26, Cards 15, Remember 7, Together 27, Party 23.
 - Runs on Windows. A signed Android build is made on the owner's PC; no reports from phones yet ([[runbooks/release-android]]).
 - The original React Native Tilt Maze was removed from the repo on 2026-12-30 ([[decisions/0001-godot-replaces-react-native]]). Its game lives on as the `maze` game in the Steer tray.
 

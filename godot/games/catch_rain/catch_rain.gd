@@ -344,7 +344,7 @@ func _draw() -> void:
 		draw_primitive(PackedVector2Array([rock.at + side, rock.at - side, rock.at + back * size * 5.0]), PackedColorArray([Color(0.6, 0.6, 0.6), Color(0.6, 0.6, 0.6), Color(0.1, 0.1, 0.1)]), PackedVector2Array())
 	for rock in rocks:
 		var size := BIG if rock.big else ROCK
-		Shapes.disc(self, rock.at, size, Color.WHITE)
+		Shapes.sphere(self, rock.at, size, Color.WHITE)
 		Shapes.disc(self, rock.at + Vector2(-0.25, 0.2) * size, size * 0.24, Color(0.4, 0.4, 0.4))
 		Shapes.disc(self, rock.at + Vector2(0.3, -0.25) * size, size * 0.2, Color(0.4, 0.4, 0.4))
 		if rock.big:
@@ -357,7 +357,7 @@ func _draw() -> void:
 	# Clouds hide where a rock comes from until it is out.
 	for i in 13:
 		var spot := Vector2(-190.0 + i * 87.0, 4.0 + (i * 5 % 3) * 9.0 + sin(time * 0.7 + i * 2.0) * 3.0)
-		Shapes.disc(self, spot, 47.0 + (i * 7 % 4) * 5.0, Color(0.24, 0.24, 0.24))
+		Shapes.puff(self, spot, 74.0 + (i * 7 % 4) * 9.0, Color(0.46, 0.50, 0.58))
 	for sign in _signs:
 		var spot: Vector2 = sign.at - Vector2(60, 0)
 		draw_string_outline(_font, spot, sign.text, HORIZONTAL_ALIGNMENT_CENTER, 120, 44, 12, Color.BLACK)
@@ -378,12 +378,30 @@ func _draw_tent(foot: Vector2, up: bool, rise: float) -> void:
 			draw_line(foot + Vector2(side * 34.0, 0), foot + Vector2(side * 10.0, -20), Color(0.5, 0.5, 0.5), 6.0)
 		return
 	var high := TENT_HIGH * rise
-	var white := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
-	var black := PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK])
-	draw_primitive(PackedVector2Array([foot + Vector2(-46, 0), foot + Vector2(0, -high), foot + Vector2(46, 0)]), white, PackedVector2Array())
-	draw_primitive(PackedVector2Array([foot + Vector2(-15, 0), foot + Vector2(0, -high * 0.66), foot + Vector2(15, 0)]), black, PackedVector2Array())
-	draw_line(foot + Vector2(0, -high), foot + Vector2(-7, -high - 12), Color.WHITE, 4.0)
-	draw_line(foot + Vector2(0, -high), foot + Vector2(7, -high - 12), Color.WHITE, 4.0)
+	var top := foot + Vector2(0, -high)
+	for side: float in [-1.0, 1.0]:
+		# Ropes to their pegs, and the poles that cross at the top.
+		draw_line(top + Vector2(side * 17.0, high * 0.40), foot + Vector2(side * 54.0, 1), Color(0.55, 0.55, 0.55), 1.5, true)
+		draw_line(top + Vector2(side * -3.0, 5), top + Vector2(side * 8.0, -13), Color(0.46, 0.40, 0.34), 3.5, true)
+	# Two walls of canvas: the moon is on the left, and both hang in a little.
+	for side: float in [-1.0, 1.0]:
+		var light := 0.92 if side < 0.0 else 0.62
+		var wall := PackedVector2Array([top])
+		var ink := PackedColorArray([Color(light, light, light)])
+		for k in range(1, 7):
+			var part := k / 6.0
+			wall.append(top + Vector2(side * (46.0 * part - sin(part * PI) * 3.0), high * part))
+			ink.append(Color(light, light, light) * lerpf(1.0, 0.62, part * part))
+		wall.append(foot)
+		ink.append(Color(light, light, light) * 0.55)
+		for k in ink.size():
+			ink[k].a = 1.0
+		draw_polygon(wall, ink)
+		draw_line(top, foot + Vector2(side * 30.0, 0), Color(0, 0, 0, 0.16), 2.0, true)
+	# A lamp burns inside, behind the flaps.
+	draw_polygon(PackedVector2Array([top + Vector2(0, high * 0.30), foot + Vector2(15, 0), foot + Vector2(-15, 0)]), PackedColorArray([Color(0.20, 0.12, 0.05), Color(0.95, 0.66, 0.32), Color(0.95, 0.66, 0.32)]))
+	for side: float in [-1.0, 1.0]:
+		draw_polygon(PackedVector2Array([top + Vector2(0, high * 0.30), foot + Vector2(side * 8.0, 0), foot + Vector2(side * 19.0, 0)]), PackedColorArray([Color(0.75, 0.75, 0.75), Color(0.42, 0.42, 0.42), Color(0.66, 0.66, 0.66)]))
 
 
 func _draw_umbrella(one: Dictionary) -> void:
@@ -403,13 +421,26 @@ func _draw_umbrella(one: Dictionary) -> void:
 
 ## Half a disc with a wavy edge, two ribs and a hooked stick.
 func _canopy(at: Vector2, size: float, color: Color) -> void:
-	var paint := PackedColorArray([color, color, color, color])
-	for i in 5:
-		var a := PI + i * PI / 5.0
-		draw_primitive(PackedVector2Array([at, at + Vector2.from_angle(a) * size, at + Vector2.from_angle(a + PI / 10.0) * size, at + Vector2.from_angle(a + PI / 5.0) * size]), paint, PackedVector2Array())
-	for i in 3:
-		Shapes.disc(self, at + Vector2((i - 1) * size * 0.66, size * 0.12), size * 0.31, Color.BLACK)
-	for side: float in [-1.0, 1.0]:
-		draw_line(at + Vector2(side * size * 0.33, -size * 0.12), at + Vector2(0, -size * 0.96), Color.BLACK, maxf(2.0, size * 0.05))
-	draw_line(at + Vector2(0, -size * 0.2), at + Vector2(0, size * 0.55), color, maxf(3.0, size * 0.08))
-	draw_line(at + Vector2(0, size * 0.55), at + Vector2(size * 0.18, size * 0.55), color, maxf(3.0, size * 0.08))
+	# The stick first, then four pieces of cloth between the ribs. Each hangs in
+	# at its lower edge, and the moon falls on the left ones.
+	draw_line(at + Vector2(0, -size * 1.10), at + Vector2(0, size * 0.50), Color(0.62, 0.62, 0.62), maxf(2.5, size * 0.05), true)
+	draw_arc(at + Vector2(size * 0.09, size * 0.50), size * 0.09, 0.0, PI, 8, Color(0.62, 0.62, 0.62), maxf(3.0, size * 0.07), true)
+	var ribs := [-1.0, -0.42, 0.42, 1.0]
+	var rib := func(x: float, part: float) -> Vector2:
+		return at + Vector2(x * size * sin(part * PI / 2.0), -size * cos(part * PI / 2.0))
+	for k in 3:
+		var cloth := PackedVector2Array()
+		var ink := PackedColorArray()
+		var light: float = [1.0, 0.86, 0.60][k]
+		for i in 9:
+			cloth.append(rib.call(ribs[k], i / 8.0))
+			ink.append(Color(color * light * lerpf(1.0, 0.80, i / 8.0), 1.0))
+		var from: Vector2 = cloth[-1]
+		var to: Vector2 = rib.call(ribs[k + 1], 1.0)
+		for i in range(1, 8):
+			cloth.append(from.lerp(to, i / 8.0) - Vector2(0, sin(i / 8.0 * PI) * size * 0.13))
+			ink.append(Color(color * light * 0.72, 1.0))
+		for i in range(8, 0, -1):
+			cloth.append(rib.call(ribs[k + 1], i / 8.0))
+			ink.append(Color(color * light * lerpf(0.92, 0.70, i / 8.0), 1.0))
+		draw_polygon(cloth, ink)

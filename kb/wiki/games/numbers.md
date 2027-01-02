@@ -5,7 +5,7 @@ made_by: godot/tests/wiki.gd
 
 # Numbers games
 
-10 games. Made from the code by `tests/wiki.gd`, so do not edit this page:
+11 games. Made from the code by `tests/wiki.gd`, so do not edit this page:
 change the comment at the top of the game and run the tool again.
 
 ## Hot Merge (`hot_merge`)
@@ -98,3 +98,14 @@ harder one that is worth three times as much.
 - **Players:** 1. **One go:** ten minutes or so.
 - **Hint:** Tap a number, a sign, another number
 - **Uses:** `shapes`, `level_kit`
+
+## Make a Ten (`make_a_ten`)
+
+Make a Ten: drag a box round numbers that add up to ten, and they go. Two
+minutes, or no clock at all. Boxes with more numbers pay more. The field can
+always be cleared whole.
+
+- **Players:** 1. **One go:** a few minutes.
+- **Hint:** Drag a box over numbers that make 10
+- **Uses:** `shapes`, `level_kit`, `save`
+- **Showing hand:** yes

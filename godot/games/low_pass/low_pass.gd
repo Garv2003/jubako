@@ -70,7 +70,9 @@ func _ready() -> void:
 	var block := _block_mesh()
 	for i in ROWS:
 		var node := Node3D.new()
-		var paint := _paint()
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://games/low_pass/wall.gdshader")
+		paint.set_shader_parameter("soil", preload("res://shared/stage/soil.png"))
 		var parts: Array[MeshInstance3D] = []
 		for k in PARTS:
 			var part := MeshInstance3D.new()
@@ -313,7 +315,7 @@ func refresh() -> void:
 		if row == rows[0]:
 			light = maxf(light, 0.8)
 		row.node.visible = light > 0.01
-		row.paint.albedo_color = Color(light, light, light)
+		row.paint.set_shader_parameter("light", light)
 	var next := rows[0] if rows[0].depth > 1.5 else rows[1]
 	var spot := Vector3(at.x, at.y, -next.depth + THICK / 2.0 + 0.1)
 	var stop := blocked(next, at)
